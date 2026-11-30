@@ -197,7 +197,7 @@ describe("CustomerMockRepository", () => {
       expect(p.latestBookings[0]).toMatchObject({
         bookingNumber: expect.stringMatching(/^OD-\d{6}$/),
         barber: { fullName: expect.any(String) },
-        branch: { nameAr: expect.any(String), nameEn: expect.any(String) },
+        branch: { id: expect.any(Number), nameAr: expect.any(String), nameEn: expect.any(String) },
         totalPrice: expect.any(Number),
       });
     });

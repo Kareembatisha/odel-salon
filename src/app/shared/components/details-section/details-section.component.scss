@@ -1,0 +1,24 @@
+@use "styles/variables" as v;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.section {
+  padding: v.$space-5;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: v.$space-2 v.$space-3;
+    margin-bottom: v.$space-4;
+  }
+  &__title {
+    margin: 0;
+    font-size: v.$text-lg;
+    font-weight: v.$fw-semibold;
+  }
+}

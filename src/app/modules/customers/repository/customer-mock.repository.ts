@@ -204,7 +204,7 @@ export class CustomerMockRepository implements ICustomerRepository {
       items: b.items.map((i) => ({ nameAr: i.nameAr, nameEn: i.nameEn })),
       barber: { fullName: barber?.fullName ?? "" },
       type: b.type,
-      branch: { nameAr: branch?.nameAr ?? "", nameEn: branch?.nameEn ?? "" },
+      branch: { id: b.branchId, nameAr: branch?.nameAr ?? "", nameEn: branch?.nameEn ?? "" },
       status: b.status,
       isInProgress: isBookingInProgress(b, now),
       totalPrice: bookingTotal(b),

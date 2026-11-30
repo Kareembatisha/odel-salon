@@ -76,7 +76,7 @@ export interface CustomerBooking {
   items: BookingItemName[];
   barber: { fullName: string };
   type: BookingType;
-  branch: { nameAr: string; nameEn: string };
+  branch: { id: number; nameAr: string; nameEn: string };
   status: BookingStatus;
   /** Show "Started" instead of the status when true. */
   isInProgress: boolean;

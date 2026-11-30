@@ -1,0 +1,57 @@
+@use "styles/variables" as v;
+
+:host {
+  display: block;
+}
+
+.banner {
+  --banner-color: #{v.$text-secondary};
+  --banner-bg: #{v.$surface-sunken};
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-3;
+  padding: v.$space-4 v.$space-5;
+  background: var(--banner-bg);
+  border-radius: v.$radius-lg;
+  border-inline-start: 4px solid var(--banner-color);
+
+  &--danger {
+    --banner-color: #{v.$danger};
+    --banner-bg: #{v.tint(v.$danger, 10%)};
+  }
+  &--warning {
+    --banner-color: #{v.$warning};
+    --banner-bg: #{v.tint(v.$warning, 12%)};
+  }
+  &--success {
+    --banner-color: #{v.$success};
+    --banner-bg: #{v.tint(v.$success, 10%)};
+  }
+  &--info {
+    --banner-color: #{v.$info};
+    --banner-bg: #{v.tint(v.$info, 10%)};
+  }
+
+  &__icon {
+    margin-top: 2px;
+    color: var(--banner-color);
+    font-size: v.$text-lg;
+  }
+  &__body {
+    min-width: 0;
+  }
+  &__title {
+    margin: 0;
+    color: v.$text;
+    font-size: v.$text-base;
+    font-weight: v.$fw-semibold;
+  }
+  &__content {
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+
+    ::ng-deep p {
+      margin: v.$space-1 0 0;
+    }
+  }
+}

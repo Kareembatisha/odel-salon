@@ -78,6 +78,18 @@ export function formatBookingDateLong(startAt: string, lang: string): string {
   }).format(utcDate(p));
 }
 
+/** "Friday, Nov 13" / "الجمعة، ١٣ نوفمبر". An unreadable value is returned unchanged. */
+export function formatBookingDateShort(startAt: string, lang: string): string {
+  const p = parseStartAt(startAt);
+  if (!p) return startAt;
+  return new Intl.DateTimeFormat(locale(lang), {
+    timeZone: "UTC",
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+  }).format(utcDate(p));
+}
+
 /** "7:00 PM" / "٧:٠٠ م". An unreadable value is returned unchanged. */
 export function formatBookingTime(startAt: string, lang: string): string {
   const p = parseStartAt(startAt);

@@ -21,6 +21,8 @@ const details = (): BookingDetails => ({
   chair: { id: 3, name: "VIP 1" },
   branch: { id: 1, nameAr: "مدينة نصر", nameEn: "Nasr City" },
   homeAddress: null,
+  homeAddressNotes: null,
+  homeLocation: null,
   items: [],
   payment: { method: PaymentMethod.InstaPay, totalPrice: 340, subtotal: 340 },
   customer: {

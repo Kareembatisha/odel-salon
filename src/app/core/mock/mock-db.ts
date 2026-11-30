@@ -153,6 +153,10 @@ export interface MockBooking {
   proofShortfall: number;
   /** Home bookings only. */
   homeAddress: string | null;
+  /** Home bookings only: the customer's notes for the barber (null when none). */
+  homeAddressNotes: string | null;
+  /** Home bookings only: the map pin (null when the customer sent none). */
+  homeLocation: { latitude: number; longitude: number } | null;
   /** UTC ISO — when the customer sent the payment proof (the "waiting" clock of the review queue). */
   submittedAt: string;
   /** UTC ISO — when an admin approved it, else null. */

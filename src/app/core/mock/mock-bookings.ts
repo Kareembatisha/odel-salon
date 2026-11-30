@@ -232,10 +232,25 @@ const CUSTOMERS: Array<[string, string]> = [
 ];
 
 const HOME_ADDRESSES = [
-  "14 Al Nozha St, Heliopolis, Cairo — building 3, floor 5",
-  "27 Mostafa El Nahas St, Nasr City, Cairo — apt 12",
-  "Villa 41, Street 9, Fifth Settlement, New Cairo",
+  // Saved Home address: "Area · Street · Bldg, Floor, Apt" (English customer).
+  "Nasr City, 7th District · Abbas El Akkad · Bldg 12, Floor 4, Apt 8",
+  // Saved Home address of an Arabic customer: the words follow the customer's language.
+  "مدينة نصر، الحي السابع · عباس العقاد · مبنى 12، الدور 4، شقة 8",
+  // Hotel: "Hotel name · Room".
+  "Marriott Cairo · Room 1204",
+  // Older booking: free text.
   "9 Road 233, Degla, Maadi, Cairo — floor 2",
+];
+
+/** Notes for the barber / map pin per home address (same index); null = none sent. */
+const HOME_EXTRAS: Array<{
+  notes: string | null;
+  location: { latitude: number; longitude: number } | null;
+}> = [
+  { notes: "Ring the bell twice", location: { latitude: 30.0561, longitude: 31.3439 } },
+  { notes: null, location: { latitude: 30.0626, longitude: 31.3219 } },
+  { notes: "Call me from the lobby", location: null },
+  { notes: null, location: null },
 ];
 
 /** Default text of a rejection (the customer sees it). */
@@ -434,6 +449,9 @@ export function buildMockBookingSeed(
         seedRow.status === NS ||
         seedRow.status === CN;
 
+      const isHome = seedRow.type === BookingType.Home;
+      const homeSlot = isHome ? homeIndex++ % HOME_ADDRESSES.length : 0;
+
       bookings.push({
         id,
         bookingNumber: bookingNumberOf(id),
@@ -447,10 +465,9 @@ export function buildMockBookingSeed(
         items,
         paymentMethod: seedRow.method,
         proofShortfall: seedRow.short ?? 0,
-        homeAddress:
-          seedRow.type === BookingType.Home
-            ? HOME_ADDRESSES[homeIndex++ % HOME_ADDRESSES.length]
-            : null,
+        homeAddress: isHome ? HOME_ADDRESSES[homeSlot] : null,
+        homeAddressNotes: isHome ? HOME_EXTRAS[homeSlot].notes : null,
+        homeLocation: isHome ? HOME_EXTRAS[homeSlot].location : null,
         submittedAt:
           seedRow.waiting !== undefined
             ? ago(seedRow.waiting)
@@ -503,6 +520,8 @@ export function upcomingBookingsFor(barberId: number, count: number, branchId = 
     paymentMethod: PaymentMethod.InstaPay,
     proofShortfall: 0,
     homeAddress: null,
+    homeAddressNotes: null,
+    homeLocation: null,
     submittedAt: now.toISOString(),
     approvedAt: now.toISOString(),
     rejectedAt: null,

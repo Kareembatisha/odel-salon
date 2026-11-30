@@ -27,198 +27,114 @@
   transform: scaleX(-1);
 }
 
+.odl-page {
+  gap: v.$space-4;
+}
+
 .skeletons {
   display: flex;
   flex-direction: column;
-  gap: v.$space-3;
+  gap: v.$space-4;
 }
 .sk-card {
   padding: v.$space-5;
 }
 
-.summary {
-  display: flex;
+.badges {
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: v.$space-3;
+  gap: v.$space-2;
+}
 
-  &__duration {
-    display: inline-flex;
-    align-items: center;
-    gap: v.$space-1;
-    color: v.$text-secondary;
-    font-size: v.$text-sm;
-    font-weight: v.$fw-medium;
+.message {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  margin: v.$space-3 0 0;
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
+
+  i {
+    color: v.$text-muted;
   }
 }
-.hint {
+
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+}
+.section-title {
+  margin: 0;
+  font-size: v.$text-base;
+  font-weight: v.$fw-semibold;
+}
+
+// The main column (services, then the cards that only some bookings have) and the side column.
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: v.$space-4;
+  align-items: stretch;
+}
+.main,
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+  min-width: 0;
+}
+
+.count {
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
+}
+.muted {
+  margin: v.$space-3 0;
   color: v.$text-secondary;
   font-size: v.$text-sm;
 }
 
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: v.$space-5;
-  align-items: start;
-}
-
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: v.$space-5;
-  min-width: 0;
-}
-
-.panel {
-  min-width: 0;
-
-  &__title {
-    margin: 0;
-    font-size: v.$text-lg;
-    font-weight: v.$fw-semibold;
-  }
-  &__title + .facts,
-  &__title + .items {
-    margin-top: v.$space-4;
-  }
-}
-
-.muted {
-  color: v.$text-muted;
-}
-
-// ── Facts (label / value rows) ──────────────────────────
-.facts {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-
-  &--inline {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: v.$space-6;
-    margin-top: v.$space-3;
-  }
-}
-
-.fact {
-  display: flex;
-  flex-direction: column;
-  gap: v.$space-1;
-  min-width: 0;
-  padding-block: v.$space-3;
-  border-top: 1px solid v.$border;
-
-  &:first-child {
-    border-top: 0;
-    padding-top: 0;
-  }
-  &:last-child {
-    padding-bottom: 0;
-  }
-  .facts--inline & {
-    border-top: 0;
-    padding: 0;
-  }
-
-  dt {
-    display: flex;
-    align-items: center;
-    gap: v.$space-2;
-    color: v.$text-secondary;
-    font-size: v.$text-sm;
-    i {
-      color: v.$text-muted;
-    }
-  }
-
-  dd {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: v.$space-2;
-    margin: 0;
-    font-size: v.$text-base;
-    font-weight: v.$fw-medium;
-    overflow-wrap: anywhere;
-  }
-}
-
-.rating {
-  display: inline-flex;
-  align-items: center;
-  gap: v.$space-1;
-  font-size: v.$text-sm;
-
-  .pi-star-fill {
-    color: v.$warning;
-    font-size: v.$text-sm;
-  }
-}
-
-.link {
-  color: v.$primary-text;
-  text-decoration: none;
-  unicode-bidi: isolate;
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
-.refund-hint {
-  margin: v.$space-3 0;
-}
-
-.customer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: v.$space-3;
-}
-
-.call {
-  display: inline-flex;
-  align-items: center;
-  gap: v.$space-2;
-  margin-top: v.$space-4;
-  padding: v.$space-2 v.$space-4;
-  border: 1px solid v.$border-strong;
+// ── Services: ONLY the rows scroll — the header, the column heads and the summary stay ──
+.table-scroll {
+  max-height: 320px;
+  overflow: auto; // vertical inside; horizontal only on a very narrow screen
+  overscroll-behavior: contain;
+  border: 1px solid v.$border;
   border-radius: v.$radius-md;
-  color: v.$text;
-  font-size: v.$text-sm;
-  font-weight: v.$fw-semibold;
-  text-decoration: none;
-  transition: border-color v.$transition-normal;
 
-  &:hover {
-    border-color: v.$text-muted;
-  }
   &:focus-visible {
-    outline: 0;
-    border-color: v.$primary;
-    box-shadow: 0 0 0 3px v.tint(v.$primary, 22%);
+    outline: 2px solid v.$primary;
+    outline-offset: 2px;
   }
 }
+.services {
+  width: 100%;
+  min-width: 300px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: v.$text-sm;
 
-// ── Services ────────────────────────────────────────────
-.items {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: baseline;
-  gap: v.$space-3;
-  padding-block: v.$space-3;
-  border-top: 1px solid v.$border;
-
-  &:first-child {
-    border-top: 0;
-    padding-top: 0;
+  th,
+  td {
+    padding: v.$space-3 v.$space-4;
+    text-align: start;
+    font-weight: v.$fw-regular;
+  }
+  thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: v.$surface-sunken;
+    box-shadow: inset 0 -1px 0 v.$border;
+    color: v.$text-secondary;
+    font-size: v.$text-xs;
+    font-weight: v.$fw-medium;
+  }
+  tbody tr + tr th,
+  tbody tr + tr td {
+    border-top: 1px solid v.$border;
   }
 
   &__name {
@@ -226,32 +142,33 @@
     overflow-wrap: anywhere;
   }
   &__duration {
-    font-size: v.$text-sm;
+    color: v.$text-secondary;
+    white-space: nowrap;
   }
   &__price {
-    min-width: 72px;
-    font-weight: v.$fw-semibold;
     text-align: end;
+    white-space: nowrap;
+  }
+  &__empty {
+    color: v.$text-secondary;
+    text-align: center;
   }
 }
 
-.totals {
-  display: flex;
-  flex-direction: column;
-  gap: v.$space-2;
+// Payment summary: under the table, so it never scrolls away.
+.summary {
   margin: v.$space-4 0 0;
-  padding-top: v.$space-4;
-  border-top: 1px solid v.$border-strong;
 
   &__row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: v.$space-3;
+    padding-block: v.$space-2;
+    font-size: v.$text-sm;
 
     dt {
       color: v.$text-secondary;
-      font-size: v.$text-sm;
     }
     dd {
       margin: 0;
@@ -259,9 +176,9 @@
     }
 
     &--total {
-      margin-top: v.$space-1;
+      margin-top: v.$space-2;
       padding-top: v.$space-3;
-      border-top: 1px solid v.$border;
+      border-top: 1px solid v.$border-strong;
 
       dt {
         color: v.$text;
@@ -269,17 +186,61 @@
         font-weight: v.$fw-semibold;
       }
       dd {
-        font-size: v.$text-lg;
+        font-family: v.$font-display;
+        font-size: v.$text-xl;
         font-weight: v.$fw-bold;
       }
     }
   }
 }
-
 .method {
   display: inline-flex;
   align-items: center;
   gap: v.$space-2;
+
+  i {
+    color: v.$text-muted;
+  }
+}
+
+.refund-hint {
+  margin-bottom: v.$space-3;
+}
+
+// ── Customer ────────────────────────────────────────────
+.customer {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+
+  &__text {
+    min-width: 0;
+  }
+  &__name {
+    margin: 0;
+    font-size: v.$text-base;
+    font-weight: v.$fw-semibold;
+    overflow-wrap: anywhere;
+  }
+  &__phone {
+    margin: v.$space-1 0 0;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+    unicode-bidi: isolate;
+    text-align: start;
+  }
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: v.$space-2;
+    margin-top: v.$space-4;
+  }
+  &__actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: v.$space-2;
+    margin-top: v.$space-4;
+  }
 }
 
 @media (max-width: v.$bp-xl) {
@@ -288,18 +249,39 @@
   }
 }
 
-@media (max-width: v.$bp-sm) {
-  .item {
-    grid-template-columns: minmax(0, 1fr) auto;
+// ── Home visit block (under the branch / chair rows) ──
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  margin-top: v.$space-3;
+  padding-top: v.$space-3;
+  border-top: 1px solid v.$border;
 
-    &__duration {
-      grid-column: 1;
-      grid-row: 2;
+  &__label {
+    display: flex;
+    align-items: center;
+    gap: v.$space-2;
+    margin: 0;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+
+    i {
+      color: v.$text-muted;
     }
-    &__price {
-      grid-column: 2;
-      grid-row: 1 / span 2;
-      align-self: center;
-    }
+  }
+  &__address,
+  &__notes {
+    margin: 0 0 v.$space-2;
+    font-size: v.$text-base;
+    font-weight: v.$fw-semibold;
+    overflow-wrap: anywhere;
+    text-align: start; // follows the text's own direction (dir="auto"), not the page's
+  }
+  &__notes {
+    font-weight: v.$fw-regular;
+  }
+  &__nopin {
+    margin: 0;
   }
 }

@@ -95,11 +95,11 @@ describe("BookingApiRepository", () => {
     req.flush({});
   });
 
-  it("PUT /bookings/{id}/barber with the new barber", () => {
+  it("PATCH /bookings/{id}/barber with the new barber", () => {
     repo.reassignBarber(482, 7).subscribe();
 
     const req = http.expectOne(`${URL}/482/barber`);
-    expect(req.request.method).toBe("PUT");
+    expect(req.request.method).toBe("PATCH");
     expect(req.request.body).toEqual({ barberId: 7 });
     req.flush({});
   });

@@ -47,6 +47,6 @@ export class BookingApiRepository implements IBookingRepository {
   }
 
   reassignBarber(id: number, barberId: number): Observable<ApiResponse<null>> {
-    return this.http.put<ApiResponse<null>>(`${this.url}/${id}/barber`, { barberId });
+    return this.http.patch<ApiResponse<null>>(`${this.url}/${id}/barber`, { barberId });
   }
 }

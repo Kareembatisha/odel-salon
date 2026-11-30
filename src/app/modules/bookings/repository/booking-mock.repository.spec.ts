@@ -349,6 +349,8 @@ describe("BookingMockRepository", () => {
         startAt: stored.startAt,
         durationMinutes: 45,
         homeAddress: null,
+        homeAddressNotes: null,
+        homeLocation: null,
         refund: null,
       });
       expect(d.branch).toEqual({ id: 1, nameAr: "الزمالك", nameEn: "Zamalek" });
@@ -378,11 +380,24 @@ describe("BookingMockRepository", () => {
       home.type = BookingType.Home;
       home.chairId = null;
       home.homeAddress = "14 Al Nozha St, Heliopolis, Cairo";
+      home.homeAddressNotes = "Ring the bell twice";
+      home.homeLocation = { latitude: 30.0561, longitude: 31.3439 };
 
       const d = (await settle(repo.getBookingById(home.id))).data!;
 
       expect(d.chair).toBeNull();
       expect(d.homeAddress).toBe("14 Al Nozha St, Heliopolis, Cairo");
+      expect(d.homeAddressNotes).toBe("Ring the bell twice");
+      expect(d.homeLocation).toEqual({ latitude: 30.0561, longitude: 31.3439 });
+    });
+
+    it("has no notes and no pin for a booking that isn't a home visit", async () => {
+      const regular = first((b) => b.type !== BookingType.Home);
+
+      const d = (await settle(repo.getBookingById(regular.id))).data!;
+
+      expect(d.homeAddressNotes).toBeNull();
+      expect(d.homeLocation).toBeNull();
     });
 
     it("gives the barber a rating, or none while they have no reviews", async () => {

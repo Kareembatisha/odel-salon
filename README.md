@@ -362,6 +362,21 @@ Implements `API Contract — Customers` (Get Customers, Get Customer By Id) in `
 - **Not built, on purpose** (the contract says so) — points, total paid, blocked tab, repeated no-show badge, Excel export, addresses, block from booking.
 - **Mock backend** — shares the bookings database: the 9 customers with a booking (plus two who never booked) get their visits, no-shows and last visit from the same bookings the Bookings screens show. Ratings of completed bookings are made up from the booking id. The *Not back in 60 days* tab is empty with the seed (its oldest booking is three days old); the logic is covered by tests.
 
+## Details pages (booking details, customer profile)
+
+One anatomy for a details page, built from small shared components (`shared/components/`), so every page reads the same way:
+
+1. **`app-details-hero`** — back link, the title (the page's `h1`) with its badges, a one-line summary and the actions. **One primary action** (the next thing to do) plus an **`app-action-menu`** ("More actions": Mark as missed, Change barber, then the destructive *Cancel booking*, separated and red). The menu is a WAI-ARIA menu button: Enter / Space / Arrow Down open it, arrows / Home / End move, Escape closes and returns the focus, Tab or a click outside closes.
+2. **`app-key-facts`** — the few figures the page is read for, as a flat tinted strip (no borders).
+3. **`app-status-stepper`** (*Waiting → Confirmed → Started → Completed*, drawn from the status only — the API has no per-stage times) **or `app-status-banner`** when the record ended another way (cancelled / rejected / expired / missed): who, why, what is owed.
+4. **Body** — the main content (a services table, the latest-bookings table) with the secondary facts beside it (`app-details-section` cards, `app-info-list` rows).
+
+**Booking details** (the layout of the agreed mockup) — **header**: the booking number, status and type badges (Regular, VIP or Home), the date and time range, one sentence about the state and what can be done, and a single **Actions** menu (End session, Mark as missed, Change barber, then the destructive *Cancel booking*; a booking waiting for its review also gets *Review payment*, a link to the queue) — only what the server's `actions.*` flags allow. **Appointment overview**: four tiles — date & time, duration, barber (the rating only when there is one), total. **Progress**: *Payment review* (its own group) then *Confirmed → In progress → Completed* (the group *Appointment*); `Confirmed` with `isInProgress` is *In progress*; a booking that ended another way (rejected, expired, cancelled, missed) shows the status banner instead of a stepper. **Body** (about 2/3 + 1/3): *Services & payment* — the services table is the ONLY scrolling part (`max-height` 320px, sticky column heads, a focusable named region), the payment summary (subtotal, method, total — the API's values, nothing recalculated) stays under it; then, only when they apply, the *Cancellation* card (when, who, reason / note) and the *Refund information* card (amount, fee, status, and the *Refund sent* button — the money is returned outside the app); beside it the *Customer* card (Call, View profile) and the *Appointment location* card (branch + chair, or the home address). **Not in the contract, so not built:** `pointsUsed`, `pointsDiscount`, `homeAddressNotes`, `homeLocation` (the booking contracts only have `payment.{method, totalPrice, subtotal}` and `homeAddress`).
+
+**Customer profile** — hero with *Call* and *All bookings (N)*, the figures (visits, missed, all bookings), the latest bookings as a table (cards on a phone) and the contact rows.
+
+`app-button` can now be a link — `[link]` + `[queryParams]` (router) or `href` (`tel:`, `mailto:`) — so something that goes somewhere is announced and behaves as a link. Not done yet: the branch, role and own-profile details pages.
+
 ## Loading states of the list pages
 
 One strategy for every list page: **skeleton → data / empty / error**, never *empty → skeleton → data*.

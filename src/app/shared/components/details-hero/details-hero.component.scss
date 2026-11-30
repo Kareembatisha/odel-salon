@@ -1,0 +1,91 @@
+@use "styles/variables" as v;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  min-width: 0;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  align-self: flex-start;
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
+  font-weight: v.$fw-semibold;
+  text-decoration: none;
+
+  &:hover {
+    color: v.$text;
+  }
+  &:focus-visible {
+    outline: 2px solid v.$primary;
+    outline-offset: 2px;
+    border-radius: v.$radius-xs;
+  }
+  i {
+    font-size: v.$text-xs;
+  }
+}
+:host-context([dir="rtl"]) .back i {
+  transform: scaleX(-1);
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-4 v.$space-5;
+  padding: v.$space-5;
+
+  &__lead:empty {
+    display: none;
+  }
+  &__text {
+    flex: 1 1 280px;
+    min-width: 0;
+  }
+  &__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-2 v.$space-3;
+  }
+  &__title {
+    margin: 0;
+    font-family: v.$font-display;
+    font-size: v.$text-2xl;
+    font-weight: v.$fw-bold;
+    overflow-wrap: anywhere;
+    unicode-bidi: plaintext;
+  }
+  &__subtitle {
+    margin: v.$space-2 0 0;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+  }
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-2;
+    margin-inline-start: auto;
+  }
+  &__actions:empty {
+    display: none;
+  }
+}
+
+@media (max-width: v.$bp-sm) {
+  .hero {
+    padding: v.$space-4;
+
+    // The actions drop under the text and use the whole width.
+    &__actions {
+      width: 100%;
+      margin-inline-start: 0;
+    }
+  }
+}

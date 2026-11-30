@@ -2,7 +2,7 @@
  * booking.model.ts — data contracts for the Bookings feature.
  * Mirrors API Contract — Admin Bookings (GET /bookings, GET /bookings/{id},
  * PATCH /bookings/{id}/complete) and its additions: Admin Booking Cancellation (PATCH
- * /bookings/{id}/cancel) and Admin Booking Actions (PATCH /bookings/{id}/no-show, PUT
+ * /bookings/{id}/cancel) and Admin Booking Actions (PATCH /bookings/{id}/no-show, PATCH
  * /bookings/{id}/barber). The payment-review queue shares these enums and building blocks (see
  * `modules/payment-reviews`).
  *
@@ -191,8 +191,14 @@ export interface BookingActions {
   canMarkRefunded: boolean;
   /** Shows "Cancel booking": PendingReview / Confirmed and not ended yet. */
   canCancel: boolean;
-  /** Shows "Change barber" (Reassign Booking Barber): PendingReview / Confirmed and not ended yet. */
+  /** Shows "Change barber" (PATCH /bookings/{id}/barber): PendingReview / Confirmed, not ended — always equals `canCancel`. */
   canReassign: boolean;
+}
+
+/** The map pin of a Home booking. */
+export interface BookingHomeLocation {
+  latitude: number;
+  longitude: number;
 }
 
 /** GET /bookings/{id} (404 when the booking doesn't exist). */
@@ -206,14 +212,22 @@ export interface BookingDetails {
   startAt: string;
   /** Sum of the services' durations. */
   durationMinutes: number;
-  /** `id` is what "Change barber" excludes and sends; `averageRating` is null until the barber has reviews. */
+  /** `id` is the barber's id ("Change barber" excludes and sends it); `averageRating` is null until reviews exist. */
   barber: { id: number; fullName: string; averageRating: number | null };
-  /** Null for Home bookings. */
+  /** `id` is the chair's id. Null for Home bookings (type 2). */
   chair: { id: number; name: string } | null;
   /** `id` is the branch whose barbers "Change barber" lists. */
   branch: { id: number; nameAr: string; nameEn: string };
-  /** Home bookings only. The contract only shows `null`; read as free text. */
+  /**
+   * Home bookings only. One line built from the customer's saved address — Home/Other
+   * "Area · Street · Bldg, Floor, Apt", Hotel "Hotel name · Room" — in the language the CUSTOMER
+   * used when booking (not the admin's). Older bookings keep their free-text address.
+   */
   homeAddress: string | null;
+  /** The customer's notes for the barber ("Ring the bell twice"); null when not Home or no notes. */
+  homeAddressNotes: string | null;
+  /** The map pin of a Home booking; null when not Home or the customer sent no pin. */
+  homeLocation: BookingHomeLocation | null;
   items: BookingDetailsItem[];
   payment: BookingDetailsPayment;
   customer: BookingDetailsCustomer;

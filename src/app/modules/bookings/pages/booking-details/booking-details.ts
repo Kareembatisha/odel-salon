@@ -11,11 +11,27 @@ import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { PERMISSIONS } from "@core/auth/permissions";
 import { LanguageService } from "@core/services/language.service";
+import {
+  ActionMenuComponent,
+  ActionMenuItem,
+} from "@shared/components/action-menu/action-menu.component";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
+import { AvatarComponent } from "@shared/components/avatar/avatar.component";
+import { DetailsHeroComponent } from "@shared/components/details-hero/details-hero.component";
+import { DetailsSectionComponent } from "@shared/components/details-section/details-section.component";
+import { InfoItem, InfoListComponent } from "@shared/components/info-list/info-list.component";
+import { KeyFact, KeyFactsComponent } from "@shared/components/key-facts/key-facts.component";
+import {
+  BannerTone,
+  StatusBannerComponent,
+} from "@shared/components/status-banner/status-banner.component";
+import {
+  StatusStepperComponent,
+  StepGroup,
+} from "@shared/components/status-stepper/status-stepper.component";
 import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
 import { EmptyStateComponent } from "@shared/components/empty-state/empty-state.component";
 import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
-import { PageHeaderComponent } from "@shared/components/page-header/page-header.component";
 import { SkeletonComponent } from "@shared/components/skeleton/skeleton.component";
 import {
   StatusBadgeComponent,
@@ -30,10 +46,17 @@ import {
   ReassignBarberDialogComponent,
   ReassignOption,
 } from "../../components/reassign-barber-dialog/reassign-barber-dialog.component";
-import { BookingDetails, BookingStatus, RefundStatus } from "../../model/booking.model";
+import {
+  BookingDetails,
+  BookingStatus,
+  BookingType,
+  RefundStatus,
+} from "../../model/booking.model";
 import { BookingDetailsService, BookingLoadResult } from "../../service/booking-details.service";
 import {
+  addMinutesToStartAt,
   formatBookingDateLong,
+  formatBookingDateShort,
   formatBookingTime,
   formatCairoDateTime,
 } from "../../utils/booking-dates.util";
@@ -57,6 +80,21 @@ const CANCEL_REASON_MAX = 500;
 
 type ViewState = "loading" | "ready" | "notFound" | "failed";
 
+/** The route of the payment-review queue, where a waiting booking is approved or rejected. */
+const REVIEWS_ROUTE = "/main/bookings/payment-reviews";
+
+/** Which steps of the booking's life are shown, in order (`BOOKINGS.DETAILS.STEP.*`). */
+const STEPS = ["PAYMENT_REVIEW", "CONFIRMED", "IN_PROGRESS", "COMPLETED"] as const;
+
+/** The note shown for a booking that ended without being completed (cancelled, rejected…). */
+export interface BookingBanner {
+  tone: BannerTone;
+  icon: string;
+  title: string;
+  /** What happened (may be empty — a cancellation has its own card). */
+  text: string | null;
+}
+
 /** Everything the page shows, formatted once per booking and language. */
 export interface BookingView {
   number: string;
@@ -66,6 +104,8 @@ export interface BookingView {
   statusLabel: string;
   statusVariant: StatusBadgeVariant;
   typeLabel: string;
+  /** Regular bookings show no type badge (like the list); VIP and Home do. */
+  showType: boolean;
   typeVariant: StatusBadgeVariant;
   barber: string;
   /** "4.9", or `null` while the barber has no reviews. */
@@ -73,8 +113,12 @@ export interface BookingView {
   /** Home bookings have no chair. */
   chair: string | null;
   branch: string;
-  /** Home bookings only. */
+  /** Home bookings only. In the CUSTOMER's language, so it is shown with `dir="auto"`. */
   homeAddress: string | null;
+  /** The customer's notes for the barber (Home bookings only). */
+  homeNotes: string | null;
+  /** Opens the home pin in Google Maps (`https://maps.google.com/?q=lat,lng`); null without a pin. */
+  mapUrl: string | null;
   items: Array<{ name: string; duration: string; price: string }>;
   subtotal: string;
   total: string;
@@ -85,6 +129,8 @@ export interface BookingView {
   customerPhone: string;
   visits: string;
   missed: string;
+  /** The customer has missed at least one booking. */
+  hasMissed: boolean;
   refund: {
     statusLabel: string;
     statusVariant: StatusBadgeVariant;
@@ -101,8 +147,6 @@ export interface BookingView {
   canReassign: boolean;
   /** A refund is owed and the branch can record that it sent it (`actions.canMarkRefunded`). */
   canRefund: boolean;
-  /** Confirmed but not started: "End session" will be possible once it starts. */
-  endsAfterStart: boolean;
   /** Cancelled bookings only. */
   cancellation: {
     byBranch: boolean;
@@ -112,6 +156,27 @@ export interface BookingView {
     /** What the staff wrote, or the reason the customer picked; null when there is none. */
     reason: string | null;
   } | null;
+  /** "Friday, November 20, 2026 · 7:00 PM – 7:50 PM". */
+  subtitle: string;
+  /** What state the booking is in and what can be done — one short sentence (none once it ended). */
+  message: string | null;
+  /** "2 services". */
+  servicesCount: string;
+  /** The cancellation details (Cancelled bookings only). */
+  cancellationRows: InfoItem[];
+  /** Amount and fee of the refund (when the booking has one). */
+  refundRows: InfoItem[];
+  /** The four overview tiles: date & time, duration, barber, total. */
+  facts: KeyFact[];
+  /** Index in {@link STEPS} the booking is at, or `null` when it ended another way (banner). */
+  step: number | null;
+  /** A Completed booking: every step is finished. */
+  stepsDone: boolean;
+  banner: BookingBanner | null;
+  /** Where the booking is: branch, chair or home address. */
+  location: InfoItem[];
+  /** Initials-based avatar of the customer, the phone to call. */
+  customerContact: string;
 }
 
 /**
@@ -141,7 +206,14 @@ export interface BookingView {
   imports: [
     RouterLink,
     TranslateModule,
-    PageHeaderComponent,
+    ActionMenuComponent,
+    AvatarComponent,
+    DetailsHeroComponent,
+    DetailsSectionComponent,
+    InfoListComponent,
+    KeyFactsComponent,
+    StatusBannerComponent,
+    StatusStepperComponent,
     AppButtonComponent,
     StatusBadgeComponent,
     SkeletonComponent,
@@ -191,6 +263,98 @@ export class BookingDetailsPage implements OnInit {
     const b = this.booking();
     return b ? this.toView(b, this.language.currentLang()) : null;
   });
+
+  /** May this user open the payment-review queue? (a waiting booking's next step) */
+  private readonly canReview = computed(() => this.auth.hasPermission(PERMISSIONS.Booking.Review));
+
+  /** The steps' names. */
+  protected readonly stepLabels = computed(() => {
+    this.language.currentLang();
+    return STEPS.map((k) => this.translate.instant(`BOOKINGS.DETAILS.STEP.${k}`));
+  });
+
+  /** Payment review and the appointment itself are two different phases: the first step apart. */
+  protected readonly stepGroups = computed<StepGroup[]>(() => {
+    this.language.currentLang();
+    return [
+      { label: this.translate.instant("BOOKINGS.DETAILS.GROUP_PAYMENT"), span: 1 },
+      {
+        label: this.translate.instant("BOOKINGS.DETAILS.GROUP_APPOINTMENT"),
+        span: STEPS.length - 1,
+      },
+    ];
+  });
+
+  /**
+   * The Actions menu: only what the server allows (`actions.*`) and the user may do. The destructive
+   * one is last and apart. A booking waiting for its payment review can also jump to the review
+   * queue (a link, not an action on the booking).
+   */
+  protected readonly menuItems = computed<ActionMenuItem[]>(() => {
+    const v = this.view();
+    const b = this.booking();
+    if (!v || !b) return [];
+    this.language.currentLang();
+    const t = (key: string): string => this.translate.instant(key);
+
+    const items: ActionMenuItem[] = [];
+    if (b.status === BookingStatus.PendingReview && this.canReview()) {
+      items.push({
+        id: "review",
+        label: t("BOOKINGS.DETAILS.REVIEW_PAYMENT"),
+        icon: "pi pi-wallet",
+      });
+    }
+    if (!this.canManage()) return items;
+
+    if (v.canEnd) {
+      items.push({
+        id: "end",
+        label: t("BOOKINGS.DETAILS.END_SESSION"),
+        icon: "pi pi-check-circle",
+      });
+    }
+    if (v.canNoShow) {
+      items.push({ id: "noShow", label: t("BOOKINGS.DETAILS.NO_SHOW"), icon: "pi pi-user-minus" });
+    }
+    if (v.canReassign) {
+      items.push({
+        id: "reassign",
+        label: t("BOOKINGS.DETAILS.CHANGE_BARBER"),
+        icon: "pi pi-user-edit",
+      });
+    }
+    if (v.canCancel) {
+      items.push({
+        id: "cancel",
+        label: t("BOOKINGS.DETAILS.CANCEL_BOOKING"),
+        icon: "pi pi-times-circle",
+        danger: true,
+        separatorBefore: items.length > 0,
+      });
+    }
+    return items;
+  });
+
+  protected runMenu(id: string): void {
+    switch (id) {
+      case "review":
+        this.router.navigate([REVIEWS_ROUTE]);
+        return;
+      case "end":
+        this.askEnd();
+        return;
+      case "noShow":
+        this.askNoShow();
+        return;
+      case "reassign":
+        this.askReassign();
+        return;
+      case "cancel":
+        this.askCancel();
+        return;
+    }
+  }
 
   ngOnInit(): void {
     if (!Number.isInteger(this.id) || this.id <= 0) {
@@ -349,6 +513,136 @@ export class BookingDetailsPage implements OnInit {
       new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-US").format(value);
     const refund = b.refund;
     const cancellation = b.cancellation;
+    const clock = (n: number): string =>
+      new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-US", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(n);
+    const endAt = addMinutesToStartAt(b.startAt, b.durationMinutes);
+    const timeRange = endAt
+      ? `${formatBookingTime(b.startAt, lang)} – ${formatBookingTime(endAt, lang)}`
+      : formatBookingTime(b.startAt, lang);
+    const branch = localizedName(b.branch, lang);
+    const refundText = refund
+      ? t("BOOKINGS.REFUND_LINE", {
+          status: t(refundStatusKey(refund.status)),
+          amount: price(refund.amount),
+        })
+      : null;
+    const feeText =
+      refund && refund.feeAmount !== null
+        ? t("BOOKINGS.FEE", { amount: price(refund.feeAmount) })
+        : null;
+
+    // Where it is in its life: a step, or (it ended another way) a banner.
+    const flow: Partial<Record<BookingStatus, number>> = {
+      [BookingStatus.PendingReview]: 0,
+      [BookingStatus.Confirmed]: b.isInProgress ? 2 : 1,
+      [BookingStatus.Completed]: 3,
+    };
+    const step = flow[b.status] ?? null;
+
+    let banner: BookingView["banner"] = null;
+    if (b.status === BookingStatus.Cancelled && cancellation) {
+      banner = {
+        tone: "danger",
+        icon: "pi pi-times-circle",
+        title: cancellation.cancelledByBranch
+          ? t("BOOKINGS.DETAILS.BANNER_CANCELLED_BRANCH", {
+              name: cancellation.cancelledByName ?? "",
+            })
+          : t("BOOKINGS.DETAILS.BANNER_CANCELLED_CUSTOMER"),
+        text: null,
+      };
+    } else if (b.status === BookingStatus.Rejected) {
+      banner = {
+        tone: "danger",
+        icon: "pi pi-ban",
+        title: t("BOOKINGS.DETAILS.BANNER_REJECTED"),
+        text: t("BOOKINGS.DETAILS.BANNER_REJECTED_TEXT"),
+      };
+    } else if (b.status === BookingStatus.Expired) {
+      banner = {
+        tone: "warning",
+        icon: "pi pi-hourglass",
+        title: t("BOOKINGS.DETAILS.BANNER_EXPIRED"),
+        text: t("BOOKINGS.DETAILS.BANNER_EXPIRED_TEXT"),
+      };
+    } else if (b.status === BookingStatus.NoShow) {
+      banner = {
+        tone: "warning",
+        icon: "pi pi-user-minus",
+        title: t("BOOKINGS.DETAILS.BANNER_NO_SHOW"),
+        text: t("BOOKINGS.DETAILS.BANNER_NO_SHOW_TEXT"),
+      };
+    }
+
+    // One short sentence about the state and what can be done (none once the booking has ended).
+    let messageKey: string | null = null;
+    if (b.status === BookingStatus.PendingReview) {
+      messageKey = this.canReview() ? "MSG_PENDING_REVIEW" : "MSG_PENDING";
+    } else if (b.status === BookingStatus.Confirmed) {
+      messageKey = b.isInProgress
+        ? "MSG_STARTED"
+        : b.actions.canComplete
+          ? "MSG_ENDED_OPEN"
+          : "MSG_CONFIRMED";
+    } else if (b.status === BookingStatus.Completed) {
+      messageKey = "MSG_COMPLETED";
+    }
+
+    const cancellationRows: InfoItem[] = [];
+    if (cancellation) {
+      cancellationRows.push(
+        {
+          label: t("BOOKINGS.DETAILS.CANCELLED_AT"),
+          value: formatCairoDateTime(cancellation.cancelledAt, lang),
+        },
+        {
+          label: t("BOOKINGS.DETAILS.CANCELLED_BY"),
+          value: cancellation.cancelledByBranch
+            ? [t("BOOKINGS.DETAILS.BY_BRANCH"), cancellation.cancelledByName]
+                .filter(Boolean)
+                .join(" · ")
+            : t("BOOKINGS.DETAILS.BY_CUSTOMER"),
+        },
+      );
+      if (cancellation.cancelledByBranch && cancellation.note) {
+        cancellationRows.push({
+          label: t("BOOKINGS.DETAILS.CANCEL_NOTE"),
+          value: cancellation.note,
+        });
+      } else if (!cancellation.cancelledByBranch && cancellation.reason !== null) {
+        cancellationRows.push({
+          label: t("BOOKINGS.DETAILS.CANCEL_REASON"),
+          value: t(cancelReasonKey(cancellation.reason)),
+        });
+      }
+    }
+
+    const refundRows: InfoItem[] = [];
+    if (refund) {
+      refundRows.push({ label: t("BOOKINGS.DETAILS.REFUND_AMOUNT"), value: price(refund.amount) });
+      if (refund.feeAmount !== null) {
+        refundRows.push({
+          label: t("BOOKINGS.DETAILS.REFUND_FEE"),
+          value: price(refund.feeAmount),
+        });
+      }
+    }
+
+    const location: InfoItem[] = [
+      { label: t("BOOKINGS.DETAILS.BRANCH"), value: branch, icon: "pi pi-building" },
+    ];
+    if (b.chair) {
+      location.push({
+        label: t("BOOKINGS.DETAILS.CHAIR"),
+        value: b.chair.name,
+        icon: "pi pi-bookmark",
+      });
+    }
+    // The home address (and notes) are free-form customer text: they get their own block in the
+    // template, not a right-aligned row, so a long line wraps and reads in its own direction.
 
     return {
       number: b.bookingNumber,
@@ -358,6 +652,7 @@ export class BookingDetailsPage implements OnInit {
       statusLabel: t(bookingStatusKey(b.status, b.isInProgress)),
       statusVariant: bookingStatusVariant(b.status, b.isInProgress),
       typeLabel: t(bookingTypeKey(b.type)),
+      showType: true,
       typeVariant: bookingTypeVariant(b.type),
       barber: b.barber.fullName,
       rating:
@@ -370,6 +665,10 @@ export class BookingDetailsPage implements OnInit {
       chair: b.chair?.name ?? null,
       branch: localizedName(b.branch, lang),
       homeAddress: b.homeAddress,
+      homeNotes: b.homeAddressNotes,
+      mapUrl: b.homeLocation
+        ? `https://maps.google.com/?q=${b.homeLocation.latitude},${b.homeLocation.longitude}`
+        : null,
       items: b.items.map((i) => ({
         name: localizedItemName(i, lang),
         duration: formatDuration(i.durationMinutes, units),
@@ -384,6 +683,7 @@ export class BookingDetailsPage implements OnInit {
       customerPhone: b.customer.phoneNumber,
       visits: number(b.customer.visitsCount),
       missed: number(b.customer.noShowCount),
+      hasMissed: b.customer.noShowCount > 0,
       refund: refund
         ? {
             statusLabel: t(refundStatusKey(refund.status)),
@@ -397,7 +697,6 @@ export class BookingDetailsPage implements OnInit {
       canCancel: b.actions.canCancel,
       canReassign: b.actions.canReassign,
       canRefund: b.actions.canMarkRefunded,
-      endsAfterStart: b.status === BookingStatus.Confirmed && !b.actions.canComplete,
       cancellation: cancellation
         ? {
             byBranch: cancellation.cancelledByBranch,
@@ -410,6 +709,37 @@ export class BookingDetailsPage implements OnInit {
                 : t(cancelReasonKey(cancellation.reason)),
           }
         : null,
+      subtitle: `${formatBookingDateLong(b.startAt, lang)} · ${timeRange}`,
+      message: messageKey ? t(`BOOKINGS.DETAILS.${messageKey}`) : null,
+      servicesCount:
+        b.items.length === 1
+          ? t("BOOKINGS.DETAILS.SERVICES_COUNT_ONE")
+          : t("BOOKINGS.DETAILS.SERVICES_COUNT", { count: number(b.items.length) }),
+      cancellationRows,
+      refundRows,
+      facts: [
+        {
+          label: t("BOOKINGS.DETAILS.DATE_TIME"),
+          value: formatBookingDateShort(b.startAt, lang),
+          hint: formatBookingTime(b.startAt, lang),
+        },
+        { label: t("BOOKINGS.DETAILS.DURATION"), value: formatDuration(b.durationMinutes, units) },
+        {
+          label: t("BOOKINGS.DETAILS.BARBER"),
+          value: b.barber.fullName,
+          hint:
+            b.barber.averageRating === null
+              ? t("BOOKINGS.DETAILS.NO_REVIEWS")
+              : `${t("BOOKINGS.DETAILS.RATING")} ${clock(b.barber.averageRating)}`,
+          hintIcon: b.barber.averageRating === null ? undefined : "pi pi-star-fill",
+        },
+        { label: t("BOOKINGS.DETAILS.TOTAL"), value: price(b.payment.totalPrice) },
+      ],
+      step,
+      stepsDone: b.status === BookingStatus.Completed,
+      banner,
+      location,
+      customerContact: b.customer.phoneNumber,
     };
   }
 }

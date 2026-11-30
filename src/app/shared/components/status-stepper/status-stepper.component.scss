@@ -1,0 +1,86 @@
+@use "styles/variables" as v;
+
+.stepper__groups {
+  display: grid;
+  margin-bottom: v.$space-3;
+}
+.stepper__group {
+  margin-inline: v.$space-2;
+  padding-bottom: v.$space-1;
+  border-bottom: 1px solid v.$border-strong;
+  color: v.$text-muted;
+  font-size: v.$text-xs;
+  font-weight: v.$fw-medium;
+  text-align: center;
+}
+
+.stepper {
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__step {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: v.$space-2;
+    min-width: 0;
+    color: v.$text-muted;
+    font-size: v.$text-xs;
+    text-align: center;
+
+    // The line to the next step (it runs from this dot to the next one).
+    &:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 11px;
+      inset-inline-start: calc(50% + 16px);
+      inset-inline-end: calc(-50% + 16px);
+      height: 2px;
+      background: v.$border-strong;
+    }
+    &--done:not(:last-child)::after {
+      background: v.$success;
+    }
+
+    &--done {
+      color: v.$text-secondary;
+    }
+    &--current {
+      color: v.$text;
+      font-weight: v.$fw-semibold;
+    }
+  }
+
+  &__dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 2px solid v.$border-strong;
+    border-radius: v.$radius-full;
+    background: v.$surface;
+    color: v.$on-primary;
+    font-size: 10px;
+
+    .stepper__step--done & {
+      background: v.$success;
+      border-color: v.$success;
+    }
+    .stepper__step--current & {
+      border-color: v.$primary;
+      box-shadow: 0 0 0 4px v.tint(v.$primary, 20%);
+      background: v.$primary;
+    }
+  }
+
+  &__label {
+    overflow-wrap: anywhere;
+    padding-inline: v.$space-1;
+  }
+}

@@ -10,7 +10,17 @@ import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { LanguageService } from "@core/services/language.service";
+import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
 import { AvatarComponent } from "@shared/components/avatar/avatar.component";
+import {
+  DataTableCardDirective,
+  DataTableColumnDirective,
+  DataTableComponent,
+} from "@shared/components/data-table/data-table.component";
+import { DetailsHeroComponent } from "@shared/components/details-hero/details-hero.component";
+import { DetailsSectionComponent } from "@shared/components/details-section/details-section.component";
+import { InfoItem, InfoListComponent } from "@shared/components/info-list/info-list.component";
+import { KeyFact, KeyFactsComponent } from "@shared/components/key-facts/key-facts.component";
 import { EmptyStateComponent } from "@shared/components/empty-state/empty-state.component";
 import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
 import { SkeletonComponent } from "@shared/components/skeleton/skeleton.component";
@@ -81,6 +91,10 @@ export interface CustomerView {
   missed: string;
   /** "Last missed: Sep 3, 2026" — null when the customer never missed a booking. */
   lastMissed: string | null;
+  /** The figures under the hero: visits, missed bookings, all bookings. */
+  facts: KeyFact[];
+  /** Phone and email, as rows. */
+  contact: InfoItem[];
   /** All bookings ("All bookings (14)"); the link is hidden when there are none. */
   bookingsCount: number;
   bookingsCountText: string;
@@ -104,7 +118,15 @@ export interface CustomerView {
   imports: [
     RouterLink,
     TranslateModule,
+    AppButtonComponent,
     AvatarComponent,
+    DataTableCardDirective,
+    DataTableColumnDirective,
+    DataTableComponent,
+    DetailsHeroComponent,
+    DetailsSectionComponent,
+    InfoListComponent,
+    KeyFactsComponent,
     StatusBadgeComponent,
     SkeletonComponent,
     FailedStateComponent,
@@ -138,6 +160,11 @@ export class CustomerProfilePage implements OnInit {
     }
 
     this.load();
+  }
+
+  /** A row of the bookings table opens that booking. */
+  protected openBooking(row: CustomerBookingRow): void {
+    this.router.navigate(["/main/bookings", row.id]);
   }
 
   /** First read (or a retry): shows the skeleton. */
@@ -189,6 +216,34 @@ export class CustomerProfilePage implements OnInit {
       visits: number(c.visitsCount),
       missed: number(c.missedCount),
       lastMissed: c.lastMissedDate ? day(c.lastMissedDate) : null,
+      facts: [
+        { label: t("CUSTOMERS.PROFILE.VISITS"), value: number(c.visitsCount), strong: true },
+        {
+          label: t("CUSTOMERS.PROFILE.MISSED"),
+          value: number(c.missedCount),
+          tone: c.missedCount > 0 ? "danger" : "default",
+          hint: c.lastMissedDate
+            ? t("CUSTOMERS.PROFILE.LAST_MISSED", { date: day(c.lastMissedDate) })
+            : undefined,
+        },
+        { label: t("CUSTOMERS.PROFILE.BOOKINGS_COUNT"), value: number(c.bookingsCount) },
+      ],
+      contact: [
+        {
+          label: t("CUSTOMERS.PROFILE.PHONE"),
+          value: c.phoneNumber,
+          href: `tel:${c.phoneNumber}`,
+          ltr: true,
+          icon: "pi pi-phone",
+        },
+        {
+          label: t("CUSTOMERS.PROFILE.EMAIL"),
+          value: c.email,
+          href: `mailto:${c.email}`,
+          ltr: true,
+          icon: "pi pi-envelope",
+        },
+      ],
       bookingsCount: c.bookingsCount,
       bookingsCountText: number(c.bookingsCount),
       bookings: c.latestBookings.map((b) => {

@@ -46,7 +46,7 @@ export interface IBookingRepository {
   markNoShow(id: number): Observable<ApiResponse<null>>;
 
   /**
-   * PUT /bookings/{id}/barber `{ barberId }` — moves a PendingReview / Confirmed booking that
+   * PATCH /bookings/{id}/barber `{ barberId }` — moves a PendingReview / Confirmed booking that
    * hasn't ended to another barber at the same time (chair, time and price stay). 400 `BarberId`
    * (unknown barber / another branch); 404; 409 (status, ended, or the barber isn't available).
    * Sending the current barber answers 200 without changes.

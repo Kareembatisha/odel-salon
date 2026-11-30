@@ -38,6 +38,8 @@ function details(over: Partial<BookingDetails> = {}): BookingDetails {
     chair: { id: 3, name: "VIP 1" },
     branch: { id: 1, nameAr: "مدينة نصر", nameEn: "Nasr City" },
     homeAddress: null,
+    homeAddressNotes: null,
+    homeLocation: null,
     items: [
       { nameAr: "قص شعر", nameEn: "Haircut", durationMinutes: 30, price: 200 },
       { nameAr: "تحديد لحية", nameEn: "Beard trim", durationMinutes: 20, price: 140 },
@@ -114,25 +116,64 @@ describe("BookingDetailsPage", () => {
 
   const el = () => fixture.nativeElement as HTMLElement;
   const text = () => plain(el().textContent);
-  const card = (id: string) => plain(el().querySelector(`#${id}`)?.closest("section")?.textContent);
-  /** Direct children's text joined with a space — flex items have no whitespace between them. */
-  const parts = (node: Element) =>
-    Array.from(node.children)
-      .map((c) => plain(c.textContent))
-      .join(" ");
-  /** "label value" for every fact of a card. */
-  const facts = (id: string) =>
-    Array.from(el().querySelector(`#${id}`)!.closest("section")!.querySelectorAll(".fact")).map(
-      (f) =>
-        `${plain(f.querySelector("dt")?.textContent)} ${plain(f.querySelector("dd")?.textContent)}`,
+  const hero = () => el().querySelector("app-details-hero")!;
+  /** The hero's primary action (a button, or a link for "Review payment"). */
+  const primary = () => hero().querySelector<HTMLElement>(".actions > app-button .btn");
+  const primaryLabel = () => plain(primary()?.textContent);
+  /** "Refund sent" — a button inside the refund card (not in the menu). */
+  const refundBtn = () =>
+    Array.from(el().querySelectorAll<HTMLElement>("app-details-section app-button .btn")).find(
+      (b) => plain(b.textContent).includes("Refund sent"),
     );
-  const endButton = () =>
-    Array.from(el().querySelectorAll<HTMLButtonElement>("app-page-header app-button button")).find(
-      (b) => plain(b.textContent).includes("End session"),
-    );
+  const trigger = () =>
+    hero().querySelector<HTMLButtonElement>("app-action-menu button[aria-haspopup]");
+  const menuEntries = () =>
+    Array.from(el().querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+  const openMenu = () => {
+    trigger()!.click();
+    fixture.detectChanges();
+  };
+  /** An entry of the "More actions" menu (opens it when it is closed). */
+  const menuItem = (label: string) => {
+    if (!menuEntries().length && trigger()) openMenu();
+    return menuEntries().find((b) => plain(b.textContent) === label);
+  };
+  const menuLabels = () => {
+    if (!menuEntries().length && trigger()) openMenu();
+    return menuEntries().map((b) => plain(b.textContent));
+  };
   const dialog = () => el().querySelector<HTMLElement>('[role="alertdialog"]');
   const dialogButtons = () =>
     Array.from(el().querySelectorAll<HTMLButtonElement>('[role="alertdialog"] app-button button'));
+  const dialogOf = () => el().querySelector<HTMLElement>('[role="dialog"]');
+  const dialogActions = () =>
+    Array.from(el().querySelectorAll<HTMLButtonElement>('[role="dialog"] .dialog__actions button'));
+  const typeReason = (value: string) => {
+    const box = el().querySelector<HTMLTextAreaElement>("textarea")!;
+    box.value = value;
+    box.dispatchEvent(new Event("input"));
+    fixture.detectChanges();
+  };
+  /** "label value" of every fact of the strip. */
+  const facts = () =>
+    Array.from(el().querySelectorAll("app-key-facts .facts__item")).map((f) =>
+      Array.from(f.children)
+        .map((c) => plain(c.textContent))
+        .join(" "),
+    );
+  const banner = () => el().querySelector("app-status-banner");
+  const steps = () =>
+    Array.from(el().querySelectorAll("app-status-stepper li")).map((li) => ({
+      label: plain(li.querySelector(".stepper__label")?.textContent),
+      done: li.classList.contains("stepper__step--done"),
+      current: li.classList.contains("stepper__step--current"),
+    }));
+  const noActions = {
+    canComplete: false,
+    canMarkRefunded: false,
+    canCancel: false,
+    canReassign: false,
+  };
 
   async function open() {
     fixture = TestBed.createComponent(BookingDetailsPage);
@@ -144,6 +185,7 @@ describe("BookingDetailsPage", () => {
     await fixture.whenStable();
     fixture.detectChanges();
   };
+  const read = (over: Partial<BookingDetails>) => (repo.read = () => of(ok(details(over))));
 
   beforeEach(() => {
     repo = new FakeRepo();
@@ -159,7 +201,6 @@ describe("BookingDetailsPage", () => {
         {
           provide: BARBER_REPOSITORY,
           useValue: {
-            // Two active barbers of the booking's branch (one is the booking's own) + another branch's.
             getBarbers: () =>
               of(
                 ok([
@@ -195,42 +236,30 @@ describe("BookingDetailsPage", () => {
     document.documentElement.removeAttribute("dir");
   });
 
-  describe("header", () => {
-    it("reads the booking from the route and shows its number, date and time", async () => {
+  describe("hero", () => {
+    it("reads the booking from the route and shows its number, status and type", async () => {
       await open();
 
       expect(repo.reads).toEqual([482]);
-      expect(el().querySelector("h1")?.textContent).toContain("OD-000482");
-      expect(plain(el().querySelector("app-page-header")?.textContent)).toContain(
-        "Friday, November 13, 2026 · 7:00 PM",
+      expect(plain(hero().querySelector("h1")?.textContent)).toBe("OD-000482");
+      const badges = Array.from(hero().querySelectorAll(".badges app-status-badge")).map((b) =>
+        plain(b.textContent),
       );
+      expect(badges).toEqual(["Started", "VIP"]);
     });
 
-    it("shows the status, the type and the duration", async () => {
+    it("sums the appointment up in one line: date and time range", async () => {
       await open();
-      const summary = plain(el().querySelector(".summary")?.textContent);
 
-      expect(summary).toContain("Started");
-      expect(summary).toContain("VIP");
-      expect(summary).toContain("50 min");
-    });
-
-    it("shows the plain status when the booking isn't in progress", async () => {
-      repo.read = () => of(ok(details({ isInProgress: false, type: BookingType.Regular })));
-      await open();
-      const summary = plain(el().querySelector(".summary")?.textContent);
-
-      expect(summary).toContain("Confirmed");
-      expect(summary).toContain("Regular");
-      expect(summary).not.toContain("Started");
+      expect(plain(hero().querySelector(".hero__subtitle")?.textContent)).toBe(
+        "Friday, November 13, 2026 · 7:00 PM – 7:50 PM",
+      );
     });
 
     it("links back to the bookings list", async () => {
       await open();
 
-      expect(el().querySelector<HTMLAnchorElement>("a.back")?.getAttribute("href")).toBe(
-        "/main/bookings",
-      );
+      expect(hero().querySelector("a.back")?.getAttribute("href")).toBe("/main/bookings");
     });
 
     it("puts the booking number in the breadcrumb", async () => {
@@ -242,623 +271,542 @@ describe("BookingDetailsPage", () => {
         { label: "OD-000482" },
       ]);
     });
-  });
 
-  describe("appointment", () => {
-    it("shows the barber with the rating, the chair and the branch", async () => {
-      await open();
-      const text = card("sec-appointment");
-
-      expect(text).toContain("Karim Adel");
-      expect(text).toContain("4.9");
-      expect(text).toContain("VIP 1");
-      expect(text).toContain("Nasr City");
-      expect(text).not.toContain("Home address");
-    });
-
-    it("says 'No reviews yet' while the barber has no rating", async () => {
-      repo.read = () =>
-        of(ok(details({ barber: { id: 7, fullName: "Karim Adel", averageRating: null } })));
+    it("shows the type badge for every type, Regular included", async () => {
+      read({ type: BookingType.Regular });
       await open();
 
-      expect(card("sec-appointment")).toContain("No reviews yet");
-    });
-
-    it("shows the address and no chair for a Home booking", async () => {
-      repo.read = () =>
-        of(
-          ok(
-            details({ type: BookingType.Home, chair: null, homeAddress: "27 Mostafa El Nahas St" }),
-          ),
-        );
-      await open();
-      const text = card("sec-appointment");
-
-      expect(text).toContain("Home address");
-      expect(text).toContain("27 Mostafa El Nahas St");
-      expect(text).not.toContain("Chair");
+      expect(hero().querySelectorAll(".badges app-status-badge")).toHaveLength(2);
     });
   });
 
-  describe("services and payment", () => {
-    it("lists each service with its duration and price", async () => {
+  describe("appointment overview", () => {
+    it("has a titled section with four tiles: date & time, duration, barber, total", async () => {
       await open();
-      const items = Array.from(el().querySelectorAll(".item")).map(parts);
 
-      expect(items).toEqual(["Haircut 30 min EGP 200", "Beard trim 20 min EGP 140"]);
+      expect(plain(el().querySelector(".section-title")?.textContent)).toBe("Appointment overview");
+      expect(facts()).toEqual([
+        "Date & time Friday, Nov 13 7:00 PM",
+        "Duration 50 min",
+        "Barber Karim Adel Rating 4.9",
+        "Total EGP 340",
+      ]);
     });
 
-    it("shows the subtotal, the payment method and the total", async () => {
+    it("says the barber has no reviews yet — and invents no rating", async () => {
+      read({ barber: { id: 7, fullName: "Karim Adel", averageRating: null } });
       await open();
-      const rows = Array.from(el().querySelectorAll(".totals__row")).map(parts);
 
-      expect(rows).toEqual(["Subtotal EGP 340", "Payment method InstaPay", "Total EGP 340"]);
-      expect(el().querySelector(".totals i.pi-at")).not.toBeNull();
+      expect(facts()[2]).toBe("Barber Karim Adel No reviews yet");
+      expect(el().querySelector(".facts__hint i")).toBeNull();
+    });
+  });
+
+  describe("progress", () => {
+    const at = (status: BookingStatus, inProgress = false) =>
+      read({ status, isInProgress: inProgress, actions: noActions });
+
+    it("marks the step the booking is at, and ticks the ones before it", async () => {
+      at(BookingStatus.Confirmed, true); // Started
+      await open();
+
+      expect(steps()).toEqual([
+        { label: "Payment review", done: true, current: false },
+        { label: "Confirmed", done: true, current: false },
+        { label: "In progress", done: false, current: true },
+        { label: "Completed", done: false, current: false },
+      ]);
     });
 
-    it("shows the wallet method with its icon", async () => {
-      repo.read = () =>
-        of(
-          ok(
-            details({
-              payment: { method: PaymentMethod.MobileWallet, totalPrice: 340, subtotal: 340 },
-            }),
-          ),
-        );
+    it("starts at the first step for a booking waiting for its review", async () => {
+      at(BookingStatus.PendingReview);
       await open();
 
-      expect(card("sec-payment")).toContain("Mobile wallet");
-      expect(el().querySelector(".totals i.pi-mobile")).not.toBeNull();
+      expect(steps().map((s) => s.current)).toEqual([true, false, false, false]);
+    });
+
+    it("is at Confirmed before the booking starts", async () => {
+      at(BookingStatus.Confirmed, false);
+      await open();
+
+      expect(steps().map((s) => s.current)).toEqual([false, true, false, false]);
+    });
+
+    it("ticks every step of a Completed booking", async () => {
+      at(BookingStatus.Completed);
+      await open();
+
+      expect(steps().every((s) => s.done)).toBe(true);
+      expect(steps().some((s) => s.current)).toBe(false);
+    });
+
+    it("has no stepper (a banner instead) when the booking ended another way", async () => {
+      for (const status of [BookingStatus.Rejected, BookingStatus.Expired, BookingStatus.NoShow]) {
+        at(status);
+        await open();
+        expect(el().querySelector("app-status-stepper"), String(status)).toBeNull();
+        expect(banner(), String(status)).not.toBeNull();
+      }
+    });
+
+    it("tells the payment phase from the appointment phase", async () => {
+      await open();
+
+      expect(
+        Array.from(el().querySelectorAll(".stepper__group")).map((g) => plain(g.textContent)),
+      ).toEqual(["Payment", "Appointment"]);
+    });
+
+    it("has no banner while the booking is running its course", async () => {
+      await open();
+
+      expect(banner()).toBeNull();
+    });
+  });
+
+  describe("banner, cancellation and refund", () => {
+    const cancelled = (over: Partial<BookingDetails> = {}) =>
+      read({
+        status: BookingStatus.Cancelled,
+        isInProgress: false,
+        refund: { status: RefundStatus.Waiting, amount: 340, feeAmount: null },
+        cancellation: {
+          cancelledAt: "2026-11-20T15:30:00",
+          cancelledByBranch: true,
+          cancelledByName: "Mona Ibrahim",
+          reason: null,
+          note: "The barber is sick and no other barber is available",
+        },
+        actions: noActions,
+        ...over,
+      });
+    const rows = (title: string) => {
+      const section = Array.from(el().querySelectorAll("app-details-section")).find(
+        (x) => plain(x.querySelector("h2")?.textContent) === title,
+      );
+      return Array.from(section?.querySelectorAll(".info__row") ?? []).map(
+        (r) =>
+          `${plain(r.querySelector("dt")?.textContent)}: ${plain(r.querySelector("dd")?.textContent)}`,
+      );
+    };
+
+    it("a branch cancellation: the banner says who, the card says when, who and why", async () => {
+      cancelled();
+      await open();
+
+      expect(plain(banner()!.querySelector(".banner__title")?.textContent)).toBe(
+        "Cancelled by the branch · Mona Ibrahim",
+      );
+      expect(rows("Cancellation")).toEqual([
+        "Cancelled on: Nov 20, 2026, 5:30 PM", // UTC 15:30 → Cairo
+        "Cancelled by: The branch · Mona Ibrahim",
+        "Note: The barber is sick and no other barber is available",
+      ]);
+    });
+
+    it("a customer cancellation shows the reason they picked, or none", async () => {
+      cancelled({
+        cancellation: {
+          cancelledAt: "2026-11-12T09:00:00",
+          cancelledByBranch: false,
+          cancelledByName: null,
+          reason: CancelReason.WantAnotherTime,
+          note: null,
+        },
+      });
+      await open();
+      expect(plain(banner()!.querySelector(".banner__title")?.textContent)).toBe(
+        "Cancelled by the customer",
+      );
+      expect(rows("Cancellation")[2]).toBe("Reason: Wants another time");
+
+      cancelled({
+        cancellation: {
+          cancelledAt: "2026-11-12T09:00:00",
+          cancelledByBranch: false,
+          cancelledByName: null,
+          reason: null,
+          note: null,
+        },
+      });
+      await open();
+      expect(rows("Cancellation")).toHaveLength(2);
+    });
+
+    it("the refund card shows the amount and the status; the fee only when there is one", async () => {
+      cancelled();
+      await open();
+      expect(rows("Refund information")).toEqual(["Amount to refund: EGP 340"]);
+
+      read({
+        status: BookingStatus.NoShow,
+        isInProgress: false,
+        refund: { status: RefundStatus.Waiting, amount: 280, feeAmount: 70 },
+        actions: noActions,
+      });
+      await open();
+      expect(plain(banner()!.querySelector(".banner__title")?.textContent)).toBe(
+        "Marked as missed",
+      );
+      expect(rows("Refund information")).toEqual([
+        "Amount to refund: EGP 280",
+        "Missed-booking fee: EGP 70",
+      ]);
+    });
+
+    it("has no refund or cancellation card for a booking without them", async () => {
+      await open();
+
+      expect(rows("Refund information")).toEqual([]);
+      expect(el().textContent).not.toContain("Refund information");
+      expect(el().textContent).not.toContain("Cancelled on");
+    });
+
+    it("says an unreviewed booking expired, and a rejected one has no refund", async () => {
+      read({
+        status: BookingStatus.Expired,
+        isInProgress: false,
+        refund: { status: RefundStatus.Waiting, amount: 340, feeAmount: null },
+        actions: noActions,
+      });
+      await open();
+      expect(plain(banner()!.querySelector(".banner__title")?.textContent)).toBe("Expired");
+
+      read({ status: BookingStatus.Rejected, isInProgress: false, actions: noActions });
+      await open();
+      expect(plain(banner()!.querySelector(".banner__title")?.textContent)).toBe(
+        "Payment rejected",
+      );
+      expect(el().textContent).not.toContain("Refund information");
+    });
+  });
+
+  describe("services & payment", () => {
+    const rows = () =>
+      Array.from(el().querySelectorAll(".services tbody tr")).map((r) =>
+        Array.from(r.children).map((c) => plain(c.textContent)),
+      );
+    const summary = () =>
+      Array.from(el().querySelectorAll(".summary__row")).map((r) =>
+        Array.from(r.children)
+          .map((c) => plain(c.textContent))
+          .join(" "),
+      );
+
+    it("has a title with the number of services, and lists each service", async () => {
+      await open();
+
+      expect(plain(el().querySelector(".count")?.textContent)).toBe("2 services");
+      expect(rows()).toEqual([
+        ["Haircut", "30 min", "EGP 200"],
+        ["Beard trim", "20 min", "EGP 140"],
+      ]);
+    });
+
+    it("scrolls only the rows: a focusable, named region with sticky column heads", async () => {
+      await open();
+      const region = el().querySelector(".table-scroll")!;
+
+      expect(region.getAttribute("role")).toBe("region");
+      expect(region.getAttribute("tabindex")).toBe("0");
+      expect(region.getAttribute("aria-label")).toBe("Services of this booking");
+      expect(region.querySelector("thead")).not.toBeNull();
+      // The payment summary is outside the scrolling region, so it never scrolls away.
+      expect(region.contains(el().querySelector(".summary"))).toBe(false);
+      expect(el().querySelectorAll(".services thead th[scope='col']")).toHaveLength(3);
+      expect(el().querySelectorAll(".services tbody th[scope='row']")).toHaveLength(2);
+    });
+
+    it("the summary has the subtotal, the payment method and the total", async () => {
+      await open();
+
+      expect(summary()).toEqual(["Subtotal EGP 340", "Payment method InstaPay", "Total EGP 340"]);
+      expect(el().querySelector(".summary .method i.pi-at")).not.toBeNull();
+    });
+
+    it("skips the subtotal for a single service, and shows the wallet icon", async () => {
+      read({
+        items: [{ nameAr: "قص شعر", nameEn: "Haircut", durationMinutes: 30, price: 200 }],
+        payment: { method: PaymentMethod.MobileWallet, totalPrice: 200, subtotal: 200 },
+      });
+      await open();
+
+      expect(plain(el().querySelector(".count")?.textContent)).toBe("1 service");
+      expect(summary()).toEqual(["Payment method Mobile wallet", "Total EGP 200"]);
+      expect(el().querySelector(".summary .method i.pi-mobile")).not.toBeNull();
+    });
+
+    it("copes with a large number of services and with none", async () => {
+      read({
+        items: Array.from({ length: 40 }, (_, i) => ({
+          nameAr: `خدمة ${i}`,
+          nameEn: `Service ${i}`,
+          durationMinutes: 10,
+          price: 10,
+        })),
+      });
+      await open();
+      expect(rows()).toHaveLength(40);
+      expect(el().querySelector(".summary")).not.toBeNull();
+
+      read({ items: [] });
+      await open();
+      expect(plain(el().querySelector(".services__empty")?.textContent)).toBe(
+        "No services in this booking.",
+      );
     });
   });
 
   describe("customer", () => {
-    it("shows the name, the phone, the completed visits and the missed bookings", async () => {
+    it("shows who it is, the phone left-to-right, and the visit and missed chips", async () => {
       await open();
-      expect(facts("sec-customer")).toEqual([
-        "Name Ahmed Hassan",
-        "Phone +201001234567",
-        "Completed visits 12",
-        "Missed bookings 1",
-      ]);
-    });
+      const card = el().querySelector(".customer")!;
 
-    it("makes the phone a left-to-right call link, and offers a Call button", async () => {
-      await open();
-      const links = Array.from(
-        el().querySelectorAll<HTMLAnchorElement>("#sec-customer ~ * a, section a"),
-      ).filter((a) => a.getAttribute("href")?.startsWith("tel:"));
-
-      expect(links.length).toBeGreaterThanOrEqual(2);
-      expect(links.every((a) => a.getAttribute("href") === "tel:+201001234567")).toBe(true);
-      expect(el().querySelector('a.link[dir="ltr"]')).not.toBeNull();
-      expect(plain(el().querySelector("a.call")?.textContent)).toBe("Call");
-    });
-
-    it("links to the customer's profile", async () => {
-      await open();
-
-      const link = Array.from(el().querySelectorAll("a")).find((a) =>
-        a.getAttribute("href")?.startsWith("/main/customers/"),
+      expect(plain(card.querySelector(".customer__name")?.textContent)).toBe("Ahmed Hassan");
+      expect(card.querySelector(".customer__phone")?.getAttribute("dir")).toBe("ltr");
+      const chips = Array.from(el().querySelectorAll(".customer__chips app-status-badge")).map(
+        (c) => plain(c.textContent),
       );
-
-      expect(link?.getAttribute("href")).toBe("/main/customers/1203");
-      expect(plain(link?.textContent)).toBe("Customer profile");
+      expect(chips).toEqual(["12 visits", "1 missed"]);
     });
 
-    it("hides the profile link without Customer.View", async () => {
+    it("keeps the missed chip calm when the customer never missed", async () => {
+      read({ customer: { ...details().customer, noShowCount: 0 } });
+      await open();
+
+      const chip = el().querySelectorAll(".customer__chips app-status-badge")[1];
+      expect(plain(chip.textContent)).toBe("0 missed");
+      expect(chip.querySelector(".badge--danger")).toBeNull();
+    });
+
+    it("offers Call as a real tel: link and Profile as a link to the customer", async () => {
+      await open();
+
+      const links = Array.from(el().querySelectorAll<HTMLAnchorElement>(".customer__actions a"));
+      expect(links.map((a) => plain(a.textContent))).toEqual(["Call", "View profile"]);
+      expect(links[0].getAttribute("href")).toBe("tel:+201001234567");
+      expect(links[1].getAttribute("href")).toBe("/main/customers/1203");
+    });
+
+    it("hides Profile without Customer.View", async () => {
       granted = ["Booking.View", "Booking.Manage"];
       await open();
 
       expect(
-        Array.from(el().querySelectorAll("a")).some((a) =>
-          (a.getAttribute("href") ?? "").startsWith("/main/customers"),
-        ),
-      ).toBe(false);
+        Array.from(el().querySelectorAll(".customer__actions a")).map((a) => plain(a.textContent)),
+      ).toEqual(["Call"]);
     });
   });
 
-  describe("refund", () => {
-    it("is not shown for a booking without one", async () => {
+  describe("location", () => {
+    const rows = () =>
+      Array.from(el().querySelectorAll("app-info-list .info__row")).map(
+        (r) =>
+          `${plain(r.querySelector("dt")?.textContent)} ${plain(r.querySelector("dd")?.textContent)}`,
+      );
+
+    it("shows the branch and the chair", async () => {
       await open();
 
-      expect(el().querySelector("#sec-refund")).toBeNull();
+      expect(rows()).toEqual(["Branch Nasr City", "Chair VIP 1"]);
     });
 
-    it("shows the status, the amount and the missed-booking fee", async () => {
-      repo.read = () =>
-        of(
-          ok(
-            details({
-              status: BookingStatus.NoShow,
-              isInProgress: false,
-              refund: { status: RefundStatus.Waiting, amount: 96, feeAmount: 24 },
-              actions: {
-                canComplete: false,
-                canMarkRefunded: true,
-                canCancel: false,
-                canReassign: false,
-              },
-            }),
-          ),
-        );
-      await open();
-      const text = card("sec-refund");
-
-      expect(text).toContain("Refund waiting");
-      expect(text).toContain("EGP 96");
-      expect(text).toContain("Missed-booking fee");
-      expect(text).toContain("EGP 24");
-    });
-
-    it("leaves out the fee when there is none", async () => {
-      repo.read = () =>
-        of(
-          ok(
-            details({
-              status: BookingStatus.Cancelled,
-              isInProgress: false,
-              refund: { status: RefundStatus.Sent, amount: 340, feeAmount: null },
-              actions: {
-                canComplete: false,
-                canMarkRefunded: false,
-                canCancel: false,
-                canReassign: false,
-              },
-            }),
-          ),
-        );
+    it("shows the address instead of a chair for a Home booking", async () => {
+      read({ type: BookingType.Home, chair: null, homeAddress: "14 Al Nozha St, Heliopolis" });
       await open();
 
-      expect(card("sec-refund")).toContain("Refund sent");
-      expect(card("sec-refund")).not.toContain("Missed-booking fee");
+      expect(rows()).toEqual(["Branch Nasr City"]);
+      expect(el().querySelector(".home__address")?.textContent?.trim()).toBe(
+        "14 Al Nozha St, Heliopolis",
+      );
     });
-  });
 
-  describe("Refund sent", () => {
-    const owed = (over: Partial<BookingDetails> = {}) =>
-      details({
-        status: BookingStatus.Cancelled,
-        isInProgress: false,
-        refund: { status: RefundStatus.Waiting, amount: 340, feeAmount: null },
-        actions: {
-          canComplete: false,
-          canMarkRefunded: true,
-          canCancel: false,
-          canReassign: false,
-        },
-        ...over,
+    it("shows the notes for the barber and a Maps link that opens the pin in a new tab", async () => {
+      read({
+        type: BookingType.Home,
+        chair: null,
+        homeAddress: "Nasr City, 7th District · Abbas El Akkad · Bldg 12, Floor 4, Apt 8",
+        homeAddressNotes: "Ring the bell twice",
+        homeLocation: { latitude: 30.0561, longitude: 31.3439 },
       });
-    const refundButton = () =>
-      Array.from(
-        el().querySelectorAll<HTMLButtonElement>(
-          'section[aria-labelledby="sec-refund"] app-button button',
-        ),
-      ).find((b) => plain(b.textContent).includes("Refund sent"));
-
-    it("is offered in the refund card while a refund is owed (canMarkRefunded)", async () => {
-      repo.read = () => of(ok(owed()));
       await open();
 
-      expect(refundButton()).toBeDefined();
-      expect(card("sec-refund")).toContain("outside the app");
+      expect(el().querySelector(".home__notes")?.textContent?.trim()).toBe("Ring the bell twice");
+      const map = el().querySelector<HTMLAnchorElement>(".home a")!;
+      expect(map.getAttribute("href")).toBe("https://maps.google.com/?q=30.0561,31.3439");
+      expect(map.getAttribute("target")).toBe("_blank");
+      expect(map.getAttribute("rel")).toContain("noopener");
     });
 
-    it("is hidden when the server doesn't allow it, or without Booking.Manage", async () => {
-      repo.read = () =>
-        of(
-          ok(
-            owed({
-              actions: {
-                canComplete: false,
-                canMarkRefunded: false,
-                canCancel: false,
-                canReassign: false,
-              },
-            }),
-          ),
-        );
+    it("keeps the address in the customer's own direction", async () => {
+      read({ type: BookingType.Home, chair: null, homeAddress: "مدينة نصر · عباس العقاد" });
       await open();
-      expect(refundButton()).toBeUndefined();
+
+      expect(el().querySelector(".home__address")?.getAttribute("dir")).toBe("auto");
+    });
+
+    it("says there is no pin, and hides empty notes, when the customer sent neither", async () => {
+      read({ type: BookingType.Home, chair: null, homeAddress: "Marriott Cairo · Room 1204" });
+      await open();
+
+      expect(el().querySelector(".home__notes")).toBeNull();
+      expect(el().querySelector(".home a")).toBeNull();
+      expect(el().querySelector(".home__nopin")).not.toBeNull();
+    });
+
+    it("shows no home block for an in-branch booking", async () => {
+      await open();
+
+      expect(el().querySelector(".home")).toBeNull();
+    });
+  });
+
+  describe("the Actions menu", () => {
+    it("lists only what the server allows, the destructive one last and apart", async () => {
+      read({
+        actions: { canComplete: true, canMarkRefunded: false, canCancel: true, canReassign: true },
+      });
+      await open();
+
+      expect(plain(trigger()?.textContent)).toContain("Actions");
+      expect(menuLabels()).toEqual([
+        "End session",
+        "Mark as missed",
+        "Change barber",
+        "Cancel booking",
+      ]);
+      const last = menuEntries()[3];
+      expect(last.classList.contains("menu__item--danger")).toBe(true);
+      expect(last.classList.contains("menu__item--separated")).toBe(true);
+    });
+
+    it("a booking that hasn't started offers Change barber and Cancel only, and says what to expect", async () => {
+      read({
+        isInProgress: false,
+        actions: { canComplete: false, canMarkRefunded: false, canCancel: true, canReassign: true },
+      });
+      await open();
+
+      expect(menuLabels()).toEqual(["Change barber", "Cancel booking"]);
+      expect(plain(el().querySelector(".message")?.textContent)).toBe(
+        "You can end the session or mark it as missed once it starts.",
+      );
+    });
+
+    it("says what is going on in the header, for each stage", async () => {
+      for (const [over, text] of [
+        [
+          { status: BookingStatus.Completed, isInProgress: false, actions: noActions },
+          "This session has been completed.",
+        ],
+        [
+          { status: BookingStatus.PendingReview, isInProgress: false, actions: noActions },
+          "Waiting for the branch to review the payment.",
+        ],
+        [
+          { actions: { ...noActions, canComplete: true } },
+          "The session is in progress. You can end it or mark it as missed.",
+        ],
+      ] as Array<[Partial<BookingDetails>, string]>) {
+        read(over);
+        await open();
+        expect(plain(el().querySelector(".message")?.textContent)).toBe(text);
+      }
+    });
+
+    it("has no message once the booking ended another way (the banner says it)", async () => {
+      read({ status: BookingStatus.Rejected, isInProgress: false, actions: noActions });
+      await open();
+
+      expect(el().querySelector(".message")).toBeNull();
+    });
+
+    it("a booking waiting for its payment review can jump to the review queue", async () => {
+      granted = [...granted, "Booking.Review"];
+      const navigate = vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+      read({ status: BookingStatus.PendingReview, isInProgress: false, actions: noActions });
+      await open();
+
+      expect(menuLabels()).toEqual(["Review payment"]);
+      menuItem("Review payment")!.click();
+      expect(navigate).toHaveBeenCalledWith(["/main/bookings/payment-reviews"]);
+    });
+
+    it("has no menu for a finished booking, nor without Booking.Manage", async () => {
+      read({ status: BookingStatus.Completed, isInProgress: false, actions: noActions });
+      await open();
+      expect(trigger()).toBeNull();
 
       granted = ["Booking.View"];
-      repo.read = () => of(ok(owed()));
+      read({
+        actions: { canComplete: true, canMarkRefunded: false, canCancel: true, canReassign: true },
+      });
       await open();
-      expect(refundButton()).toBeUndefined();
+      expect(trigger()).toBeNull();
     });
 
-    it("asks first, naming the amount and the customer, and records nothing until confirmed", async () => {
-      repo.read = () => of(ok(owed()));
+    it("the menu closes after an entry is chosen", async () => {
+      read({ actions: { ...noActions, canComplete: true, canCancel: true } });
       await open();
 
-      refundButton()!.click();
+      menuItem("Cancel booking")!.click();
       fixture.detectChanges();
 
-      expect(plain(dialog()!.querySelector("h2")?.textContent)).toBe("Mark the refund as sent?");
-      expect(plain(dialog()!.textContent)).toContain("EGP 340");
-      expect(plain(dialog()!.textContent)).toContain("Ahmed Hassan");
-      expect(plain(dialog()!.textContent)).toContain("OD-000482");
-      expect(repo.refunds).toEqual([]);
+      expect(menuEntries()).toHaveLength(0);
+      expect(dialogOf()).not.toBeNull();
     });
+  });
 
-    it("records the refund, toasts, closes the dialog and re-reads the booking", async () => {
-      repo.read = () => of(ok(owed()));
+  describe("End session", () => {
+    it("asks first, then ends the session, toasts and re-reads the booking", async () => {
       await open();
-      refundButton()!.click();
+
+      menuItem("End session")!.click();
       fixture.detectChanges();
+      expect(plain(dialog()!.querySelector("h2")?.textContent)).toBe("End this session?");
+      expect(repo.completes).toEqual([]);
 
       dialogButtons()[1].click();
       await settle();
 
-      expect(repo.refunds).toEqual([482]);
+      expect(repo.completes).toEqual([482]);
       expect(repo.reads).toEqual([482, 482]);
-      expect(success).toHaveBeenCalledWith("BOOKINGS.REFUND_MARKED");
+      expect(success).toHaveBeenCalledWith("BOOKINGS.SESSION_ENDED");
       expect(dialog()).toBeNull();
     });
 
-    it("re-reads after a failure too (409: already marked)", async () => {
-      repo.read = () => of(ok(owed()));
+    it("keeps the booking when the dialog is dismissed", async () => {
       await open();
-      repo.refund = () => throwError(() => ({ status: 409 }));
-      refundButton()!.click();
-      fixture.detectChanges();
-
-      dialogButtons()[1].click();
-      await settle();
-
-      expect(success).not.toHaveBeenCalled();
-      expect(repo.reads).toEqual([482, 482]);
-    });
-
-    it("keeps the refund owed when the dialog is dismissed", async () => {
-      repo.read = () => of(ok(owed()));
-      await open();
-      refundButton()!.click();
+      menuItem("End session")!.click();
       fixture.detectChanges();
 
       dialogButtons()[0].click();
       fixture.detectChanges();
 
       expect(dialog()).toBeNull();
-      expect(repo.refunds).toEqual([]);
-    });
-  });
-
-  describe("End session", () => {
-    it("is offered when the server allows it and the user can manage bookings", async () => {
-      await open();
-
-      expect(endButton()).toBeDefined();
-    });
-
-    it("is hidden without Booking.Manage", async () => {
-      granted = ["Booking.View"];
-      await open();
-
-      expect(endButton()).toBeUndefined();
-      expect(text()).not.toContain("You can end the session or mark it as missed once it starts.");
-    });
-
-    it("is hidden when the server doesn't allow it", async () => {
-      repo.read = () =>
-        of(
-          ok(
-            details({
-              status: BookingStatus.Completed,
-              isInProgress: false,
-              actions: {
-                canComplete: false,
-                canMarkRefunded: false,
-                canCancel: false,
-                canReassign: false,
-              },
-            }),
-          ),
-        );
-      await open();
-
-      expect(endButton()).toBeUndefined();
-    });
-
-    it("explains that a Confirmed booking can be ended once it starts", async () => {
-      repo.read = () =>
-        of(
-          ok(
-            details({
-              isInProgress: false,
-              actions: {
-                canComplete: false,
-                canMarkRefunded: false,
-                canCancel: false,
-                canReassign: false,
-              },
-            }),
-          ),
-        );
-      await open();
-
-      expect(endButton()).toBeUndefined();
-      expect(plain(el().querySelector(".hint")?.textContent)).toBe(
-        "You can end the session or mark it as missed once it starts.",
-      );
-    });
-
-    it("says nothing about it for a booking that was never confirmed", async () => {
-      repo.read = () =>
-        of(
-          ok(
-            details({
-              status: BookingStatus.PendingReview,
-              isInProgress: false,
-              actions: {
-                canComplete: false,
-                canMarkRefunded: false,
-                canCancel: false,
-                canReassign: false,
-              },
-            }),
-          ),
-        );
-      await open();
-
-      expect(el().querySelector(".hint")).toBeNull();
-    });
-
-    it("asks for confirmation first, naming the booking and the customer", async () => {
-      await open();
-
-      endButton()!.click();
-      fixture.detectChanges();
-
-      expect(dialog()).not.toBeNull();
-      expect(plain(dialog()!.querySelector("h2")?.textContent)).toBe("End this session?");
-      expect(plain(dialog()!.querySelector("p")?.textContent)).toBe(
-        "OD-000482 for Ahmed Hassan will be marked as completed.",
-      );
       expect(repo.completes).toEqual([]);
     });
 
-    it("does nothing when the confirmation is cancelled", async () => {
-      await open();
-      endButton()!.click();
-      fixture.detectChanges();
-
-      dialogButtons()[0].click(); // Cancel
-      fixture.detectChanges();
-
-      expect(dialog()).toBeNull();
-      expect(repo.completes).toEqual([]);
-    });
-
-    it("ends the session, closes the dialog and shows the booking as Completed", async () => {
-      await open();
-      repo.read = () =>
-        of(
-          ok(
-            details({
-              status: BookingStatus.Completed,
-              isInProgress: false,
-              actions: {
-                canComplete: false,
-                canMarkRefunded: false,
-                canCancel: false,
-                canReassign: false,
-              },
-            }),
-          ),
-        );
-      endButton()!.click();
-      fixture.detectChanges();
-
-      dialogButtons()[1].click(); // End session
-      await settle();
-
-      expect(repo.completes).toEqual([482]);
-      expect(repo.reads).toEqual([482, 482]); // opened + re-read after the action
-      expect(success).toHaveBeenCalledWith("BOOKINGS.SESSION_ENDED");
-      expect(dialog()).toBeNull();
-      expect(plain(el().querySelector(".summary")?.textContent)).toContain("Completed");
-      expect(endButton()).toBeUndefined();
-    });
-
-    it("sends the request once even if confirmed twice while it is running", async () => {
-      await open();
-      const hold = new Subject<ApiResponse<null>>();
-      repo.complete = () => hold;
-      endButton()!.click();
-      fixture.detectChanges();
-
-      (fixture.componentInstance as unknown as { confirmEnd(): void }).confirmEnd();
-      (fixture.componentInstance as unknown as { confirmEnd(): void }).confirmEnd();
-
-      expect(repo.completes).toEqual([482]);
-      hold.next(ok(null));
-      hold.complete();
-    });
-
-    it("re-reads the booking after a failure too (409): what the page showed was out of date", async () => {
+    it("re-reads after a failure too (409): what was on screen is out of date", async () => {
       await open();
       repo.complete = () => throwError(() => ({ status: 409 }));
-      repo.read = () =>
-        of(
-          ok(
-            details({
-              isInProgress: false,
-              actions: {
-                canComplete: false,
-                canMarkRefunded: false,
-                canCancel: false,
-                canReassign: false,
-              },
-            }),
-          ),
-        );
-      endButton()!.click();
+      menuItem("End session")!.click();
       fixture.detectChanges();
 
       dialogButtons()[1].click();
       await settle();
 
       expect(success).not.toHaveBeenCalled();
-      expect(dialog()).toBeNull();
       expect(repo.reads).toEqual([482, 482]);
-      expect(endButton()).toBeUndefined(); // the fresh data no longer allows it
-    });
-
-    it("shows 'doesn't exist' when the booking is gone by the time of the re-read (404)", async () => {
-      await open();
-      repo.complete = () => throwError(() => ({ status: 404 }));
-      repo.read = () => throwError(() => ({ status: 404 }));
-      endButton()!.click();
-      fixture.detectChanges();
-
-      dialogButtons()[1].click();
-      await settle();
-
-      expect(text()).toContain("This booking doesn’t exist");
-      expect(el().querySelector("h1")).toBeNull();
-    });
-
-    it("keeps what is on screen when only the re-read fails", async () => {
-      await open();
-      repo.complete = () => throwError(() => ({ status: 500 }));
-      repo.read = () => throwError(() => ({ status: 500 }));
-      endButton()!.click();
-      fixture.detectChanges();
-
-      dialogButtons()[1].click();
-      await settle();
-
-      expect(el().querySelector("h1")?.textContent).toContain("OD-000482");
-      expect(el().querySelector("app-failed-state")).toBeNull();
-    });
-
-    it("can't be started without the permission, even by calling the handler", async () => {
-      granted = ["Booking.View"];
-      await open();
-
-      (fixture.componentInstance as unknown as { askEnd(): void }).askEnd();
-      fixture.detectChanges();
-
-      expect(dialog()).toBeNull();
     });
   });
-
-  describe("states", () => {
-    it("shows a skeleton while loading", () => {
-      repo.read = () => new Subject<ApiResponse<BookingDetails>>();
-      fixture = TestBed.createComponent(BookingDetailsPage);
-      fixture.detectChanges();
-
-      expect(el().querySelector('[aria-busy="true"]')).not.toBeNull();
-      expect(el().querySelector("h1")).toBeNull();
-    });
-
-    it("says the booking doesn't exist (404) and links back — no retry", async () => {
-      repo.read = () => throwError(() => ({ status: 404 }));
-      await open();
-
-      expect(text()).toContain("This booking doesn’t exist");
-      expect(el().querySelector("app-failed-state")).toBeNull();
-      expect(el().querySelector("a.back")).not.toBeNull();
-    });
-
-    it("also treats a status:false 404 body as missing", async () => {
-      repo.read = () => of({ ...ok(null as never), status: false, statusCode: 404 });
-      await open();
-
-      expect(text()).toContain("This booking doesn’t exist");
-    });
-
-    it("shows the failed state with a retry for any other failure", async () => {
-      repo.read = () => throwError(() => ({ status: 500 }));
-      await open();
-      expect(el().querySelector("app-failed-state")).not.toBeNull();
-
-      repo.read = () => of(ok(details()));
-      el().querySelector<HTMLButtonElement>("app-failed-state button")!.click();
-      await settle();
-
-      expect(el().querySelector("h1")?.textContent).toContain("OD-000482");
-      expect(el().querySelector("app-failed-state")).toBeNull();
-    });
-
-    it.each(["abc", "0", "-3", "1.5", ""])(
-      "sends an invalid id (%j) back to the list without a request",
-      async (bad) => {
-        routeId = bad;
-        const navigate = vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
-
-        await open();
-
-        expect(repo.reads).toEqual([]);
-        expect(navigate).toHaveBeenCalledWith(["/main/bookings"]);
-      },
-    );
-  });
-
-  describe("Arabic", () => {
-    it("renders the page in Arabic: date, labels, branch, status and amounts", async () => {
-      TestBed.inject(LanguageService).setLang("ar");
-      await open();
-
-      expect(plain(el().querySelector("app-page-header")?.textContent)).toContain("الجمعة");
-      expect(text()).toContain("الموعد");
-      expect(text()).toContain("الخدمات والدفع");
-      expect(card("sec-appointment")).toContain("مدينة نصر");
-      expect(plain(el().querySelector(".summary")?.textContent)).toContain("بدأ");
-      const items = Array.from(el().querySelectorAll(".item")).map(parts);
-      expect(items[0]).toContain("قص شعر");
-      expect(card("sec-payment")).toContain("إنستا باي");
-      expect(endButton()).toBeUndefined(); // its label is Arabic now
-      expect(text()).toContain("إنهاء الجلسة");
-    });
-  });
-
-  // ── The branch's other actions ─────────────────────────────────────────
-  const cancellable = (over: Partial<BookingDetails> = {}) =>
-    details({
-      status: BookingStatus.PendingReview,
-      isInProgress: false,
-      actions: { canComplete: false, canMarkRefunded: false, canCancel: true, canReassign: true },
-      ...over,
-    });
-  const headerButton = (label: string) =>
-    Array.from(el().querySelectorAll<HTMLButtonElement>("app-page-header app-button button")).find(
-      (b) => plain(b.textContent).includes(label),
-    );
-  const dialogOf = () => el().querySelector<HTMLElement>('[role="dialog"]');
-  const dialogActions = () =>
-    Array.from(el().querySelectorAll<HTMLButtonElement>('[role="dialog"] .dialog__actions button'));
-  const typeReason = (value: string) => {
-    const box = el().querySelector<HTMLTextAreaElement>("textarea")!;
-    box.value = value;
-    box.dispatchEvent(new Event("input"));
-    fixture.detectChanges();
-  };
 
   describe("mark as missed", () => {
-    it("is offered next to End session when the booking has started", async () => {
-      await open();
-
-      expect(headerButton("End session")).toBeDefined();
-      expect(headerButton("Mark as missed")).toBeDefined();
-    });
-
-    it("is hidden without Booking.Manage and when the server doesn't allow it", async () => {
-      granted = ["Booking.View"];
-      await open();
-      expect(headerButton("Mark as missed")).toBeUndefined();
-
-      granted = ["Booking.View", "Booking.Manage"];
-      repo.read = () => of(ok(cancellable()));
-      await open();
-      expect(headerButton("Mark as missed")).toBeUndefined();
-    });
+    beforeEach(() => read({ actions: { ...noActions, canComplete: true } }));
 
     it("asks first, then marks it missed and re-reads", async () => {
       await open();
-      headerButton("Mark as missed")!.click();
+      menuItem("Mark as missed")!.click();
       fixture.detectChanges();
 
       expect(plain(dialog()!.querySelector("h2")?.textContent)).toBe("Mark as missed?");
@@ -876,7 +824,7 @@ describe("BookingDetailsPage", () => {
     it("re-reads after a failure too (409)", async () => {
       await open();
       repo.noShow = () => throwError(() => ({ status: 409 }));
-      headerButton("Mark as missed")!.click();
+      menuItem("Mark as missed")!.click();
       fixture.detectChanges();
 
       dialogButtons()[1].click();
@@ -888,25 +836,18 @@ describe("BookingDetailsPage", () => {
   });
 
   describe("cancel booking", () => {
-    it("is offered only while the server says canCancel and with Booking.Manage", async () => {
-      await open();
-      expect(headerButton("Cancel booking")).toBeUndefined();
-
-      repo.read = () => of(ok(cancellable()));
-      await open();
-      expect(headerButton("Cancel booking")).toBeDefined();
-
-      granted = ["Booking.View"];
-      await open();
-      expect(headerButton("Cancel booking")).toBeUndefined();
-    });
+    beforeEach(() =>
+      read({
+        status: BookingStatus.PendingReview,
+        isInProgress: false,
+        actions: { ...noActions, canCancel: true },
+      }),
+    );
 
     it("needs a reason, then cancels with it and re-reads", async () => {
-      repo.read = () => of(ok(cancellable()));
       await open();
-      headerButton("Cancel booking")!.click();
+      menuItem("Cancel booking")!.click();
       fixture.detectChanges();
-
       expect(plain(dialogOf()!.querySelector("h2")?.textContent)).toBe("Cancel this booking?");
 
       dialogActions()[1].click(); // no reason yet
@@ -924,9 +865,8 @@ describe("BookingDetailsPage", () => {
     });
 
     it("keeps the booking when the dialog is dismissed", async () => {
-      repo.read = () => of(ok(cancellable()));
       await open();
-      headerButton("Cancel booking")!.click();
+      menuItem("Cancel booking")!.click();
       fixture.detectChanges();
 
       dialogActions()[0].click(); // Keep booking
@@ -938,16 +878,23 @@ describe("BookingDetailsPage", () => {
   });
 
   describe("change barber", () => {
+    beforeEach(() =>
+      read({
+        status: BookingStatus.PendingReview,
+        isInProgress: false,
+        actions: { ...noActions, canReassign: true },
+      }),
+    );
+
     it("lists the other active barbers of the booking's branch and moves the booking", async () => {
-      repo.read = () => of(ok(cancellable()));
       await open();
-      headerButton("Change barber")!.click();
+      menuItem("Change barber")!.click();
       await settle();
 
       const names = Array.from(el().querySelectorAll(".option__label")).map((n) =>
         plain(n.textContent),
       );
-      expect(names).toEqual(["Youssef Samir"]); // not Karim Adel (id 7): that's the booking's own barber
+      expect(names).toEqual(["Youssef Samir"]); // not Karim Adel (id 7): the booking's own barber
 
       dialogActions()[1].click(); // nothing chosen yet: Confirm is off
       expect(repo.reassigns).toEqual([]);
@@ -962,108 +909,132 @@ describe("BookingDetailsPage", () => {
       expect(success).toHaveBeenCalledWith("BOOKINGS.BARBER_CHANGED");
     });
 
-    it("is hidden when the booking can't be cancelled either (ended / not open)", async () => {
+    it("isn't offered when the server doesn't allow it", async () => {
+      read({ actions: noActions });
       await open();
 
-      expect(headerButton("Change barber")).toBeUndefined();
+      expect(menuItem("Change barber")).toBeUndefined();
     });
   });
 
-  describe("cancellation card", () => {
-    it("is not shown for a booking that wasn't cancelled", async () => {
+  describe("Refund sent", () => {
+    const owed = () =>
+      read({
+        status: BookingStatus.Cancelled,
+        isInProgress: false,
+        refund: { status: RefundStatus.Waiting, amount: 340, feeAmount: null },
+        actions: { ...noActions, canMarkRefunded: true },
+      });
+
+    it("asks first, naming the amount and the customer, and records nothing until confirmed", async () => {
+      owed();
       await open();
 
-      expect(el().querySelector("#sec-cancellation")).toBeNull();
+      refundBtn()!.click();
+      fixture.detectChanges();
+
+      expect(plain(dialog()!.querySelector("h2")?.textContent)).toBe("Mark the refund as sent?");
+      expect(plain(dialog()!.textContent)).toContain("EGP 340");
+      expect(plain(dialog()!.textContent)).toContain("Ahmed Hassan");
+      expect(plain(dialog()!.textContent)).toContain("OD-000482");
+      expect(repo.refunds).toEqual([]);
     });
 
-    it("says the branch cancelled it, who, when and why", async () => {
-      repo.read = () =>
-        of(
-          ok(
-            details({
-              status: BookingStatus.Cancelled,
-              isInProgress: false,
-              refund: { status: RefundStatus.Waiting, amount: 340, feeAmount: null },
-              cancellation: {
-                cancelledAt: "2026-11-20T15:30:00",
-                cancelledByBranch: true,
-                cancelledByName: "Mona Ibrahim",
-                reason: null,
-                note: "The barber is sick and no other barber is available",
-              },
-              actions: {
-                canComplete: false,
-                canMarkRefunded: true,
-                canCancel: false,
-                canReassign: false,
-              },
-            }),
-          ),
-        );
+    it("records the refund, toasts, closes the dialog and re-reads the booking", async () => {
+      owed();
       await open();
+      refundBtn()!.click();
+      fixture.detectChanges();
 
-      expect(facts("sec-cancellation")).toEqual([
-        "Cancelled by The branch · Mona Ibrahim",
-        "Cancelled on Nov 20, 2026, 5:30 PM", // UTC 15:30 → Cairo (UTC+2)
-        "Reason The barber is sick and no other barber is available",
-      ]);
+      dialogButtons()[1].click();
+      await settle();
+
+      expect(repo.refunds).toEqual([482]);
+      expect(repo.reads).toEqual([482, 482]);
+      expect(success).toHaveBeenCalledWith("BOOKINGS.REFUND_MARKED");
+      expect(dialog()).toBeNull();
     });
 
-    it("says the customer cancelled it, with the reason they picked", async () => {
-      repo.read = () =>
-        of(
-          ok(
-            details({
-              status: BookingStatus.Cancelled,
-              isInProgress: false,
-              cancellation: {
-                cancelledAt: "2026-11-12T09:00:00",
-                cancelledByBranch: false,
-                cancelledByName: null,
-                reason: CancelReason.WantAnotherTime,
-                note: null,
-              },
-              actions: {
-                canComplete: false,
-                canMarkRefunded: false,
-                canCancel: false,
-                canReassign: false,
-              },
-            }),
-          ),
-        );
+    it("re-reads after a failure too (409: already marked)", async () => {
+      owed();
       await open();
+      repo.refund = () => throwError(() => ({ status: 409 }));
+      refundBtn()!.click();
+      fixture.detectChanges();
 
-      expect(facts("sec-cancellation")[0]).toBe("Cancelled by The customer");
-      expect(facts("sec-cancellation")[2]).toBe("Reason Wants another time");
+      dialogButtons()[1].click();
+      await settle();
+
+      expect(success).not.toHaveBeenCalled();
+      expect(repo.reads).toEqual([482, 482]);
     });
 
-    it("leaves the reason out when the customer gave none", async () => {
-      repo.read = () =>
-        of(
-          ok(
-            details({
-              status: BookingStatus.Cancelled,
-              isInProgress: false,
-              cancellation: {
-                cancelledAt: "2026-11-12T09:00:00",
-                cancelledByBranch: false,
-                cancelledByName: null,
-                reason: null,
-                note: null,
-              },
-              actions: {
-                canComplete: false,
-                canMarkRefunded: false,
-                canCancel: false,
-                canReassign: false,
-              },
-            }),
-          ),
-        );
+    it("keeps the refund owed when the dialog is dismissed", async () => {
+      owed();
+      await open();
+      refundBtn()!.click();
+      fixture.detectChanges();
+
+      dialogButtons()[0].click();
+      fixture.detectChanges();
+
+      expect(dialog()).toBeNull();
+      expect(repo.refunds).toEqual([]);
+    });
+  });
+
+  describe("loading, missing and failed", () => {
+    it("shows a skeleton while the booking loads", () => {
+      repo.read = () => new Subject<ApiResponse<BookingDetails>>();
+      fixture = TestBed.createComponent(BookingDetailsPage);
+      fixture.detectChanges();
+
+      expect(el().querySelector(".skeletons")).not.toBeNull();
+      expect(el().querySelector("app-details-hero")).toBeNull();
+    });
+
+    it("says the booking doesn't exist for a 404 — with no retry", async () => {
+      repo.read = () => throwError(() => ({ status: 404 }));
       await open();
 
-      expect(facts("sec-cancellation")).toHaveLength(2);
+      expect(text()).toContain("This booking doesn’t exist");
+      expect(el().querySelector("app-failed-state")).toBeNull();
+      expect(el().querySelector("a.back")?.getAttribute("href")).toBe("/main/bookings");
+    });
+
+    it("offers a retry when it couldn't load, and shows the booking after it", async () => {
+      repo.read = () => throwError(() => ({ status: 500 }));
+      await open();
+      expect(el().querySelector("app-failed-state")).not.toBeNull();
+
+      repo.read = () => of(ok(details()));
+      el().querySelector<HTMLButtonElement>("app-failed-state button")!.click();
+      await settle();
+
+      expect(plain(hero().querySelector("h1")?.textContent)).toBe("OD-000482");
+    });
+
+    it("goes back to the list for an id that isn't a positive whole number", async () => {
+      routeId = "abc";
+      const navigate = vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+
+      await open();
+
+      expect(navigate).toHaveBeenCalledWith(["/main/bookings"]);
+      expect(repo.reads).toEqual([]);
+    });
+  });
+
+  describe("Arabic", () => {
+    it("renders the page in Arabic: header, tiles and services", async () => {
+      TestBed.inject(LanguageService).setLang("ar");
+      await open();
+
+      expect(plain(hero().querySelector(".hero__subtitle")?.textContent)).toContain("الجمعة");
+      expect(facts()[1]).toContain("المدة");
+      expect(plain(trigger()?.textContent)).toContain("الإجراءات");
+      expect(plain(el().querySelector(".section-title")?.textContent)).toBe("نظرة عامة على الموعد");
+      expect(el().querySelector(".services__name")?.textContent).toContain("قص شعر");
     });
   });
 });

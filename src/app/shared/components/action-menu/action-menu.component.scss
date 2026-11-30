@@ -1,0 +1,91 @@
+@use "styles/variables" as v;
+
+:host {
+  display: inline-block;
+}
+
+.menu {
+  position: relative;
+  display: inline-block;
+
+  &__caret {
+    font-size: 0.7em;
+    transition: transform v.$transition-fast;
+    &--open {
+      transform: rotate(180deg);
+    }
+  }
+
+  &__panel {
+    position: absolute;
+    inset-block-start: calc(100% + #{v.$space-1});
+    inset-inline-end: 0;
+    z-index: v.$z-dropdown;
+    display: flex;
+    flex-direction: column;
+    min-width: 220px;
+    padding: v.$space-1;
+    background: v.$surface-raised;
+    border: 1px solid v.$border;
+    border-radius: v.$radius-md;
+    box-shadow: v.$shadow-md;
+    animation: menu-in 0.12s ease-out;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: v.$space-3;
+    width: 100%;
+    padding: v.$space-2 v.$space-3;
+    background: transparent;
+    border: 0;
+    border-radius: v.$radius-sm;
+    color: v.$text;
+    font-family: v.$font-ui;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-medium;
+    text-align: start;
+    cursor: pointer;
+
+    i {
+      width: 1.1em;
+      color: v.$text-muted;
+      text-align: center;
+    }
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      outline: 0;
+      background: v.$surface-hover;
+    }
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    &--separated {
+      margin-top: v.$space-1;
+      border-top: 1px solid v.$border;
+      border-top-left-radius: 0;
+      border-top-right-radius: 0;
+      padding-top: calc(#{v.$space-2} + #{v.$space-1});
+    }
+
+    &--danger,
+    &--danger i {
+      color: v.$danger-text;
+    }
+    &--danger:hover:not(:disabled),
+    &--danger:focus-visible {
+      background: v.tint(v.$danger, 12%);
+    }
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

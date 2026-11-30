@@ -1,9 +1,8 @@
 <div class="odl-page">
-  <a class="back" routerLink="/main/customers">
-    <i class="pi pi-arrow-left" aria-hidden="true"></i>{{ 'CUSTOMERS.PROFILE.BACK' | translate }}
-  </a>
-
   @if (state() === 'notFound') {
+    <a class="back" routerLink="/main/customers">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>{{ 'CUSTOMERS.PROFILE.BACK' | translate }}
+    </a>
     <div class="odl-card">
       <app-empty-state
         [title]="'CUSTOMERS.PROFILE.NOT_FOUND_TITLE' | translate"
@@ -12,128 +11,119 @@
       />
     </div>
   } @else if (state() === 'failed') {
+    <a class="back" routerLink="/main/customers">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>{{ 'CUSTOMERS.PROFILE.BACK' | translate }}
+    </a>
     <div class="odl-card"><app-failed-state (retry)="load()" /></div>
   } @else if (state() === 'loading' || !view()) {
     <div class="skeletons" aria-busy="true">
-      <app-skeleton width="40%" height="36px" />
-      <app-skeleton width="25%" height="16px" />
+      <app-skeleton width="30%" height="16px" />
+      <div class="odl-card sk-card"><app-skeleton height="64px" /></div>
+      <app-skeleton height="68px" />
       <div class="layout">
         <div class="odl-card sk-card"><app-skeleton height="160px" /></div>
         <div class="odl-card sk-card"><app-skeleton height="160px" /></div>
       </div>
     </div>
   } @else {
-    <header class="head">
-      <app-avatar size="xl" [name]="view()!.name" [src]="view()!.imageUrl" />
-      <div class="head__text">
-        <h1 class="head__name">{{ view()!.name }}</h1>
-        <p class="head__since">{{ 'CUSTOMERS.PROFILE.SINCE' | translate: { date: view()!.since } }}</p>
+    <!-- Hero: who the customer is, and how to reach them -->
+    <app-details-hero
+      [title]="view()!.name"
+      [subtitle]="'CUSTOMERS.PROFILE.SINCE' | translate: { date: view()!.since }"
+      backLink="/main/customers"
+      [backLabel]="'CUSTOMERS.PROFILE.BACK' | translate"
+    >
+      <app-avatar dhLead size="xl" [name]="view()!.name" [src]="view()!.imageUrl" />
+      <div dhActions class="actions">
+        <app-button variant="primary" iconClass="pi pi-phone" [href]="'tel:' + view()!.phone">
+          {{ 'CUSTOMERS.PROFILE.CALL' | translate }}
+        </app-button>
+        @if (view()!.bookingsCount > 0) {
+          <app-button variant="secondary" iconClass="pi pi-calendar" [link]="['/main/bookings']" [queryParams]="{ customerId: id }">
+            {{ 'CUSTOMERS.PROFILE.ALL_BOOKINGS' | translate: { count: view()!.bookingsCountText } }}
+          </app-button>
+        }
       </div>
-    </header>
+    </app-details-hero>
+
+    <!-- The figures: visits, missed, all bookings (all branches) -->
+    <app-key-facts [items]="view()!.facts" [label]="'CUSTOMERS.PROFILE.STATS' | translate" />
 
     <div class="layout">
-      <div class="stack">
-        <!-- Visits and missed bookings (all branches) -->
-        <section class="stats" [attr.aria-label]="'CUSTOMERS.PROFILE.STATS' | translate">
-          <div class="odl-card stat">
-            <span class="stat__label">{{ 'CUSTOMERS.PROFILE.VISITS' | translate }}</span>
-            <span class="stat__value u-num">{{ view()!.visits }}</span>
-          </div>
-          <div class="odl-card stat">
-            <span class="stat__label">{{ 'CUSTOMERS.PROFILE.MISSED' | translate }}</span>
-            <span class="stat__value u-num">{{ view()!.missed }}</span>
-            @if (view()!.lastMissed) {
-              <span class="stat__hint">{{ 'CUSTOMERS.PROFILE.LAST_MISSED' | translate: { date: view()!.lastMissed } }}</span>
-            }
-          </div>
-        </section>
-
-        <!-- The latest 5 bookings, newest first -->
-        <section class="odl-card panel" aria-labelledby="sec-bookings">
-          <div class="panel__head">
-            <h2 class="panel__title" id="sec-bookings">{{ 'CUSTOMERS.PROFILE.BOOKINGS' | translate }}</h2>
-            @if (view()!.bookingsCount > 0) {
-              <a class="link" [routerLink]="['/main/bookings']" [queryParams]="{ customerId: id }">
-                {{ 'CUSTOMERS.PROFILE.ALL_BOOKINGS' | translate: { count: view()!.bookingsCountText } }}
-              </a>
-            }
-          </div>
-
-          @if (!view()!.bookings.length) {
-            <p class="muted empty">{{ 'CUSTOMERS.PROFILE.NO_BOOKINGS' | translate }}</p>
-          } @else {
-            <ul class="bookings">
-              @for (b of view()!.bookings; track b.id) {
-                <li class="booking">
-                  <div class="booking__top">
-                    <a class="number" [routerLink]="['/main/bookings', b.id]">{{ b.number }}</a>
-                    @if (b.typeLabel) {
-                      <app-status-badge [variant]="b.typeVariant" [dot]="false">{{ b.typeLabel }}</app-status-badge>
-                    }
-                    <span class="booking__spacer"></span>
-                    <app-status-badge [variant]="b.statusVariant">{{ b.statusLabel }}</app-status-badge>
-                  </div>
-
-                  <div class="booking__body">
-                    <span class="booking__services">{{ b.services }}</span>
-                    <span class="strong u-num">{{ b.amount }}</span>
-                  </div>
-
-                  <div class="booking__meta muted">
-                    <span>{{ b.when }}</span>
-                    <span>{{ b.where }}</span>
-                    @if (b.rating) {
-                      <span class="rating">
-                        <i class="pi pi-star-fill" aria-hidden="true"></i>
-                        <span class="sr-only">{{ 'CUSTOMERS.PROFILE.RATING' | translate }}</span>
-                        <span class="u-num">{{ b.rating }}</span>
-                      </span>
-                    }
-                  </div>
-
-                  @if (b.cancelledBy || b.refundText) {
-                    <div class="booking__notes">
-                      @if (b.cancelledBy) {
-                        <span class="muted">{{ b.cancelledBy }}</span>
-                      }
-                      @if (b.refundText) {
-                        <span class="refund" [class.refund--waiting]="b.refundWaiting">{{ b.refundText }}</span>
-                      }
-                      @if (b.feeText) {
-                        <span class="muted">{{ b.feeText }}</span>
-                      }
-                    </div>
-                  }
-                </li>
+      <!-- The latest 5 bookings, newest first -->
+      <app-details-section [title]="'CUSTOMERS.PROFILE.BOOKINGS' | translate">
+        @if (!view()!.bookings.length) {
+          <p class="muted">{{ 'CUSTOMERS.PROFILE.NO_BOOKINGS' | translate }}</p>
+        } @else {
+          <app-data-table
+            [data]="view()!.bookings"
+            [totalRecords]="view()!.bookings.length"
+            [page]="1"
+            [pageSize]="view()!.bookings.length"
+            [caption]="'CUSTOMERS.PROFILE.BOOKINGS' | translate"
+            (rowClick)="openBooking($event)"
+          >
+            <ng-template odlCol="number" [label]="'CUSTOMERS.PROFILE.COL_BOOKING' | translate" width="22%" let-row>
+              <a class="number" [routerLink]="['/main/bookings', row.id]" (click)="$event.stopPropagation()">{{ row.number }}</a>
+              @if (row.typeLabel) {
+                <app-status-badge [variant]="row.typeVariant" [dot]="false">{{ row.typeLabel }}</app-status-badge>
               }
-            </ul>
-          }
-        </section>
-      </div>
+            </ng-template>
+            <ng-template odlCol="when" [label]="'CUSTOMERS.PROFILE.COL_WHEN' | translate" width="22%" let-row>
+              <span class="cell-text">{{ row.when }}</span>
+              <span class="cell-sub">{{ row.where }}</span>
+            </ng-template>
+            <ng-template odlCol="services" [label]="'CUSTOMERS.PROFILE.COL_SERVICES' | translate" let-row>
+              <span class="cell-text" [attr.title]="row.services">{{ row.services }}</span>
+              @if (row.rating) {
+                <span class="rating">
+                  <i class="pi pi-star-fill" aria-hidden="true"></i>
+                  <span class="sr-only">{{ 'CUSTOMERS.PROFILE.RATING' | translate }}</span>
+                  <span class="u-num">{{ row.rating }}</span>
+                </span>
+              }
+            </ng-template>
+            <ng-template odlCol="amount" [label]="'CUSTOMERS.PROFILE.COL_AMOUNT' | translate" width="16%" let-row>
+              <span class="strong u-num">{{ row.amount }}</span>
+            </ng-template>
+            <ng-template odlCol="status" [label]="'CUSTOMERS.PROFILE.COL_STATUS' | translate" width="22%" let-row>
+              <app-status-badge [variant]="row.statusVariant">{{ row.statusLabel }}</app-status-badge>
+              @if (row.cancelledBy) {
+                <span class="cell-sub">{{ row.cancelledBy }}</span>
+              }
+              @if (row.refundText) {
+                <span class="cell-sub" [class.refund--waiting]="row.refundWaiting">{{ row.refundText }}</span>
+              }
+              @if (row.feeText) {
+                <span class="cell-sub">{{ row.feeText }}</span>
+              }
+            </ng-template>
+
+            <!-- Narrow viewport: the same row as a card -->
+            <ng-template odlCard let-row>
+              <div class="card__top">
+                <a class="number" [routerLink]="['/main/bookings', row.id]" (click)="$event.stopPropagation()">{{ row.number }}</a>
+                <app-status-badge [variant]="row.statusVariant">{{ row.statusLabel }}</app-status-badge>
+              </div>
+              <p class="card__line">{{ row.services }}</p>
+              <p class="card__meta">{{ row.when }} · {{ row.where }}</p>
+              <p class="card__meta">
+                <span class="strong u-num">{{ row.amount }}</span>
+                @if (row.refundText) {
+                  · <span [class.refund--waiting]="row.refundWaiting">{{ row.refundText }}</span>
+                }
+              </p>
+            </ng-template>
+          </app-data-table>
+        }
+      </app-details-section>
 
       <!-- Contact -->
-      <section class="odl-card panel" aria-labelledby="sec-contact">
-        <h2 class="panel__title" id="sec-contact">{{ 'CUSTOMERS.PROFILE.CONTACT' | translate }}</h2>
-
-        <dl class="facts">
-          <div class="fact">
-            <dt><i class="pi pi-phone" aria-hidden="true"></i>{{ 'CUSTOMERS.PROFILE.PHONE' | translate }}</dt>
-            <dd>
-              <a class="link u-num" dir="ltr" [attr.href]="'tel:' + view()!.phone">{{ view()!.phone }}</a>
-            </dd>
-          </div>
-          <div class="fact">
-            <dt><i class="pi pi-envelope" aria-hidden="true"></i>{{ 'CUSTOMERS.PROFILE.EMAIL' | translate }}</dt>
-            <dd>
-              <a class="link" dir="ltr" [attr.href]="'mailto:' + view()!.email">{{ view()!.email }}</a>
-            </dd>
-          </div>
-        </dl>
-
-        <a class="call" [attr.href]="'tel:' + view()!.phone">
-          <i class="pi pi-phone" aria-hidden="true"></i>{{ 'CUSTOMERS.PROFILE.CALL' | translate }}
-        </a>
-      </section>
+      <aside class="side">
+        <app-details-section [title]="'CUSTOMERS.PROFILE.CONTACT' | translate">
+          <app-info-list [items]="view()!.contact" />
+        </app-details-section>
+      </aside>
     </div>
   }
 </div>

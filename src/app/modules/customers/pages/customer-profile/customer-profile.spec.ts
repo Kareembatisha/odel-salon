@@ -27,7 +27,7 @@ function booking(id: number, over: Partial<CustomerBooking> = {}): CustomerBooki
     ],
     barber: { fullName: "Karim Adel" },
     type: BookingType.Regular,
-    branch: { nameAr: "مدينة نصر", nameEn: "Nasr City" },
+    branch: { id: 1, nameAr: "مدينة نصر", nameEn: "Nasr City" },
     status: BookingStatus.Completed,
     isInProgress: false,
     totalPrice: 340,
@@ -73,7 +73,16 @@ describe("CustomerProfilePage", () => {
 
   const el = () => fixture.nativeElement as HTMLElement;
   const text = () => plain(el().textContent);
-  const bookingRows = () => Array.from(el().querySelectorAll<HTMLElement>("li.booking"));
+  /** Rows of the bookings table (desktop layout). */
+  const bookingRows = () => Array.from(el().querySelectorAll<HTMLElement>("tbody tr.dt__row"));
+  const cells = (row: HTMLElement) =>
+    Array.from(row.querySelectorAll("td")).map((c) => plain(c.textContent));
+  const facts = () =>
+    Array.from(el().querySelectorAll("app-key-facts .facts__item")).map((f) =>
+      Array.from(f.children)
+        .map((c) => plain(c.textContent))
+        .join(" "),
+    );
   const link = (label: string) =>
     Array.from(el().querySelectorAll<HTMLAnchorElement>("a")).find((a) =>
       plain(a.textContent).includes(label),
@@ -127,56 +136,120 @@ describe("CustomerProfilePage", () => {
     expect(reads).toEqual([1203]);
   });
 
-  it("shows who the customer is: name, since (Cairo date), visits and missed", async () => {
-    await open();
+  describe("hero", () => {
+    it("shows who the customer is: name and since (a Cairo date)", async () => {
+      await open();
 
-    expect(plain(el().querySelector("h1")?.textContent)).toBe("Ahmed Hassan");
-    expect(text()).toContain("Customer since Mar 4, 2026");
-    const stats = Array.from(el().querySelectorAll(".stat")).map((s) => plain(s.textContent));
-    expect(stats[0]).toContain("12");
-    expect(stats[1]).toContain("1");
-    expect(stats[1]).toContain("Last missed: Sep 3, 2026");
+      expect(plain(el().querySelector("app-details-hero h1")?.textContent)).toBe("Ahmed Hassan");
+      expect(text()).toContain("Customer since Mar 4, 2026");
+      expect(el().querySelector("app-details-hero app-avatar")).not.toBeNull();
+    });
+
+    it("offers Call as the primary action, a real tel: link", async () => {
+      await open();
+      const call = el().querySelector<HTMLAnchorElement>(
+        "app-details-hero .actions a.btn--primary",
+      )!;
+
+      expect(plain(call.textContent)).toBe("Call");
+      expect(call.getAttribute("href")).toBe("tel:+201001234567");
+    });
+
+    it("'All bookings (14)' opens the Bookings list filtered to this customer", async () => {
+      await open();
+      const all = Array.from(el().querySelectorAll<HTMLAnchorElement>("app-details-hero a")).find(
+        (a) => plain(a.textContent).includes("All bookings (14)"),
+      )!;
+
+      expect(all.getAttribute("href")).toBe("/main/bookings?customerId=1203");
+    });
+
+    it("has no 'All bookings' link for a customer without bookings", async () => {
+      read = () => of(ok(customer({ bookingsCount: 0, latestBookings: [] })));
+      await open();
+
+      expect(link("All bookings")).toBeUndefined();
+    });
+
+    it("puts the customer's name in the breadcrumb", async () => {
+      const set = vi.spyOn(TestBed.inject(BreadcrumbService), "setBreadcrumbs");
+
+      await open();
+
+      expect(set).toHaveBeenCalledWith([
+        { label: "LAYOUT.NAV.CUSTOMERS", route: "/main/customers" },
+        { label: "Ahmed Hassan" },
+      ]);
+    });
   });
 
-  it("leaves the last-missed hint out when the customer never missed", async () => {
-    read = () => of(ok(customer({ missedCount: 0, lastMissedDate: null })));
-    await open();
+  describe("key facts", () => {
+    it("shows the visits, the missed bookings (with the last one) and all the bookings", async () => {
+      await open();
 
-    expect(text()).not.toContain("Last missed");
+      expect(facts()).toEqual([
+        "Completed visits 12",
+        "Missed bookings 1 Last missed: Sep 3, 2026",
+        "All bookings 14",
+      ]);
+    });
+
+    it("leaves the last-missed hint out when the customer never missed", async () => {
+      read = () => of(ok(customer({ missedCount: 0, lastMissedDate: null })));
+      await open();
+
+      expect(facts()[1]).toBe("Missed bookings 0");
+    });
+
+    it("marks the missed figure in red only when there is one", async () => {
+      await open();
+      expect(el().querySelectorAll("app-key-facts .facts__item--danger")).toHaveLength(1);
+
+      read = () => of(ok(customer({ missedCount: 0, lastMissedDate: null })));
+      await open();
+      expect(el().querySelectorAll("app-key-facts .facts__item--danger")).toHaveLength(0);
+    });
   });
 
-  it("has call and email links, the phone left-to-right", async () => {
-    await open();
+  describe("contact", () => {
+    it("lists the phone (a left-to-right tel: link) and the email (a mailto: link)", async () => {
+      await open();
+      const rows = Array.from(el().querySelectorAll("app-info-list .info__row"));
 
-    const phone = el().querySelector<HTMLAnchorElement>('a[href="tel:+201001234567"]')!;
-    expect(phone.getAttribute("dir")).toBe("ltr");
-    expect(link("ahmed.hassan@gmail.com")!.getAttribute("href")).toBe(
-      "mailto:ahmed.hassan@gmail.com",
-    );
-    expect(link("Call")).toBeDefined();
-  });
-
-  it("puts the customer's name in the breadcrumb", async () => {
-    const set = vi.spyOn(TestBed.inject(BreadcrumbService), "setBreadcrumbs");
-
-    await open();
-
-    expect(set).toHaveBeenCalledWith([
-      { label: "LAYOUT.NAV.CUSTOMERS", route: "/main/customers" },
-      { label: "Ahmed Hassan" },
-    ]);
+      expect(rows.map((r) => plain(r.querySelector("dt")?.textContent))).toEqual([
+        "Phone",
+        "Email",
+      ]);
+      const phone = rows[0].querySelector("a")!;
+      expect(phone.getAttribute("href")).toBe("tel:+201001234567");
+      expect(phone.getAttribute("dir")).toBe("ltr");
+      expect(rows[1].querySelector("a")?.getAttribute("href")).toBe(
+        "mailto:ahmed.hassan@gmail.com",
+      );
+    });
   });
 
   describe("latest bookings", () => {
-    it("links the booking number to its details and shows the services, amount and where", async () => {
+    it("is a table: the booking number links to its details, then when, services, amount, status", async () => {
       await open();
       const row = bookingRows()[0];
 
       expect(row.querySelector("a.number")!.getAttribute("href")).toBe("/main/bookings/455");
-      expect(plain(row.textContent)).toContain("Haircut, Beard trim");
-      expect(plain(row.textContent)).toContain("340");
-      expect(plain(row.textContent)).toContain("Karim Adel · Nasr City");
-      expect(plain(row.querySelector("app-status-badge")?.textContent)).toBe("Completed");
+      const c = cells(row);
+      expect(c[0]).toBe("OD-000455");
+      expect(c[1]).toContain("Karim Adel · Nasr City");
+      expect(c[2]).toContain("Haircut, Beard trim");
+      expect(c[3]).toContain("340");
+      expect(c[4]).toBe("Completed");
+    });
+
+    it("opens the booking when a row is clicked", async () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+      await open();
+
+      bookingRows()[0].click();
+
+      expect(navigate).toHaveBeenCalledWith(["/main/bookings", 455]);
     });
 
     it("shows a rating only for a rated booking", async () => {
@@ -201,9 +274,9 @@ describe("CustomerProfilePage", () => {
         );
       await open();
 
-      expect(bookingRows().map((r) => r.querySelectorAll("app-status-badge").length)).toEqual([
-        2, 2, 1,
-      ]);
+      expect(
+        bookingRows().map((r) => r.querySelectorAll("td:first-child app-status-badge").length),
+      ).toEqual([1, 1, 0]);
     });
 
     it("says 'Started' for a booking in progress", async () => {
@@ -217,9 +290,7 @@ describe("CustomerProfilePage", () => {
         );
       await open();
 
-      expect(plain(bookingRows()[0].querySelector("app-status-badge")?.textContent)).toBe(
-        "Started",
-      );
+      expect(cells(bookingRows()[0])[4]).toBe("Started");
     });
 
     it("says who cancelled a Cancelled booking and what is owed", async () => {
@@ -244,7 +315,7 @@ describe("CustomerProfilePage", () => {
         );
       await open();
 
-      const [byBranch, byCustomer] = bookingRows().map((r) => plain(r.textContent));
+      const [byBranch, byCustomer] = bookingRows().map((r) => cells(r)[4]);
       expect(byBranch).toContain("Cancelled by the branch");
       expect(byBranch).toContain("Refund waiting");
       expect(byCustomer).toContain("Cancelled by the customer");
@@ -270,28 +341,21 @@ describe("CustomerProfilePage", () => {
         );
       await open();
 
-      expect(plain(bookingRows()[0].textContent)).toContain("70");
-      expect(plain(bookingRows()[0].textContent)).toContain("280");
+      expect(cells(bookingRows()[0])[4]).toContain("70");
+      expect(cells(bookingRows()[0])[4]).toContain("280");
     });
 
-    it("'All bookings (14)' opens the Bookings list filtered to this customer", async () => {
-      await open();
-      const all = link("All bookings (14)")!;
-
-      expect(all.getAttribute("href")).toBe("/main/bookings?customerId=1203");
-    });
-
-    it("has no 'All bookings' link and says so for a customer without bookings", async () => {
+    it("says so, instead of an empty table, for a customer without bookings", async () => {
       read = () => of(ok(customer({ bookingsCount: 0, latestBookings: [] })));
       await open();
 
-      expect(link("All bookings")).toBeUndefined();
+      expect(el().querySelector("app-data-table")).toBeNull();
       expect(text()).toContain("This customer hasn’t booked yet.");
     });
   });
 
   describe("failures", () => {
-    it("says the customer doesn't exist for a 404 (a body or an HTTP error), without a retry", async () => {
+    it("says the customer doesn't exist for a 404, without a retry", async () => {
       read = () => throwError(() => ({ status: 404 }));
       await open();
 
@@ -325,7 +389,7 @@ describe("CustomerProfilePage", () => {
     });
   });
 
-  it("switches to Arabic: labels, the since date and the stats follow", async () => {
+  it("switches to Arabic: labels, the since date and the facts follow", async () => {
     await open();
 
     TestBed.inject(LanguageService).setLang("ar");

@@ -370,6 +370,8 @@ export class BookingMockRepository implements IBookingRepository {
       chair: chair ? { id: chair.id, name: chair.name } : null,
       branch: { id: b.branchId, nameAr: branch?.nameAr ?? "", nameEn: branch?.nameEn ?? "" },
       homeAddress: b.homeAddress,
+      homeAddressNotes: b.homeAddressNotes,
+      homeLocation: b.homeLocation ? { ...b.homeLocation } : null,
       items: b.items.map((i) => ({
         nameAr: i.nameAr,
         nameEn: i.nameEn,

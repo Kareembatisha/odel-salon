@@ -21,6 +21,7 @@
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
+  text-decoration: none; // a link-button
   transition:
     background v.$transition-normal,
     border-color v.$transition-normal,
