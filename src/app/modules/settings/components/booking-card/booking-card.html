@@ -1,0 +1,51 @@
+<app-details-section [title]="'SETTINGS.SECTIONS.BOOKING' | translate">
+  @if (draft(); as d) {
+    <div class="stack">
+      <div class="group">
+        <p class="group__label" id="booking-window-label">{{ 'SETTINGS.BOOKING.AHEAD' | translate }}</p>
+        <app-segmented
+          [options]="windowOptions()"
+          [value]="d.bookingWindowDays"
+          [disabled]="readOnly()"
+          [ariaLabel]="'SETTINGS.BOOKING.AHEAD' | translate"
+          (changed)="set({ bookingWindowDays: +$event })"
+        />
+        @if (errors()['bookingWindowDays']) {
+          <p class="note note--error" role="alert">{{ 'SETTINGS.ERRORS.WINDOW_ONLY_TODAY' | translate }}</p>
+        }
+      </div>
+
+      <div class="fields">
+        <app-settings-number-field
+          label="SETTINGS.BOOKING.MIN_NOTICE"
+          [suffix]="minUnit()"
+          [hint]="noticeHint()"
+          [value]="d.minimumNoticeMinutes"
+          [error]="errors()['minimumNoticeMinutes']"
+          [disabled]="readOnly()"
+          (valueChange)="set({ minimumNoticeMinutes: $event })"
+        />
+        <app-settings-number-field
+          label="SETTINGS.BOOKING.SLOT"
+          [suffix]="minUnit()"
+          [hint]="slotHint()"
+          [value]="d.slotMinutes"
+          [error]="errors()['slotMinutes']"
+          [disabled]="readOnly()"
+          (valueChange)="set({ slotMinutes: $event })"
+        />
+        <app-settings-number-field
+          label="SETTINGS.BOOKING.BUFFER"
+          [suffix]="minUnit()"
+          [hint]="'SETTINGS.BOOKING.BUFFER_HINT' | translate"
+          [value]="d.bufferMinutes"
+          [error]="errors()['bufferMinutes']"
+          [disabled]="readOnly()"
+          (valueChange)="set({ bufferMinutes: $event })"
+        />
+      </div>
+
+      <p class="note">{{ 'SETTINGS.BOOKING.NOTE' | translate }}</p>
+    </div>
+  }
+</app-details-section>

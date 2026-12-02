@@ -3,7 +3,6 @@ import { TranslateService } from "@ngx-translate/core";
 import { Observable } from "rxjs";
 
 import {
-  REVIEW_TARGET_MINUTES,
   bookingTotal,
   cairoDayOf,
   paymentProofUrl,
@@ -98,7 +97,8 @@ export class PaymentReviewMockRepository implements IPaymentReviewRepository {
             .length,
           rejectedTodayCount: ofBranch.filter((b) => inTab(b, PaymentReviewTab.RejectedToday))
             .length,
-          reviewTargetMinutes: REVIEW_TARGET_MINUTES,
+          // Settings → Payment → "Payment review time"
+          reviewTargetMinutes: this.db.settings.paymentReviewMinutes,
         },
       },
     );
@@ -160,6 +160,7 @@ export class PaymentReviewMockRepository implements IPaymentReviewRepository {
   }
 
   private toItem(b: MockBooking, tab: PaymentReviewTab, now: Date): PaymentReviewItem {
+    const reviewTarget = this.db.settings.paymentReviewMinutes;
     const customer = this.db.customers.find((c) => c.id === b.customerId);
     const branch = this.db.branches.find((x) => x.id === b.branchId);
     const toReview = tab === PaymentReviewTab.ToReview;
@@ -181,7 +182,7 @@ export class PaymentReviewMockRepository implements IPaymentReviewRepository {
         proofUrl: paymentProofUrl(b, branch),
       },
       waitingMinutes: waiting,
-      isLate: waiting !== null && waiting >= REVIEW_TARGET_MINUTES,
+      isLate: waiting !== null && waiting >= reviewTarget,
     };
   }
 }

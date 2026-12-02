@@ -2,6 +2,7 @@ import { Routes } from "@angular/router";
 
 import { environment } from "@env/environment";
 import { permissionGuard } from "@core/guards/permission.guard";
+import { unsavedChangesGuard } from "@core/guards/unsaved-changes.guard";
 import { homeRedirectGuard } from "./home-redirect.guard";
 import { PERMISSIONS } from "@core/auth/permissions";
 
@@ -187,6 +188,16 @@ export const MAIN_ROUTES: Routes = [
     },
     loadComponent: () =>
       import("./bookings/pages/booking-details/booking-details").then((m) => m.BookingDetailsPage),
+  },
+  {
+    path: "settings",
+    canActivate: [permissionGuard],
+    data: {
+      permission: PERMISSIONS.Setting.View,
+      breadcrumb: "LAYOUT.NAV.SETTINGS",
+    },
+    canDeactivate: [unsavedChangesGuard],
+    loadComponent: () => import("./settings/pages/settings/settings").then((m) => m.SettingsPage),
   },
   {
     path: "customers",

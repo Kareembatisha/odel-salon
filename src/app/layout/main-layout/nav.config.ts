@@ -132,6 +132,18 @@ export const NAV_SECTIONS: NavSection[] = [
       },
     ],
   },
+  {
+    id: "settings",
+    items: [
+      {
+        id: "settings",
+        labelKey: "LAYOUT.NAV.SETTINGS",
+        icon: "pi pi-cog",
+        route: "/main/settings",
+        permission: PERMISSIONS.Setting.View,
+      },
+    ],
+  },
   // Developer reference — never shipped to production (environment.showDesignSystem = false).
   ...(environment.showDesignSystem
     ? [

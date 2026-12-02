@@ -1,0 +1,31 @@
+<app-details-section [title]="'SETTINGS.SECTIONS.CANCELLATION' | translate">
+  @if (draft(); as d) {
+    <div class="stack">
+      <!-- The two rules, as the customer meets them -->
+      <div class="rules">
+        <div class="rule rule--before">
+          <p class="rule__title">{{ 'SETTINGS.CANCELLATION.BEFORE_TITLE' | translate }}</p>
+          <p class="rule__text">{{ 'SETTINGS.CANCELLATION.BEFORE_TEXT' | translate }}</p>
+        </div>
+        <div class="rule rule--after">
+          <p class="rule__title">{{ 'SETTINGS.CANCELLATION.AFTER_TITLE' | translate }}</p>
+          <p class="rule__text">{{ 'SETTINGS.CANCELLATION.AFTER_TEXT' | translate }}</p>
+        </div>
+      </div>
+
+      <div class="fields fields--single">
+        <app-settings-number-field
+          label="SETTINGS.CANCELLATION.PENALTY"
+          [suffix]="percentUnit()"
+          [hint]="example()"
+          [value]="d.noShowFeePercent"
+          [error]="errors()['noShowFeePercent']"
+          [disabled]="readOnly()"
+          (valueChange)="setPenalty($event)"
+        />
+      </div>
+
+      <p class="note">{{ 'SETTINGS.CANCELLATION.NOTE' | translate }}</p>
+    </div>
+  }
+</app-details-section>

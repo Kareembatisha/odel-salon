@@ -1,0 +1,146 @@
+@use "styles/variables" as v;
+@use "styles/patterns" as p;
+@use "../settings-card" as c;
+
+@include c.settings-card;
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-3;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid v.$border-strong;
+  border-radius: v.$radius-full;
+  background: v.$surface;
+  transition:
+    border-color v.$transition-normal,
+    background v.$transition-normal;
+
+  &--active {
+    border-color: v.$primary;
+    background: v.$primary-soft;
+  }
+  &--problem {
+    border-color: v.$danger;
+  }
+
+  &__name,
+  &__remove {
+    border: 0;
+    background: transparent;
+    color: v.$text;
+    font: inherit;
+    cursor: pointer;
+    &:focus-visible {
+      @include p.focus-ring(1px);
+      border-radius: v.$radius-full;
+    }
+    &:disabled {
+      cursor: default;
+    }
+  }
+
+  &__name {
+    padding: v.$space-2 v.$space-2 v.$space-2 v.$space-4;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-medium;
+    // the remove button sits at the end: keep the name's own side padding in either direction
+    padding-inline: v.$space-4 v.$space-2;
+  }
+
+  &__remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin-inline-end: v.$space-2;
+    border-radius: v.$radius-full;
+    color: v.$text-muted;
+    font-size: v.$text-xs;
+    &:hover:not(:disabled) {
+      background: v.$surface-hover;
+      color: v.$text;
+    }
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+
+  // a chip without its remove button (read-only page) needs its end padding back
+  &__name:last-child {
+    padding-inline-end: v.$space-4;
+  }
+}
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  padding: v.$space-2 v.$space-3;
+  border: 0;
+  border-radius: v.$radius-md;
+  background: transparent;
+  color: v.$primary-text;
+  font: inherit;
+  font-size: v.$text-sm;
+  font-weight: v.$fw-semibold;
+  cursor: pointer;
+  &:hover {
+    background: v.$primary-soft;
+  }
+  &:focus-visible {
+    @include p.focus-ring(1px);
+  }
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  padding: v.$space-4;
+  border: 1px solid v.$border;
+  border-radius: v.$radius-md;
+  background: v.$surface-sunken;
+
+  &__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: v.$space-4;
+    align-items: start;
+
+    @media (max-width: v.$bp-md) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-2;
+  }
+
+  &__move {
+    display: inline-flex;
+    gap: v.$space-1;
+    margin-inline-start: auto;
+  }
+}
+
+.problem {
+  display: flex;
+  align-items: center;
+  gap: v.$space-1;
+  margin: 0;
+  color: v.$danger-text;
+  font-size: v.$text-sm;
+}

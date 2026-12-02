@@ -1,0 +1,43 @@
+@use "styles/variables" as v;
+@use "../settings-card" as c;
+
+@include c.settings-card;
+
+.rules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: v.$space-4;
+
+  @media (max-width: v.$bp-md) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rule {
+  padding: v.$space-3 v.$space-4;
+  border-radius: v.$radius-md;
+
+  &__title {
+    margin: 0;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-semibold;
+  }
+  &__text {
+    margin: v.$space-1 0 0;
+    color: v.$text;
+    font-size: v.$text-sm;
+  }
+
+  &--before {
+    background: v.$success-bg;
+    .rule__title {
+      color: v.$success-text;
+    }
+  }
+  &--after {
+    background: v.$danger-bg;
+    .rule__title {
+      color: v.$danger-text;
+    }
+  }
+}

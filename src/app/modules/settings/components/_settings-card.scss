@@ -1,0 +1,51 @@
+@use "styles/variables" as v;
+
+// Rules every card of the Settings page shares: field groups, headings, footnotes.
+@mixin settings-card {
+  :host {
+    display: block;
+    min-width: 0;
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-4;
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-2;
+  }
+
+  .group__label {
+    margin: 0;
+    color: v.$text;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-semibold;
+  }
+
+  // Number boxes side by side; one under another on a phone.
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: v.$space-4;
+    align-items: start;
+
+    &--single {
+      grid-template-columns: minmax(0, 320px);
+    }
+
+    @media (max-width: v.$bp-md) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .note {
+    margin: 0;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+    line-height: 1.5;
+  }
+}

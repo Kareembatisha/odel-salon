@@ -13,10 +13,10 @@ const asClass = (p: Provider) => p as unknown as ClassProvider;
  * `npm run check:providers` (scripts/check-providers.mjs), because the build swaps the module.
  */
 describe("production repository providers", () => {
-  it("register one provider for each of the 13 repository tokens", () => {
+  it("register one provider for each of the 14 repository tokens", () => {
     const tokens = DATA_PROVIDERS.map((p) => asClass(p).provide._desc);
 
-    expect(new Set(tokens).size).toBe(13);
+    expect(new Set(tokens).size).toBe(14);
     expect([...tokens].sort()).toEqual(
       [
         "AUTH_REPOSITORY",
@@ -31,6 +31,7 @@ describe("production repository providers", () => {
         "PROFILE_REPOSITORY",
         "ROLE_REPOSITORY",
         "SERVICE_REPOSITORY",
+        "SETTINGS_REPOSITORY",
         "USER_REPOSITORY",
       ].sort(),
     );

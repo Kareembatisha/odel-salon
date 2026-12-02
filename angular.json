@@ -43,6 +43,7 @@
               "node_modules/primeicons/primeicons.css"
             ],
             "scripts": [],
+            "allowedCommonJsDependencies": ["quill-delta"],
             "stylePreprocessorOptions": {
               "includePaths": [
                 "src",
@@ -60,7 +61,7 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "10kb",
+                  "maximumWarning": "16kb",
                   "maximumError": "20kb"
                 }
               ],

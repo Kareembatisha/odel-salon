@@ -1,0 +1,24 @@
+<app-details-section [title]="'SETTINGS.SECTIONS.CUSTOMERS' | translate">
+  @if (draft(); as d) {
+    <div class="stack">
+      <app-settings-toggle
+        [title]="'SETTINGS.CUSTOMERS.ALERT' | translate"
+        [hint]="'SETTINGS.CUSTOMERS.ALERT_HINT' | translate"
+        [checked]="d.noShowAlertEnabled"
+        [disabled]="readOnly()"
+        (toggled)="setEnabled($event)"
+      />
+
+      <div class="fields fields--single">
+        <app-settings-number-field
+          label="SETTINGS.CUSTOMERS.AFTER"
+          [suffix]="missedUnit()"
+          [value]="d.noShowAlertThreshold"
+          [error]="errors()['noShowAlertThreshold']"
+          [disabled]="locked()"
+          (valueChange)="setThreshold($event)"
+        />
+      </div>
+    </div>
+  }
+</app-details-section>

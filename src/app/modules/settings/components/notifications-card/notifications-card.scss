@@ -1,0 +1,8 @@
+@use "styles/variables" as v;
+@use "../settings-card" as c;
+
+@include c.settings-card;
+
+.note--error {
+  color: v.$danger-text;
+}

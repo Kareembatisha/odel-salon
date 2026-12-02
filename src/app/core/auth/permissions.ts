@@ -21,7 +21,7 @@ const SPEC = {
   Points: ["View", "Manage"],
   Review: ["View", "Moderate"],
   Report: ["View", "Export"],
-  Settings: ["View", "Manage"],
+  Setting: ["View", "Edit"],
   User: ["View", "Create", "Edit", "Delete"],
   Role: ["View", "Create", "Edit", "Delete"],
 } as const;

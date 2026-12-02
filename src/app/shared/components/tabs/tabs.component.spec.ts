@@ -13,7 +13,7 @@ class Host {
   tabs: TabItem[] = [
     { value: "all", label: "All", count: 5 },
     { value: "active", label: "Active", count: 0 },
-    { value: "ended", label: "Ended or full" },
+    { value: "ended", label: "Ended or full", hint: "needs attention" },
   ];
   value = signal("all");
   changes: string[] = [];
@@ -59,6 +59,15 @@ describe("TabsComponent", () => {
       "0",
       null,
     ]); // 0 is a real count
+  });
+
+  it("gives a tab's hint as a tooltip and as text for screen readers, and nothing when there is none", () => {
+    const [all, , ended] = buttons();
+
+    expect(ended.getAttribute("title")).toBe("needs attention");
+    expect(ended.querySelector(".sr-only")?.textContent).toBe(", needs attention");
+    expect(all.getAttribute("title")).toBeNull();
+    expect(all.querySelector(".sr-only")).toBeNull();
   });
 
   it("marks the selected tab and keeps only it in the tab order", () => {

@@ -47,3 +47,27 @@ describe("FloatLabelInput (date)", () => {
     expect(f.componentInstance.ctrl.value).toBe("2026-11-20");
   });
 });
+
+@Component({
+  standalone: true,
+  imports: [FloatLabelInput, ReactiveFormsModule],
+  template: `<app-float-label-input label="Slot" type="number" suffix="min" [formControl]="ctrl" />
+    <app-float-label-input label="Name" [formControl]="ctrl" />`,
+})
+class SuffixHost {
+  ctrl = new FormControl("", { nonNullable: true });
+}
+
+describe("FloatLabelInput (suffix)", () => {
+  it("shows a unit at the end of the box, only when given, and hides it from screen readers", async () => {
+    TestBed.configureTestingModule({ imports: [SuffixHost, TranslateModule.forRoot()] });
+    const fixture = TestBed.createComponent(SuffixHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const fields = (fixture.nativeElement as HTMLElement).querySelectorAll("app-float-label-input");
+
+    expect(fields[0].querySelector(".fli__suffix")?.textContent).toBe("min");
+    expect(fields[0].querySelector(".fli__suffix")?.getAttribute("aria-hidden")).toBe("true");
+    expect(fields[1].querySelector(".fli__suffix")).toBeNull();
+  });
+});

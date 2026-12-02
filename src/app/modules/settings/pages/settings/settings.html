@@ -1,0 +1,95 @@
+<div class="odl-page">
+  <app-page-header
+    [title]="'SETTINGS.TITLE' | translate"
+    [subtitle]="'SETTINGS.SUBTITLE' | translate"
+  >
+    @if (headerReady()) {
+      <span class="save-state" role="status" [attr.title]="savedAtLabel()">
+        @switch (badge()) {
+          @case ('unsaved') {
+            <app-status-badge variant="warning">{{ 'SETTINGS.BADGE.UNSAVED' | translate }}</app-status-badge>
+          }
+          @case ('saved') {
+            <app-status-badge variant="success">{{ 'SETTINGS.BADGE.SAVED' | translate }}</app-status-badge>
+          }
+          @default {
+            <app-status-badge variant="neutral">{{ 'SETTINGS.BADGE.NEVER' | translate }}</app-status-badge>
+          }
+        }
+      </span>
+
+      @if (canEdit()) {
+        @if (dirty()) {
+          <app-button variant="secondary" [disabled]="saving()" (clicked)="discard()">
+            {{ 'SETTINGS.DISCARD' | translate }}
+          </app-button>
+        }
+        <app-button variant="primary" [disabled]="!dirty()" [loading]="saving()" (clicked)="save()">
+          {{ 'SETTINGS.SAVE' | translate }}
+        </app-button>
+      }
+    }
+  </app-page-header>
+
+  <app-tabs
+    [tabs]="tabs()"
+    [value]="tab()"
+    [ariaLabel]="'SETTINGS.TABS.LABEL' | translate"
+    idPrefix="settings-tab"
+    (changed)="onTab($event)"
+  />
+
+  @if (tab() === 'policies') {
+    <app-settings-policies-tab />
+  } @else if (state() === 'failed') {
+    <div class="odl-card"><app-failed-state (retry)="load()" /></div>
+  } @else if (state() === 'loading') {
+    <div class="layout" aria-busy="true">
+      <div class="menu-sk odl-card"><app-skeleton height="240px" /></div>
+      <div class="cards">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="odl-card sk-card"><app-skeleton height="140px" /></div>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="layout">
+      <!-- Left menu: jumps to a card and follows the scroll -->
+      <nav class="menu odl-card" [attr.aria-label]="'SETTINGS.MENU' | translate">
+        @for (s of sections; track s.id) {
+          <button
+            type="button"
+            class="menu__item"
+            [class.menu__item--active]="active() === s.id"
+            [attr.aria-current]="active() === s.id ? 'location' : null"
+            (click)="goTo(s.id)"
+          >
+            {{ s.labelKey | translate }}
+          </button>
+        }
+      </nav>
+
+      <div class="cards">
+        <!-- One anchor per section, in the order of the menu (the scroll spy relies on it) -->
+        <div #sectionEl class="card-anchor" id="booking"><app-settings-booking-card /></div>
+        <div #sectionEl class="card-anchor" id="cancellation"><app-settings-cancellation-card /></div>
+        <div #sectionEl class="card-anchor" id="points"><app-settings-points-card /></div>
+        <div #sectionEl class="card-anchor" id="notifications"><app-settings-notifications-card /></div>
+        <div #sectionEl class="card-anchor" id="cancel-reasons"><app-settings-cancel-reasons-card /></div>
+        <div #sectionEl class="card-anchor" id="customers"><app-settings-customers-card /></div>
+        <div #sectionEl class="card-anchor" id="payment"><app-settings-payment-card /></div>
+      </div>
+    </div>
+  }
+
+  <!-- Leaving with unsaved changes (route guard) -->
+  <app-confirm-modal
+    [isOpen]="leaveOpen()"
+    [title]="'SETTINGS.LEAVE.TITLE' | translate"
+    [message]="'SETTINGS.LEAVE.MESSAGE' | translate"
+    [confirmLabel]="'SETTINGS.LEAVE.CONFIRM' | translate"
+    [cancelLabel]="'SETTINGS.LEAVE.STAY' | translate"
+    (confirm)="leave()"
+    (cancel)="stay()"
+  />
+</div>

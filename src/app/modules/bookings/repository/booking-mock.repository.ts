@@ -230,7 +230,11 @@ export class BookingMockRepository implements IBookingRepository {
     if (!canCompleteBooking(booking, now)) return this.fail("BOOKINGS.ERRORS.NOT_STARTED", 409);
 
     booking.status = BookingStatus.NoShow;
-    booking.refund = { status: RefundStatus.Waiting, ...noShowRefund(bookingTotal(booking)) };
+    // the fee is the one in Settings at the moment the booking is marked missed
+    booking.refund = {
+      status: RefundStatus.Waiting,
+      ...noShowRefund(bookingTotal(booking), this.db.settings.noShowFeePercent),
+    };
     return mockReply(null, "Booking Updated Successfully");
   }
 

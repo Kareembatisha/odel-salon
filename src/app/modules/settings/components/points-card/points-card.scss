@@ -1,0 +1,19 @@
+@use "styles/variables" as v;
+@use "../settings-card" as c;
+
+@include c.settings-card;
+
+// What the app will tell customers, in the warning tint of the design.
+.customer-view {
+  margin: 0;
+  padding: v.$space-3 v.$space-4;
+  border-radius: v.$radius-md;
+  background: v.$warning-bg;
+  color: v.$text;
+  font-size: v.$text-sm;
+
+  &__label {
+    margin-inline-end: v.$space-1;
+    font-weight: v.$fw-semibold;
+  }
+}

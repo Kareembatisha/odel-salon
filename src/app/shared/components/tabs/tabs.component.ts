@@ -13,6 +13,11 @@ export interface TabItem {
   label: string;
   /** Shown as a small pill after the label; omit (or `null`) for no pill. */
   count?: number | null;
+  /**
+   * An extra remark about the tab ("unsaved changes"): a tooltip, and text for screen readers
+   * after the label. Already translated; omit for none.
+   */
+  hint?: string;
 }
 
 /**

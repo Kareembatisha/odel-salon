@@ -17,3 +17,5 @@ export * from './search-input/search-input.component';
 export * from './switch/switch.component';
 export * from './pagination/pagination.component';
 export * from './tabs/tabs.component';
+export * from './segmented/segmented.component';
+export * from './rich-text-editor/rich-text-editor.component';

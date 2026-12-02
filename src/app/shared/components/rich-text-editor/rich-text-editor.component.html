@@ -1,0 +1,51 @@
+<div class="rte" [class.rte--disabled]="disabled()" [class.rte--error]="!!errorMessage()" [class.rte--rtl]="rtl()">
+  <div class="rte__toolbar" role="toolbar" [attr.aria-label]="'RICH_TEXT.TOOLBAR' | translate: { name: label() }">
+    <!-- mousedown is cancelled so a click on a button never takes the cursor out of the text -->
+    <button type="button" class="rte__btn rte__btn--text" [class.rte__btn--on]="formats()['header'] === 2" [attr.aria-pressed]="formats()['header'] === 2" [attr.aria-label]="'RICH_TEXT.HEADING' | translate" [attr.title]="'RICH_TEXT.HEADING' | translate" [disabled]="!ready() || disabled()" (mousedown)="$event.preventDefault()" (click)="heading(2)">H2</button>
+    <button type="button" class="rte__btn rte__btn--text" [class.rte__btn--on]="formats()['header'] === 3" [attr.aria-pressed]="formats()['header'] === 3" [attr.aria-label]="'RICH_TEXT.SUBHEADING' | translate" [attr.title]="'RICH_TEXT.SUBHEADING' | translate" [disabled]="!ready() || disabled()" (mousedown)="$event.preventDefault()" (click)="heading(3)">H3</button>
+    <span class="rte__sep" aria-hidden="true"></span>
+    <button type="button" class="rte__btn rte__btn--text rte__btn--bold" [class.rte__btn--on]="!!formats()['bold']" [attr.aria-pressed]="!!formats()['bold']" [attr.aria-label]="'RICH_TEXT.BOLD' | translate" [attr.title]="'RICH_TEXT.BOLD' | translate" [disabled]="!ready() || disabled()" (mousedown)="$event.preventDefault()" (click)="toggle('bold')">B</button>
+    <button type="button" class="rte__btn rte__btn--text rte__btn--italic" [class.rte__btn--on]="!!formats()['italic']" [attr.aria-pressed]="!!formats()['italic']" [attr.aria-label]="'RICH_TEXT.ITALIC' | translate" [attr.title]="'RICH_TEXT.ITALIC' | translate" [disabled]="!ready() || disabled()" (mousedown)="$event.preventDefault()" (click)="toggle('italic')">I</button>
+    <span class="rte__sep" aria-hidden="true"></span>
+    <button type="button" class="rte__btn" [class.rte__btn--on]="formats()['list'] === 'bullet'" [attr.aria-pressed]="formats()['list'] === 'bullet'" [attr.aria-label]="'RICH_TEXT.BULLETS' | translate" [attr.title]="'RICH_TEXT.BULLETS' | translate" [disabled]="!ready() || disabled()" (mousedown)="$event.preventDefault()" (click)="list('bullet')"><i class="pi pi-list" aria-hidden="true"></i></button>
+    <button type="button" class="rte__btn rte__btn--text" [class.rte__btn--on]="formats()['list'] === 'ordered'" [attr.aria-pressed]="formats()['list'] === 'ordered'" [attr.aria-label]="'RICH_TEXT.NUMBERS' | translate" [attr.title]="'RICH_TEXT.NUMBERS' | translate" [disabled]="!ready() || disabled()" (mousedown)="$event.preventDefault()" (click)="list('ordered')">1.</button>
+    <button type="button" class="rte__btn" [class.rte__btn--on]="!!formats()['link']" [attr.aria-pressed]="!!formats()['link']" [attr.aria-label]="'RICH_TEXT.LINK' | translate" [attr.title]="'RICH_TEXT.LINK' | translate" [disabled]="!ready() || disabled()" (mousedown)="$event.preventDefault()" (click)="openLink()"><i class="pi pi-link" aria-hidden="true"></i></button>
+    @if (!rtl()) {
+      <button type="button" class="rte__btn" [class.rte__btn--on]="formats()['direction'] === 'rtl'" [attr.aria-pressed]="formats()['direction'] === 'rtl'" [attr.aria-label]="'RICH_TEXT.RTL' | translate" [attr.title]="'RICH_TEXT.RTL' | translate" [disabled]="!ready() || disabled()" (mousedown)="$event.preventDefault()" (click)="direction()"><i class="pi pi-align-right" aria-hidden="true"></i></button>
+    }
+    <span class="rte__sep" aria-hidden="true"></span>
+    <button type="button" class="rte__btn" [attr.aria-label]="'RICH_TEXT.CLEAR' | translate" [attr.title]="'RICH_TEXT.CLEAR' | translate" [disabled]="!ready() || disabled()" (mousedown)="$event.preventDefault()" (click)="clear()"><i class="pi pi-eraser" aria-hidden="true"></i></button>
+    <button type="button" class="rte__btn" [attr.aria-label]="'RICH_TEXT.UNDO' | translate" [attr.title]="'RICH_TEXT.UNDO' | translate" [disabled]="!ready() || disabled()" (mousedown)="$event.preventDefault()" (click)="undo()"><i class="pi pi-undo" aria-hidden="true"></i></button>
+    <button type="button" class="rte__btn rte__btn--redo" [attr.aria-label]="'RICH_TEXT.REDO' | translate" [attr.title]="'RICH_TEXT.REDO' | translate" [disabled]="!ready() || disabled()" (mousedown)="$event.preventDefault()" (click)="redo()"><i class="pi pi-undo" aria-hidden="true"></i></button>
+  </div>
+
+  @if (linkOpen()) {
+    <div class="rte__link" role="group" [attr.aria-label]="'RICH_TEXT.LINK' | translate">
+      <input
+        #linkInput
+        class="rte__link-input"
+        type="url"
+        dir="ltr"
+        [attr.aria-label]="'RICH_TEXT.LINK_ADDRESS' | translate"
+        [attr.aria-invalid]="linkInvalid()"
+        [placeholder]="'RICH_TEXT.LINK_PLACEHOLDER' | translate"
+        [ngModel]="linkUrl()"
+        (ngModelChange)="onLinkInput($event)"
+        (keydown.enter)="$event.preventDefault(); applyLink()"
+        (keydown.escape)="closeLink()"
+      />
+      <button type="button" class="rte__link-btn rte__link-btn--primary" (click)="applyLink()">{{ 'RICH_TEXT.LINK_APPLY' | translate }}</button>
+      <button type="button" class="rte__link-btn" (click)="removeLink()">{{ 'RICH_TEXT.LINK_REMOVE' | translate }}</button>
+      <button type="button" class="rte__link-btn" (click)="closeLink()">{{ 'RICH_TEXT.LINK_CANCEL' | translate }}</button>
+      @if (linkInvalid()) {
+        <p class="rte__link-error" role="alert">{{ 'RICH_TEXT.LINK_INVALID' | translate }}</p>
+      }
+    </div>
+  }
+
+  <div #editorHost class="rte__editor"></div>
+
+  @if (errorMessage()) {
+    <p class="rte__error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ errorMessage() }}</p>
+  }
+</div>

@@ -1,3 +1,4 @@
+import { buildSettingsSeed } from "./mock-settings";
 import { TestBed } from "@angular/core/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +11,6 @@ import {
 } from "@modules/bookings/model/booking.model";
 import { cairoToday } from "../../modules/offers/utils/offer-dates.util";
 import {
-  REVIEW_TARGET_MINUTES,
   bookingDuration,
   bookingEndAt,
   bookingNumberOf,
@@ -26,6 +26,7 @@ import {
   upcomingBookingsCount,
   upcomingBookingsFor,
   waitingMinutesOf,
+  noShowRefund,
 } from "./mock-bookings";
 import { MockBooking, MockDb } from "./mock-db";
 
@@ -144,7 +145,9 @@ describe("mock bookings", () => {
 
       expect(pending).toHaveLength(1);
       expect(waitingMinutesOf(pending[0], NOW)).toBe(39);
-      expect(waitingMinutesOf(pending[0], NOW)).toBeGreaterThanOrEqual(REVIEW_TARGET_MINUTES);
+      expect(waitingMinutesOf(pending[0], NOW)).toBeGreaterThanOrEqual(
+        buildSettingsSeed().paymentReviewMinutes,
+      );
       expect(pending[0].proofShortfall).toBe(0);
       expect(pending[0].startAt > "2026-11-13T12:00:00").toBe(true); // not expired
     });
@@ -441,5 +444,18 @@ describe("mock bookings", () => {
       expect(new Set(list.map((b) => b.id)).size).toBe(3);
       expect(upcomingBookingsCount(list, 5, new Date())).toBe(3);
     });
+  });
+});
+
+describe("noShowRefund", () => {
+  it("takes the fee percent it is given, not a fixed one", () => {
+    expect(noShowRefund(340, 20)).toEqual({ amount: 272, feeAmount: 68 });
+    expect(noShowRefund(340, 50)).toEqual({ amount: 170, feeAmount: 170 });
+    expect(noShowRefund(340, 0)).toEqual({ amount: 340, feeAmount: 0 });
+    expect(noShowRefund(340, 100)).toEqual({ amount: 0, feeAmount: 340 });
+  });
+
+  it("rounds to piasters", () => {
+    expect(noShowRefund(99.99, 33)).toEqual({ amount: 66.99, feeAmount: 33 });
   });
 });

@@ -29,14 +29,8 @@ import type {
  * not over.
  */
 
-/** "Review time 30 min": a proof waiting this long (or more) is late. */
-export const REVIEW_TARGET_MINUTES = 30;
-
 /** Confirmed bookings left open are completed automatically this long after they end. */
 export const AUTO_COMPLETE_AFTER_MINUTES = 120;
-
-/** Share of the price a customer who doesn't show up loses (`AppSetting.NoShowFeePercent`). */
-export const NO_SHOW_FEE_PERCENT = 20;
 
 const FIRST_BOOKING_ID = 401;
 const FIRST_CUSTOMER_ID = 1001;
@@ -90,9 +84,16 @@ export function canCancelBooking(b: MockBooking, now: Date): boolean {
   return isUpcomingBooking(b, now);
 }
 
-/** A missed booking's refund: the price minus the no-show fee. */
-export function noShowRefund(total: number): { amount: number; feeAmount: number } {
-  const feeAmount = Math.round(total * NO_SHOW_FEE_PERCENT) / 100;
+/**
+ * A missed booking's refund: the price minus the no-show fee.
+ * @param feePercent share of the price the customer loses — Settings → Cancellation & penalty
+ *   (`noShowFeePercent`), so it is passed in, never fixed here.
+ */
+export function noShowRefund(
+  total: number,
+  feePercent: number,
+): { amount: number; feeAmount: number } {
+  const feeAmount = Math.round(total * feePercent) / 100;
   return { amount: Math.round((total - feeAmount) * 100) / 100, feeAmount };
 }
 

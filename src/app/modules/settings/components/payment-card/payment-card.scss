@@ -1,0 +1,19 @@
+@use "styles/variables" as v;
+@use "../settings-card" as c;
+
+@include c.settings-card;
+
+.methods {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+}
+
+.problem {
+  display: flex;
+  align-items: center;
+  gap: v.$space-1;
+  margin: 0;
+  color: v.$danger-text;
+  font-size: v.$text-sm;
+}

@@ -4,11 +4,13 @@ import { Observable, firstValueFrom } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "../../../../assets/i18n/en.json";
-import { REVIEW_TARGET_MINUTES, bookingTotal } from "@core/mock/mock-bookings";
+import { bookingTotal } from "@core/mock/mock-bookings";
 import { MockBooking, MockDb } from "@core/mock/mock-db";
 import { NotificationService } from "@core/services/notification.service";
 import { BookingStatus, BookingType, PaymentMethod } from "../../bookings/model/booking.model";
 import { PaymentReviewTab, REJECT_REASON_MAX_LENGTH } from "../model/payment-review.model";
+import { SettingsMockRepository } from "../../settings/repository/settings-mock.repository";
+import { toDraft, toUpdatePayload } from "../../settings/utils/settings-payload.util";
 import { PaymentReviewMockRepository } from "./payment-review-mock.repository";
 
 // 12:00 in Cairo (UTC+2 in November).
@@ -94,7 +96,7 @@ describe("PaymentReviewMockRepository", () => {
         toReviewCount: 1,
         approvedTodayCount: 1,
         rejectedTodayCount: 1,
-        reviewTargetMinutes: REVIEW_TARGET_MINUTES,
+        reviewTargetMinutes: 30,
       });
       expect(res.meta).toMatchObject({ totalCount: 1, totalPages: 1, hasNextPage: false });
     });
@@ -112,8 +114,47 @@ describe("PaymentReviewMockRepository", () => {
       const item = (await queue()).data![0];
 
       expect(item.waitingMinutes).toBe(39);
-      expect(item.isLate).toBe(item.waitingMinutes! >= REVIEW_TARGET_MINUTES);
-      expect(item.isLate).toBe(true);
+      expect(item.isLate).toBe(true); // 39 min waited, 30 min allowed
+    });
+
+    describe("follows Settings → Payment review time", () => {
+      const savePaymentReviewTime = async (minutes: number) => {
+        const settings = TestBed.inject(SettingsMockRepository);
+        const current = db.settings;
+        await settle(
+          settings.updateSettings({
+            ...toUpdatePayload(toDraft(current)),
+            paymentReviewMinutes: minutes,
+          }),
+        );
+      };
+
+      it("a longer review time shows in the counters, and the proof is no longer late", async () => {
+        await savePaymentReviewTime(45);
+
+        const res = await queue();
+
+        expect(res.meta!.additionalData).toMatchObject({ reviewTargetMinutes: 45 });
+        expect(res.data![0].waitingMinutes).toBe(39);
+        expect(res.data![0].isLate).toBe(false);
+      });
+
+      it("a shorter one makes it late sooner", async () => {
+        await savePaymentReviewTime(40);
+        expect((await queue()).data![0].isLate).toBe(false); // 39 < 40
+
+        vi.setSystemTime(new Date(NOW.getTime() + 60_000)); // 40 min waited
+        expect((await queue()).data![0].isLate).toBe(true);
+        expect((await queue()).meta!.additionalData).toMatchObject({ reviewTargetMinutes: 40 });
+      });
+
+      it("never flags a proof that is not waiting for a review, whatever the time", async () => {
+        await savePaymentReviewTime(1);
+
+        const approved = (await queue(PaymentReviewTab.ApprovedToday)).data!;
+
+        expect(approved.every((i) => i.isLate === false && i.waitingMinutes === null)).toBe(true);
+      });
     });
 
     it("lets the waiting time grow as the clock moves", async () => {

@@ -41,6 +41,8 @@ export class FloatLabelInput implements ControlValueAccessor {
   iconLeft = input<string>("");
   errorMessage = input<string>("");
   hint = input<string>("");
+  /** A unit shown at the end of the box ("min", "%", "EGP paid"). Already translated. */
+  suffix = input<string>("");
   autocomplete = input<string>("off");
   /** Force left-to-right text direction (phone numbers, URLs, times, dates) even inside an RTL page. */
   ltr = input<boolean>(false);

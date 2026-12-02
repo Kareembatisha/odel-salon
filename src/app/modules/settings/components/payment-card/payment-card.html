@@ -1,0 +1,41 @@
+<app-details-section [title]="'SETTINGS.SECTIONS.PAYMENT' | translate">
+  @if (draft(); as d) {
+    <div class="stack">
+      <div class="methods">
+        <app-settings-toggle
+          [title]="'SETTINGS.PAYMENT.INSTAPAY' | translate"
+          [hint]="'SETTINGS.PAYMENT.INSTAPAY_HINT' | translate"
+          [checked]="d.instaPayEnabled"
+          [disabled]="readOnly()"
+          (toggled)="setInstaPay($event)"
+        />
+        <app-settings-toggle
+          [title]="'SETTINGS.PAYMENT.WALLETS' | translate"
+          [hint]="'SETTINGS.PAYMENT.WALLETS_HINT' | translate"
+          [checked]="d.walletsEnabled"
+          [disabled]="readOnly()"
+          (toggled)="setWallets($event)"
+        />
+        @if (problem()) {
+          <p class="problem" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ problem() }}
+          </p>
+        }
+      </div>
+
+      <div class="fields fields--single">
+        <app-settings-number-field
+          label="SETTINGS.PAYMENT.REVIEW"
+          [suffix]="minUnit()"
+          [hint]="'SETTINGS.PAYMENT.REVIEW_HINT' | translate"
+          [value]="d.paymentReviewMinutes"
+          [error]="errors()['paymentReviewMinutes']"
+          [disabled]="readOnly()"
+          (valueChange)="setReviewTime($event)"
+        />
+      </div>
+
+      <p class="note">{{ 'SETTINGS.PAYMENT.NOTE' | translate }}</p>
+    </div>
+  }
+</app-details-section>

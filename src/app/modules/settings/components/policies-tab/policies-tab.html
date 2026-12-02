@@ -1,0 +1,76 @@
+@if (state() === 'failed') {
+  <div class="odl-card"><app-failed-state (retry)="load()" /></div>
+} @else if (!draft()) {
+  <div class="docs" aria-busy="true">
+    @for (i of [1, 2]; track i) {
+      <div class="odl-card sk-card"><app-skeleton height="320px" /></div>
+    }
+  </div>
+} @else {
+  @let d = draft()!;
+  <div class="docs">
+    <p class="note">{{ 'SETTINGS.POLICIES.HINT' | translate }}</p>
+
+    <app-details-section [title]="'SETTINGS.POLICIES.TERMS' | translate">
+      <div class="pair">
+        <div class="pair__col">
+          <p class="pair__lang">{{ 'SETTINGS.POLICIES.EN' | translate }}</p>
+          <app-rich-text-editor
+            [label]="label('TERMS', 'EN')"
+            [placeholder]="placeholder('TERMS')"
+            [value]="d.termsEn"
+            [resetKey]="version()"
+            [disabled]="readOnly()"
+            [errorMessage]="problem('termsEn')"
+            (valueChange)="set('termsEn', $event)"
+          />
+        </div>
+        <div class="pair__col">
+          <p class="pair__lang">{{ 'SETTINGS.POLICIES.AR' | translate }}</p>
+          <app-rich-text-editor
+            [label]="label('TERMS', 'AR')"
+            [placeholder]="placeholder('TERMS')"
+            [rtl]="true"
+            [value]="d.termsAr"
+            [resetKey]="version()"
+            [disabled]="readOnly()"
+            [errorMessage]="problem('termsAr')"
+            (valueChange)="set('termsAr', $event)"
+          />
+        </div>
+      </div>
+    </app-details-section>
+
+    <app-details-section [title]="'SETTINGS.POLICIES.PRIVACY' | translate">
+      <div class="pair">
+        <div class="pair__col">
+          <p class="pair__lang">{{ 'SETTINGS.POLICIES.EN' | translate }}</p>
+          <app-rich-text-editor
+            [label]="label('PRIVACY', 'EN')"
+            [placeholder]="placeholder('PRIVACY')"
+            [value]="d.privacyPolicyEn"
+            [resetKey]="version()"
+            [disabled]="readOnly()"
+            [errorMessage]="problem('privacyPolicyEn')"
+            (valueChange)="set('privacyPolicyEn', $event)"
+          />
+        </div>
+        <div class="pair__col">
+          <p class="pair__lang">{{ 'SETTINGS.POLICIES.AR' | translate }}</p>
+          <app-rich-text-editor
+            [label]="label('PRIVACY', 'AR')"
+            [placeholder]="placeholder('PRIVACY')"
+            [rtl]="true"
+            [value]="d.privacyPolicyAr"
+            [resetKey]="version()"
+            [disabled]="readOnly()"
+            [errorMessage]="problem('privacyPolicyAr')"
+            (valueChange)="set('privacyPolicyAr', $event)"
+          />
+        </div>
+      </div>
+    </app-details-section>
+
+    <p class="note">{{ 'SETTINGS.POLICIES.NOTE' | translate }}</p>
+  </div>
+}

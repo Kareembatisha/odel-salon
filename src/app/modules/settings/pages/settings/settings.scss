@@ -1,0 +1,96 @@
+@use "styles/variables" as v;
+
+:host {
+  display: block;
+  width: 100%;
+  color: v.$text;
+}
+
+.save-state {
+  display: inline-flex;
+  align-items: center;
+}
+
+// Left menu + cards. Below the sidebar breakpoint the menu becomes a row of chips on top.
+.layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: v.$space-6;
+  align-items: start;
+
+  @media (max-width: v.$bp-lg) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: v.$space-4;
+  }
+}
+
+.menu {
+  position: sticky;
+  inset-block-start: v.$space-4;
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+  padding: v.$space-3;
+
+  &__item {
+    padding: v.$space-3 v.$space-4;
+    border: 0;
+    border-radius: v.$radius-md;
+    background: transparent;
+    color: v.$text-secondary;
+    font: inherit;
+    font-size: v.$text-sm;
+    text-align: start;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+
+    &:hover {
+      background: v.$surface-sunken;
+      color: v.$text;
+    }
+    &:focus-visible {
+      outline: 2px solid v.$focus-ring;
+      outline-offset: 2px;
+    }
+    &--active {
+      background: v.$primary-soft;
+      color: v.$text;
+      font-weight: v.$fw-semibold;
+    }
+  }
+
+  @media (max-width: v.$bp-lg) {
+    flex-direction: row;
+    overflow-x: auto;
+    inset-block-start: 0;
+    z-index: 2;
+    padding: v.$space-2;
+
+    &__item {
+      flex: none;
+      white-space: nowrap;
+    }
+  }
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-6;
+  min-width: 0;
+}
+
+// Where a jump from the menu lands: a little below the top edge.
+.card-anchor {
+  scroll-margin-block-start: v.$space-4;
+
+  @media (max-width: v.$bp-lg) {
+    scroll-margin-block-start: v.$space-16;
+  }
+}
+
+.sk-card {
+  padding: v.$space-6;
+}

@@ -1,0 +1,206 @@
+@use "styles/variables" as v;
+@use "styles/patterns" as p;
+// Quill's own structural rules (lists, the editable area). Its coloured theme is left out: the
+// toolbar and the frame below are ours, so they follow the app's light / dark colours.
+@use "quill/dist/quill.core";
+
+app-rich-text-editor {
+  display: block;
+  min-width: 0;
+}
+
+.rte {
+  border: 1px solid v.$border-strong;
+  border-radius: v.$radius-md;
+  background: v.$surface;
+  transition: border-color v.$transition-normal;
+
+  &:focus-within {
+    border-color: v.$primary;
+  }
+  &--error {
+    border-color: v.$danger;
+  }
+  &--disabled {
+    opacity: 0.6;
+  }
+
+  &__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-1;
+    padding: v.$space-2;
+    border-bottom: 1px solid v.$border;
+    background: v.$surface-sunken;
+    border-start-start-radius: v.$radius-md;
+    border-start-end-radius: v.$radius-md;
+  }
+
+  &__sep {
+    align-self: stretch;
+    width: 1px;
+    margin-inline: v.$space-1;
+    background: v.$border;
+  }
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 v.$space-2;
+    border: 0;
+    border-radius: v.$radius-sm;
+    background: transparent;
+    color: v.$text-secondary;
+    font: inherit;
+    font-size: v.$text-sm;
+    cursor: pointer;
+    transition:
+      background v.$transition-normal,
+      color v.$transition-normal;
+
+    &:hover:not(:disabled) {
+      background: v.$surface-hover;
+      color: v.$text;
+    }
+    &:focus-visible {
+      @include p.focus-ring(1px);
+    }
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    &--on {
+      background: v.$primary-soft;
+      color: v.$primary-text;
+    }
+    &--text {
+      font-weight: v.$fw-semibold;
+    }
+    &--bold {
+      font-weight: 800;
+    }
+    &--italic {
+      font-style: italic;
+      font-family: serif;
+    }
+    // "Redo" is "Undo" turned round
+    &--redo i {
+      transform: scaleX(-1);
+    }
+  }
+
+  &__link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-2;
+    padding: v.$space-2 v.$space-3;
+    border-bottom: 1px solid v.$border;
+    background: v.$surface-sunken;
+  }
+  &__link-input {
+    flex: 1 1 220px;
+    min-width: 0;
+    height: 32px;
+    padding: 0 v.$space-3;
+    border: 1px solid v.$border-strong;
+    border-radius: v.$radius-sm;
+    background: v.$surface;
+    color: v.$text;
+    font: inherit;
+    font-size: v.$text-sm;
+    &[aria-invalid="true"] {
+      border-color: v.$danger;
+    }
+    &:focus-visible {
+      @include p.focus-ring(1px);
+    }
+  }
+  &__link-btn {
+    height: 32px;
+    padding: 0 v.$space-3;
+    border: 1px solid v.$border-strong;
+    border-radius: v.$radius-sm;
+    background: v.$surface;
+    color: v.$text;
+    font: inherit;
+    font-size: v.$text-sm;
+    cursor: pointer;
+    &:hover {
+      background: v.$surface-hover;
+    }
+    &:focus-visible {
+      @include p.focus-ring(1px);
+    }
+    &--primary {
+      border-color: v.$primary;
+      background: v.$primary;
+      color: v.$on-primary;
+      &:hover {
+        background: v.$primary-hover;
+      }
+    }
+  }
+  &__link-error {
+    flex-basis: 100%;
+    margin: 0;
+    color: v.$danger-text;
+    font-size: v.$text-xs;
+  }
+
+  &__error {
+    display: flex;
+    align-items: center;
+    gap: v.$space-1;
+    margin: 0;
+    padding: v.$space-2 v.$space-3;
+    border-top: 1px solid v.$border;
+    color: v.$danger-text;
+    font-size: v.$text-sm;
+  }
+
+  // The writing area: it grows with the text but never collapses to a line.
+  .ql-container {
+    font: inherit;
+    border: 0;
+  }
+  .ql-editor {
+    min-height: 220px;
+    max-height: 520px;
+    padding: v.$space-4;
+    color: v.$text;
+    font-size: v.$text-base;
+    line-height: 1.6;
+    overflow-y: auto;
+
+    &.ql-blank::before {
+      inset-inline: v.$space-4;
+      color: v.$text-muted;
+      font-style: normal;
+    }
+    h2 {
+      margin: 0 0 v.$space-2;
+      font-size: 1.35em;
+    }
+    h3 {
+      margin: 0 0 v.$space-2;
+      font-size: 1.15em;
+    }
+    p,
+    ul,
+    ol {
+      margin: 0 0 v.$space-2;
+    }
+    a {
+      color: v.$primary-text;
+      text-decoration: underline;
+    }
+    &:focus {
+      outline: none;
+    }
+  }
+}

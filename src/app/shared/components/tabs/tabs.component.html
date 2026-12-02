@@ -9,9 +9,13 @@
       [attr.aria-selected]="tab.value === value()"
       [attr.aria-controls]="panelId() || null"
       [attr.tabindex]="tab.value === value() ? 0 : -1"
+      [attr.title]="tab.hint || null"
       (click)="select(tab.value)"
     >
       <span class="tabs__label">{{ tab.label }}</span>
+      @if (tab.hint) {
+        <span class="sr-only">, {{ tab.hint }}</span>
+      }
       @if (tab.count != null) {
         <span class="tabs__count">{{ tab.count }}</span>
       }

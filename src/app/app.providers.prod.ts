@@ -24,6 +24,8 @@ import { RoleApiRepository } from "@modules/roles/repository/role-api.repository
 import { ROLE_REPOSITORY } from "@modules/roles/repository/role.repository";
 import { ProfileApiRepository } from "@modules/profile-management/repository/profile-api.repository";
 import { PROFILE_REPOSITORY } from "@modules/profile-management/repository/profile.repository";
+import { SettingsApiRepository } from "@modules/settings/repository/settings-api.repository";
+import { SETTINGS_REPOSITORY } from "@modules/settings/repository/settings.repository";
 import { AuthApiRepository } from "@modules/auth/repository/auth-api.repository";
 import { AUTH_REPOSITORY } from "@modules/auth/repository/auth.repository";
 
@@ -48,5 +50,6 @@ export const DATA_PROVIDERS: Provider[] = [
   { provide: USER_REPOSITORY, useClass: UserApiRepository },
   { provide: ROLE_REPOSITORY, useClass: RoleApiRepository },
   { provide: PROFILE_REPOSITORY, useClass: ProfileApiRepository },
+  { provide: SETTINGS_REPOSITORY, useClass: SettingsApiRepository },
   { provide: AUTH_REPOSITORY, useClass: AuthApiRepository },
 ];

@@ -1,0 +1,33 @@
+<app-details-section [title]="'SETTINGS.SECTIONS.NOTIFICATIONS' | translate">
+  @if (draft(); as d) {
+    <div class="stack">
+      <div class="group">
+        <p class="group__label">{{ 'SETTINGS.NOTIFICATIONS.REMINDER' | translate }}</p>
+        <app-segmented
+          [options]="reminderOptions()"
+          [value]="d.reminderMinutesBefore"
+          [disabled]="readOnly()"
+          [ariaLabel]="'SETTINGS.NOTIFICATIONS.REMINDER' | translate"
+          (changed)="setReminder($event)"
+        />
+        @if (errors()['reminderMinutesBefore']) {
+          <p class="note note--error" role="alert">{{ 'SETTINGS.ERRORS.INVALID_OPTION' | translate }}</p>
+        }
+      </div>
+
+      <div class="fields fields--single">
+        <app-settings-number-field
+          label="SETTINGS.NOTIFICATIONS.REVIEW"
+          [suffix]="minUnit()"
+          [hint]="'SETTINGS.NOTIFICATIONS.REVIEW_HINT' | translate"
+          [value]="d.reviewRequestDelayMinutes"
+          [error]="errors()['reviewRequestDelayMinutes']"
+          [disabled]="readOnly()"
+          (valueChange)="setReviewDelay($event)"
+        />
+      </div>
+
+      <p class="note">{{ 'SETTINGS.NOTIFICATIONS.NOTE' | translate }}</p>
+    </div>
+  }
+</app-details-section>

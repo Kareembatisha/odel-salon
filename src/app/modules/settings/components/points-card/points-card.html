@@ -1,0 +1,84 @@
+<app-details-section [title]="'SETTINGS.SECTIONS.POINTS' | translate">
+  @if (draft(); as d) {
+    <div class="stack">
+      <app-settings-toggle
+        [title]="'SETTINGS.POINTS.USE' | translate"
+        [hint]="'SETTINGS.POINTS.USE_HINT' | translate"
+        [checked]="d.pointsEnabled"
+        [disabled]="readOnly()"
+        (toggled)="set({ pointsEnabled: $event })"
+      />
+
+      <div class="fields">
+        <app-settings-number-field
+          label="SETTINGS.POINTS.EARN"
+          [suffix]="unit('EGP_PAID')"
+          [value]="d.pointsEarnAmount"
+          [error]="errors()['pointsEarnAmount']"
+          [disabled]="locked()"
+          (valueChange)="set({ pointsEarnAmount: $event })"
+        />
+        <app-settings-number-field
+          label="SETTINGS.POINTS.VALUE"
+          [suffix]="unit('EGP_OFF')"
+          [value]="d.pointsValuePerTen"
+          [error]="errors()['pointsValuePerTen']"
+          [disabled]="locked()"
+          (valueChange)="set({ pointsValuePerTen: $event })"
+        />
+        <app-settings-number-field
+          label="SETTINGS.POINTS.MIN"
+          [suffix]="unit('POINTS')"
+          [value]="d.pointsMinToRedeem"
+          [error]="errors()['pointsMinToRedeem']"
+          [disabled]="locked()"
+          (valueChange)="set({ pointsMinToRedeem: $event })"
+        />
+      </div>
+
+      <div class="group">
+        <p class="group__label">{{ 'SETTINGS.POINTS.LIMIT' | translate }}</p>
+        <app-segmented
+          [options]="limitOptions()"
+          [value]="d.pointsDiscountLimit"
+          [disabled]="locked()"
+          [ariaLabel]="'SETTINGS.POINTS.LIMIT' | translate"
+          (changed)="setLimit(+$event)"
+        />
+        @if (hasLimit()) {
+          <div class="fields fields--single">
+            <app-settings-number-field
+              label="SETTINGS.POINTS.MAX"
+              [suffix]="maxUnit()"
+              [hint]="maxExample()"
+              [value]="d.pointsDiscountLimitValue ?? NaN"
+              [error]="errors()['pointsDiscountLimitValue']"
+              [disabled]="locked()"
+              (valueChange)="set({ pointsDiscountLimitValue: $event })"
+            />
+          </div>
+        }
+      </div>
+
+      <div class="group">
+        <p class="group__label">{{ 'SETTINGS.POINTS.EXPIRY' | translate }}</p>
+        <app-segmented
+          [options]="expiryOptions()"
+          [value]="d.pointsExpiry"
+          [disabled]="locked()"
+          [ariaLabel]="'SETTINGS.POINTS.EXPIRY' | translate"
+          (changed)="set({ pointsExpiry: +$event })"
+        />
+      </div>
+
+      @if (customerSentence()) {
+        <p class="customer-view">
+          <span class="customer-view__label">{{ 'SETTINGS.POINTS.CUSTOMER_VIEW' | translate }}</span>
+          “{{ customerSentence() }}”
+        </p>
+      }
+
+      <p class="note">{{ 'SETTINGS.POINTS.NOTE' | translate }}</p>
+    </div>
+  }
+</app-details-section>

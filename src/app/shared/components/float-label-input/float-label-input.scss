@@ -78,6 +78,18 @@
     padding-inline-start: 0;
   }
 
+  // Unit at the end of the box, on the value's baseline (design: "min", "%", "EGP paid").
+  &__suffix {
+    align-self: flex-end;
+    flex-shrink: 0;
+    padding-inline: v.$space-1 v.$space-4;
+    padding-block-end: v.$space-3;
+    color: v.$text-muted;
+    font-size: v.$text-sm;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
   &__toggle {
     display: flex;
     align-items: center;

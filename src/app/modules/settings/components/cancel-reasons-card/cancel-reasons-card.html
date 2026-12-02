@@ -1,0 +1,88 @@
+<app-details-section [title]="'SETTINGS.SECTIONS.CANCEL_REASONS' | translate">
+  @if (draft(); as d) {
+    <div class="stack">
+      <p class="note">{{ 'SETTINGS.CANCEL_REASONS.HINT' | translate }}</p>
+
+      <ul class="chips" [attr.aria-label]="'SETTINGS.SECTIONS.CANCEL_REASONS' | translate">
+        @for (r of d.cancelReasons; track $index; let i = $index) {
+          <li
+            class="chip"
+            [class.chip--active]="editor()?.index === i"
+            [class.chip--problem]="chipHasProblem(i)"
+          >
+            <button
+              type="button"
+              class="chip__name"
+              [disabled]="readOnly()"
+              [attr.aria-label]="label('SETTINGS.CANCEL_REASONS.EDIT', r)"
+              (click)="startEdit(i)"
+            >
+              {{ name(r) }}
+            </button>
+            @if (!readOnly()) {
+              <button
+                type="button"
+                class="chip__remove"
+                [disabled]="!canRemove()"
+                [attr.aria-label]="label('SETTINGS.CANCEL_REASONS.REMOVE', r)"
+                (click)="remove(i)"
+              >
+                <i class="pi pi-times" aria-hidden="true"></i>
+              </button>
+            }
+          </li>
+        }
+        @if (!readOnly() && !atLimit()) {
+          <li>
+            <button type="button" class="add" (click)="startAdd()">
+              <i class="pi pi-plus" aria-hidden="true"></i>{{ 'SETTINGS.CANCEL_REASONS.ADD' | translate }}
+            </button>
+          </li>
+        }
+      </ul>
+
+      @if (atLimit() && !readOnly()) {
+        <p class="note">{{ 'SETTINGS.CANCEL_REASONS.LIMIT' | translate: { max: limits.maxCount } }}</p>
+      } @else if (!canRemove() && !readOnly()) {
+        <p class="note">{{ 'SETTINGS.CANCEL_REASONS.MIN_ONE' | translate }}</p>
+      }
+
+      @if (editor(); as e) {
+        <div class="editor" role="group" [attr.aria-label]="'SETTINGS.CANCEL_REASONS.ADD' | translate">
+          <div class="editor__fields">
+            <app-float-label-input
+              label="SETTINGS.CANCEL_REASONS.NAME_EN"
+              [ngModel]="e.nameEn"
+              [errorMessage]="editorErrors().nameEn"
+              (ngModelChange)="setName('nameEn', $event)"
+            />
+            <app-float-label-input
+              label="SETTINGS.CANCEL_REASONS.NAME_AR"
+              [ngModel]="e.nameAr"
+              [errorMessage]="editorErrors().nameAr"
+              (ngModelChange)="setName('nameAr', $event)"
+            />
+          </div>
+          <div class="editor__actions">
+            <app-button size="sm" variant="primary" (clicked)="confirm()">{{ 'SETTINGS.CANCEL_REASONS.DONE' | translate }}</app-button>
+            <app-button size="sm" variant="secondary" (clicked)="cancelEdit()">{{ 'SETTINGS.CANCEL_REASONS.CANCEL' | translate }}</app-button>
+            @if (e.index !== null) {
+              <span class="editor__move">
+                <app-button size="sm" variant="ghost" iconClass="pi pi-arrow-left" [disabled]="e.index === 0" (clicked)="moveEditing(-1)">
+                  {{ 'SETTINGS.CANCEL_REASONS.MOVE_EARLIER' | translate }}
+                </app-button>
+                <app-button size="sm" variant="ghost" iconClass="pi pi-arrow-right" [disabled]="e.index === d.cancelReasons.length - 1" (clicked)="moveEditing(1)">
+                  {{ 'SETTINGS.CANCEL_REASONS.MOVE_LATER' | translate }}
+                </app-button>
+              </span>
+            }
+          </div>
+        </div>
+      }
+
+      @for (p of problems(); track p) {
+        <p class="problem" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ p }}</p>
+      }
+    </div>
+  }
+</app-details-section>

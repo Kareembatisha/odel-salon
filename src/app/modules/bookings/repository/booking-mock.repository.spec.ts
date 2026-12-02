@@ -15,6 +15,8 @@ import {
   BookingType,
   RefundStatus,
 } from "../model/booking.model";
+import { SettingsMockRepository } from "../../settings/repository/settings-mock.repository";
+import { toDraft, toUpdatePayload } from "../../settings/utils/settings-payload.util";
 import { BookingMockRepository } from "./booking-mock.repository";
 
 // 12:00 in Cairo (UTC+2 in November): every relative seed offset stays inside this one day.
@@ -694,6 +696,49 @@ describe("BookingMockRepository", () => {
       });
       const d = (await settle(repo.getBookingById(403))).data!;
       expect(d.actions).toMatchObject({ canComplete: false, canMarkRefunded: true });
+    });
+
+    describe("follows Settings → Penalty after booking time", () => {
+      const savePenalty = async (percent: number) => {
+        const settings = TestBed.inject(SettingsMockRepository);
+        await settle(
+          settings.updateSettings({
+            ...toUpdatePayload(toDraft(db.settings)),
+            noShowFeePercent: percent,
+          }),
+        );
+      };
+
+      it("charges the percent set at the moment the booking is marked missed", async () => {
+        await savePenalty(50);
+        const total = bookingTotal(first((b) => b.id === 403));
+
+        await settle(repo.markNoShow(403));
+
+        expect(first((b) => b.id === 403).refund).toMatchObject({
+          feeAmount: total / 2,
+          amount: total / 2,
+        });
+      });
+
+      it("0% refunds everything, 100% nothing", async () => {
+        await savePenalty(0);
+        await settle(repo.markNoShow(403));
+        expect(first((b) => b.id === 403).refund).toMatchObject({ feeAmount: 0 });
+
+        const total = bookingTotal(first((b) => b.id === 403));
+        expect(first((b) => b.id === 403).refund!.amount).toBe(total);
+      });
+
+      it("leaves the bookings already marked missed with the fee they were charged", async () => {
+        const alreadyMissed = db.bookings.filter((b) => b.status === BookingStatus.NoShow);
+        const before = alreadyMissed.map((b) => ({ ...b.refund }));
+        expect(alreadyMissed.length).toBeGreaterThan(0);
+
+        await savePenalty(90);
+
+        expect(alreadyMissed.map((b) => ({ ...b.refund }))).toEqual(before);
+      });
     });
 
     it("answers 409 before the start time — and changes nothing", async () => {

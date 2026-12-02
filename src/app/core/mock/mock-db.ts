@@ -15,6 +15,8 @@ import {
   BookingType,
   PaymentMethod,
 } from "@modules/bookings/model/booking.model";
+import { SettingsData, SettingsPolicies } from "@modules/settings/model/settings.model";
+import { buildPoliciesSeed, buildSettingsSeed } from "./mock-settings";
 import { buildMockBookingSeed, settleBookings, upcomingBookingsCount } from "./mock-bookings";
 import { ServiceBranchPayload } from "@modules/services/model/service.model";
 import { addDays, cairoToday } from "../../modules/offers/utils/offer-dates.util";
@@ -249,6 +251,8 @@ export class MockDb {
   nextServiceId = 1;
   nextPackageId = 1;
   nextOfferId = 1;
+  /** Cancel reasons 1–4 are seeded. */
+  nextCancelReasonId = 5;
 
   // ----------------------------------------------------------
   // Roles
@@ -515,6 +519,13 @@ export class MockDb {
    * Confirmed ones complete 2 hours after they end — like the real backend.
    */
   bookings: MockBooking[] = this.bookingSeed.bookings;
+
+  // ----------------------------------------------------------
+  // Settings (one salon-wide record) and policies
+  // ----------------------------------------------------------
+
+  settings: SettingsData = buildSettingsSeed();
+  policies: SettingsPolicies = buildPoliciesSeed();
 
   /** Pending / confirmed bookings of a barber that haven't ended — what blocks marking them absent. */
   upcomingBookingsCount(barberId: number, now: Date = new Date()): number {

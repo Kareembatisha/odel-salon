@@ -1,0 +1,28 @@
+@use "styles/variables" as v;
+
+:host {
+  display: block;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-4;
+
+  &--divided {
+    padding-bottom: v.$space-4;
+    border-bottom: 1px solid v.$border;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: v.$text-base;
+    font-weight: v.$fw-semibold;
+  }
+  &__hint {
+    margin: v.$space-1 0 0;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+  }
+}

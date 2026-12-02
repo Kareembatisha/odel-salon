@@ -1,0 +1,49 @@
+@use "styles/variables" as v;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.docs {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-6;
+}
+
+.note {
+  margin: 0;
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
+  line-height: 1.5;
+}
+
+// English and Arabic side by side; one under the other when the page is narrow.
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: v.$space-4;
+  align-items: start;
+
+  @media (max-width: v.$bp-lg) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  &__col {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-2;
+    min-width: 0;
+  }
+
+  &__lang {
+    margin: 0;
+    color: v.$text;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-semibold;
+  }
+}
+
+.sk-card {
+  padding: v.$space-6;
+}

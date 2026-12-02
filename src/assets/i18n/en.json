@@ -162,7 +162,8 @@
       "BARBER_ATTENDANCE": "Attendance",
       "BOOKINGS": "Bookings",
       "PAYMENT_REVIEWS": "Payment reviews",
-      "CUSTOMERS": "Customers"
+      "CUSTOMERS": "Customers",
+      "SETTINGS": "Settings"
     }
   },
   "BOOKING_STATUS": {
@@ -218,7 +219,7 @@
       "Points": "Points",
       "Review": "Reviews",
       "Report": "Reports",
-      "Settings": "Settings",
+      "Setting": "Settings",
       "User": "Users",
       "Role": "Roles"
     },
@@ -1346,6 +1347,179 @@
     "ERRORS": {
       "REASON_REQUIRED": "Write the reason for rejecting this booking.",
       "REASON_TOO_LONG": "The reason can’t be longer than 500 characters."
+    }
+  },
+  "RICH_TEXT": {
+    "TOOLBAR": "Formatting for {{name}}",
+    "HEADING": "Heading",
+    "SUBHEADING": "Subheading",
+    "BOLD": "Bold",
+    "ITALIC": "Italic",
+    "BULLETS": "Bulleted list",
+    "NUMBERS": "Numbered list",
+    "LINK": "Link",
+    "RTL": "Right-to-left paragraph",
+    "CLEAR": "Clear formatting",
+    "UNDO": "Undo",
+    "REDO": "Redo",
+    "LINK_ADDRESS": "Link address",
+    "LINK_PLACEHOLDER": "https://…",
+    "LINK_APPLY": "Apply",
+    "LINK_REMOVE": "Remove link",
+    "LINK_CANCEL": "Cancel",
+    "LINK_INVALID": "Enter a web address (https://…), an email (mailto:) or a phone (tel:)."
+  },
+  "SETTINGS": {
+    "TITLE": "Settings",
+    "SUBTITLE": "Salon settings for all branches. Visible to the owner and anyone with the Settings permission.",
+    "SAVED": "Settings saved",
+    "FIX_ERRORS": "Fix the highlighted fields to save",
+    "SAVE": "Save settings",
+    "DISCARD": "Discard changes",
+    "MENU": "Settings sections",
+    "LAST_SAVED": "Last saved {{when}}",
+    "BADGE": {
+      "SAVED": "All saved",
+      "UNSAVED": "Unsaved changes",
+      "NEVER": "Not saved yet"
+    },
+    "SECTIONS": {
+      "BOOKING": "Booking",
+      "CANCELLATION": "Cancellation & penalty",
+      "POINTS": "Points",
+      "NOTIFICATIONS": "Notifications",
+      "CANCEL_REASONS": "Cancel reasons",
+      "CUSTOMERS": "Customers",
+      "PAYMENT": "Payment"
+    },
+    "ERRORS": {
+      "RANGE": "Enter a whole number from {{min}} to {{max}}",
+      "GREATER_THAN_ZERO": "Must be greater than 0",
+      "REQUIRED": "Required",
+      "MAX_LENGTH": "At most {{max}} characters",
+      "INVALID_OPTION": "Choose one of the options",
+      "WINDOW_ONLY_TODAY": "Only same-day booking is available for now",
+      "NOTICE_BELOW_CUTOFF": "Can’t be shorter than the customer cancellation time ({{min}} min)",
+      "PAYMENT_REQUIRED": "Keep at least one payment method on",
+      "REASONS_COUNT": "Add {{min}} to {{max}} reasons",
+      "REASONS_DUPLICATE": "Reason names must be different"
+    },
+    "UNIT": {
+      "MIN": "min",
+      "PERCENT": "%",
+      "EGP_PAID": "EGP paid",
+      "EGP_OFF": "EGP off",
+      "EGP": "EGP",
+      "POINTS": "points",
+      "MISSED": "missed bookings",
+      "PERCENT_OF_BOOKING": "% of booking"
+    },
+    "BOOKING": {
+      "AHEAD": "Customers can book ahead up to",
+      "DAY_ONE": "1 day",
+      "DAYS": "{{count}} days",
+      "COMING_SOON": "Coming soon",
+      "MIN_NOTICE": "Minimum notice",
+      "MIN_NOTICE_HINT": "Bookings can’t be made closer to the time than this. At least {{min}} min.",
+      "SLOT": "Time slots every",
+      "SLOT_HINT": "Shown times: {{times}}…",
+      "BUFFER": "Buffer after each session",
+      "BUFFER_HINT": "Added to every booking to clean the chair.",
+      "NOTE": "Booking types (Regular / VIP / Home) and transport fees are set per branch on the branch’s page."
+    },
+    "CANCELLATION": {
+      "BEFORE_TITLE": "Before the booking time",
+      "BEFORE_TEXT": "Customer or branch cancels → full refund",
+      "AFTER_TITLE": "After the booking time",
+      "AFTER_TEXT": "Only the branch cancels → fee, the rest refunded",
+      "PENALTY": "Penalty after booking time",
+      "PENALTY_EXAMPLE": "Example: EGP {{total}} booking → EGP {{fee}} fee, EGP {{refund}} refunded.",
+      "NOTE": "Refunds are made at the branch, then press “Refund sent” to notify the customer."
+    },
+    "POINTS": {
+      "USE": "Use points at booking",
+      "USE_HINT": "Customers earn points and use them as a discount when paying in the app",
+      "EARN": "1 point per",
+      "VALUE": "Value of 10 points",
+      "MIN": "Minimum points to use",
+      "LIMIT": "Points discount limit per booking",
+      "LIMIT_NONE": "No limit",
+      "LIMIT_PERCENT": "% of booking",
+      "LIMIT_FIXED": "Fixed amount",
+      "MAX": "Max discount",
+      "MAX_EXAMPLE": "Example: EGP {{total}} booking → max EGP {{max}} off.",
+      "EXPIRY": "Points expiry",
+      "EXPIRY_NEVER": "Never expire",
+      "EXPIRY_6": "After 6 months",
+      "EXPIRY_12": "After 12 months",
+      "CUSTOMER_VIEW": "As customers see it:",
+      "SENTENCE_NONE": "Earn 1 point per EGP {{earn}} · 10 points = EGP {{value}} · no limit on use",
+      "SENTENCE_PERCENT": "Earn 1 point per EGP {{earn}} · 10 points = EGP {{value}} · use up to {{limit}}% of a booking",
+      "SENTENCE_FIXED": "Earn 1 point per EGP {{earn}} · 10 points = EGP {{value}} · use up to EGP {{limit}} per booking",
+      "NOTE": "Points are earned on completed bookings only, on the amount paid after discounts. Cancelled and missed = zero. Changes apply to new bookings only."
+    },
+    "NOTIFICATIONS": {
+      "REMINDER": "Appointment reminder",
+      "R60": "1 hour before",
+      "R120": "2 hours before",
+      "R1440": "1 day before",
+      "R1560": "1 day and 2 hours before",
+      "REVIEW": "Review request after session ends",
+      "REVIEW_HINT": "Review display settings are on the Reviews page.",
+      "NOTE": "Offer notifications are sent by hand from each offer’s page."
+    },
+    "CANCEL_REASONS": {
+      "HINT": "Options the customer sees when cancelling, in this order.",
+      "ADD": "Add reason",
+      "EDIT": "Edit {{name}}",
+      "REMOVE": "Remove {{name}}",
+      "NAME_AR": "Reason in Arabic",
+      "NAME_EN": "Reason in English",
+      "DONE": "Done",
+      "CANCEL": "Cancel",
+      "MOVE_EARLIER": "Move earlier",
+      "MOVE_LATER": "Move later",
+      "LIMIT": "You can have up to {{max}} reasons.",
+      "MIN_ONE": "Keep at least one reason.",
+      "PROBLEM_AR": "{{name}} (Arabic): {{message}}",
+      "PROBLEM_EN": "{{name}} (English): {{message}}"
+    },
+    "CUSTOMERS": {
+      "ALERT": "Repeated no-show alert",
+      "ALERT_HINT": "A “Repeated no-show” tag on the customer’s bookings and profile. Blocking is manual only.",
+      "AFTER": "Show alert after"
+    },
+    "PAYMENT": {
+      "INSTAPAY": "InstaPay",
+      "INSTAPAY_HINT": "Customers transfer to the branch’s InstaPay address and upload the screenshot",
+      "WALLETS": "Mobile wallets",
+      "WALLETS_HINT": "Vodafone Cash · Orange Cash · Etisalat Cash",
+      "REVIEW": "Payment review time",
+      "REVIEW_HINT": "After this the payment shows as “late”. Nothing is cancelled automatically.",
+      "NOTE": "Full payment up front. The booking stays “Waiting for branch” until the branch approves the transfer screenshot in Payment review. Services added during a session are paid in cash at the branch."
+    },
+    "LEAVE": {
+      "TITLE": "Leave without saving?",
+      "MESSAGE": "You have unsaved changes. If you leave now, they will be lost.",
+      "CONFIRM": "Leave without saving",
+      "STAY": "Keep editing"
+    },
+    "TABS": {
+      "LABEL": "Settings pages",
+      "SETTINGS": "Settings",
+      "POLICIES": "Terms & privacy",
+      "UNSAVED": "unsaved changes"
+    },
+    "POLICIES": {
+      "TERMS": "Terms & conditions",
+      "PRIVACY": "Privacy policy",
+      "EN": "English",
+      "AR": "Arabic",
+      "EDITOR_LABEL": "{{document}} — {{language}}",
+      "HINT": "Customers read these in the app, in their language.",
+      "PLACEHOLDER_TERMS": "Write the terms & conditions…",
+      "PLACEHOLDER_PRIVACY": "Write the privacy policy…",
+      "NOTE": "The text is cleaned when saved: scripts and unsafe links are removed, and images must be web links. What you see after saving is what customers see."
     }
   },
   "CUSTOMERS": {

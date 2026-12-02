@@ -30,6 +30,10 @@
       (blur)="onBlur()"
     />
 
+    @if (suffix()) {
+      <span class="fli__suffix" aria-hidden="true">{{ suffix() }}</span>
+    }
+
     @if (type() === 'password') {
       <button
         type="button"
