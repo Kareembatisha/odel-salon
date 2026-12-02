@@ -54,11 +54,26 @@
   gap: v.$space-4;
   align-items: start;
 }
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+  min-width: 0;
+}
 .side {
   display: flex;
   flex-direction: column;
   gap: v.$space-4;
   min-width: 0;
+}
+
+// A points row: the signed amount, green when it adds to the balance.
+.points {
+  font-weight: v.$fw-semibold;
+
+  &--plus {
+    color: v.$success-text;
+  }
 }
 
 .muted {

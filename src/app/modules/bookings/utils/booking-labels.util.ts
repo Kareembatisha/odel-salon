@@ -87,12 +87,19 @@ export function bookingTypeVariant(type: BookingType): StatusBadgeVariant {
 const METHOD_KEYS: Record<PaymentMethod, string> = {
   [PaymentMethod.InstaPay]: "BOOKINGS.PAYMENT_METHOD.INSTAPAY",
   [PaymentMethod.MobileWallet]: "BOOKINGS.PAYMENT_METHOD.WALLET",
+  [PaymentMethod.Points]: "BOOKINGS.PAYMENT_METHOD.POINTS",
 };
 
 const METHOD_ICONS: Record<PaymentMethod, string> = {
   [PaymentMethod.InstaPay]: "pi pi-at",
   [PaymentMethod.MobileWallet]: "pi pi-mobile",
+  [PaymentMethod.Points]: "pi pi-star",
 };
+
+/** Paid fully with points: nothing was transferred and there is no screenshot. */
+export function isPointsPayment(method: PaymentMethod): boolean {
+  return method === PaymentMethod.Points;
+}
 
 export function paymentMethodKey(method: PaymentMethod): string {
   return METHOD_KEYS[method] ?? "BOOKINGS.PAYMENT_METHOD.UNKNOWN";

@@ -10,7 +10,12 @@ import { LanguageService } from "@core/services/language.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { BreadcrumbService } from "../../../../layout/main-layout/components/header/breadcrumb.service";
 import { BookingStatus, BookingType, RefundStatus } from "../../../bookings/model/booking.model";
-import { CustomerBooking, CustomerDetails } from "../../model/customer.model";
+import {
+  CustomerBooking,
+  CustomerDetails,
+  CustomerPointsEntry,
+  PointsEntryType,
+} from "../../model/customer.model";
 import { CUSTOMER_REPOSITORY } from "../../repository/customer.repository";
 import { CustomerProfilePage } from "./customer-profile";
 
@@ -52,11 +57,12 @@ function customer(over: Partial<CustomerDetails> = {}): CustomerDetails {
     lastMissedDate: "2026-09-03",
     bookingsCount: 14,
     latestBookings: [booking(455, { rating: 5 })],
+    pointsBalance: 300,
     ...over,
   };
 }
 
-const ok = (data: CustomerDetails): ApiResponse<CustomerDetails> => ({
+const ok = <T>(data: T): ApiResponse<T> => ({
   status: true,
   statusCode: 200,
   message: "ok",
@@ -65,11 +71,34 @@ const ok = (data: CustomerDetails): ApiResponse<CustomerDetails> => ({
   data,
 });
 
+const POINTS: CustomerPointsEntry[] = [
+  {
+    id: 40,
+    type: PointsEntryType.Redeemed,
+    points: -300,
+    bookingId: 482,
+    bookingNumber: "OD-000482",
+    expiresAt: "2027-05-20T19:10:00Z",
+    createdAt: "2026-11-28T10:19:40Z",
+  },
+  {
+    id: 33,
+    type: PointsEntryType.Earned,
+    points: 300,
+    bookingId: 455,
+    bookingNumber: "OD-000455",
+    expiresAt: "2027-05-20T19:10:00Z",
+    createdAt: "2026-11-20T19:10:00Z",
+  },
+];
+
 describe("CustomerProfilePage", () => {
   let fixture: ComponentFixture<CustomerProfilePage>;
   let read: () => Observable<ApiResponse<CustomerDetails>>;
   let reads: number[];
   let routeId: string;
+  let readPoints: () => Observable<ApiResponse<CustomerPointsEntry[]>>;
+  let pointsReads: Array<{ id: number; pageNumber: number; pageSize: number }>;
 
   const el = () => fixture.nativeElement as HTMLElement;
   const text = () => plain(el().textContent);
@@ -97,6 +126,8 @@ describe("CustomerProfilePage", () => {
 
   beforeEach(() => {
     reads = [];
+    pointsReads = [];
+    readPoints = () => of(ok<CustomerPointsEntry[]>(POINTS));
     routeId = "1203";
     read = () => of(ok(customer()));
     TestBed.configureTestingModule({
@@ -109,6 +140,10 @@ describe("CustomerProfilePage", () => {
             getCustomerById: (id: number) => {
               reads.push(id);
               return read();
+            },
+            getCustomerPoints: (id: number, q: { pageNumber: number; pageSize: number }) => {
+              pointsReads.push({ id, ...q });
+              return readPoints();
             },
           },
         },
@@ -191,6 +226,7 @@ describe("CustomerProfilePage", () => {
         "Completed visits 12",
         "Missed bookings 1 Last missed: Sep 3, 2026",
         "All bookings 14",
+        "Points 300 Available balance",
       ]);
     });
 
@@ -400,5 +436,69 @@ describe("CustomerProfilePage", () => {
     document.documentElement.removeAttribute("lang");
     document.documentElement.removeAttribute("dir");
     localStorage.removeItem("odl_lang");
+  });
+
+  describe("points", () => {
+    const tab = (label: string) =>
+      Array.from(el().querySelectorAll<HTMLElement>("app-tabs [role=tab]")).find((t) =>
+        plain(t.textContent).includes(label),
+      )!;
+    const openPoints = async () => {
+      await open();
+      tab("Points").click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    it("opens on the bookings and does not read the history until the tab is opened", async () => {
+      await open();
+
+      expect(bookingRows()).toHaveLength(1);
+      expect(pointsReads).toEqual([]);
+    });
+
+    it("reads the first page of the history when the Points tab opens", async () => {
+      await openPoints();
+
+      expect(pointsReads).toEqual([{ id: 1203, pageNumber: 1, pageSize: 10 }]);
+    });
+
+    it("lists the rows: type, signed points (green when it adds), booking and expiry on + rows", async () => {
+      await openPoints();
+      const rows = bookingRows();
+
+      expect(rows).toHaveLength(2);
+      expect(cells(rows[0])[0]).toBe("Used");
+      expect(cells(rows[0])[1]).toBe("−300");
+      expect(cells(rows[0])[2]).toBe("OD-000482");
+      expect(cells(rows[1])[0]).toBe("Earned");
+      expect(cells(rows[1])[1]).toContain("+300");
+      expect(cells(rows[1])[1]).toContain("Expires May 20, 2027");
+      expect(rows[1].querySelector(".points--plus")).not.toBeNull();
+      expect(rows[0].querySelector(".points--plus")).toBeNull();
+    });
+
+    it("says there is nothing yet for an empty history", async () => {
+      readPoints = () => of(ok<CustomerPointsEntry[]>([]));
+      await openPoints();
+
+      expect(text()).toContain("No points yet");
+    });
+
+    it("offers a retry when the history fails, and the profile stays", async () => {
+      readPoints = () => throwError(() => ({ status: 500 }));
+      await openPoints();
+
+      expect(el().querySelector("app-failed-state")).not.toBeNull();
+      expect(plain(el().querySelector("app-details-hero h1")?.textContent)).toBe("Ahmed Hassan");
+    });
+
+    it("shows 'Paid with points' for a booking whose amount was fully covered by points", async () => {
+      read = () => of(ok(customer({ latestBookings: [booking(482, { totalPrice: 0 })] })));
+      await open();
+
+      expect(cells(bookingRows()[0]).join(" ")).toContain("Paid with points");
+    });
   });
 });

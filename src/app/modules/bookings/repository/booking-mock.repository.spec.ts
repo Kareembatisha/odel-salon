@@ -13,6 +13,7 @@ import {
   BookingStatus,
   BookingTab,
   BookingType,
+  PaymentMethod,
   RefundStatus,
 } from "../model/booking.model";
 import { SettingsMockRepository } from "../../settings/repository/settings-mock.repository";
@@ -74,7 +75,7 @@ describe("BookingMockRepository", () => {
         currentPage: 1,
         pageSize: 4,
         totalPages: 3,
-        totalCount: 9,
+        totalCount: 12,
         hasPreviousPage: false,
         hasNextPage: true,
       });
@@ -85,7 +86,7 @@ describe("BookingMockRepository", () => {
     it("serves the last page with what is left", async () => {
       const res = await settle(repo.getBookings({ pageNumber: 3, pageSize: 4, branchId: 1 }));
 
-      expect(res.data).toHaveLength(1);
+      expect(res.data).toHaveLength(4);
       expect(res.meta).toMatchObject({ currentPage: 3, hasPreviousPage: true, hasNextPage: false });
     });
 
@@ -103,7 +104,7 @@ describe("BookingMockRepository", () => {
         refundWaitingCount: inBranch.filter((b) => b.refund?.status === RefundStatus.Waiting)
           .length,
       });
-      expect(res.meta!.additionalData).toEqual({ todayCount: 6, refundWaitingCount: 3 });
+      expect(res.meta!.additionalData).toEqual({ todayCount: 8, refundWaitingCount: 3 });
     });
 
     it("does not let the other filters or the search move the counters", async () => {
@@ -121,7 +122,7 @@ describe("BookingMockRepository", () => {
 
     it("counts another branch on its own, and every branch when none is selected", async () => {
       expect((await page({ branchId: 2 })).meta!.totalCount).toBe(0); // the seed has none there
-      expect((await page({ branchId: undefined })).meta!.totalCount).toBe(9);
+      expect((await page({ branchId: undefined })).meta!.totalCount).toBe(12);
       expect((await page({ branchId: 2 })).meta!.additionalData).toMatchObject({
         todayCount: db.bookings.filter((b) => b.branchId === 2 && b.startAt.startsWith(TODAY))
           .length,
@@ -133,7 +134,7 @@ describe("BookingMockRepository", () => {
     it("Today: the branch's bookings of today, soonest first", async () => {
       const res = await page({ tab: BookingTab.Today });
 
-      expect(res.data).toHaveLength(6);
+      expect(res.data).toHaveLength(8);
       expect(res.data!.every((b) => b.startAt.startsWith(TODAY))).toBe(true);
       const starts = res.data!.map((b) => b.startAt);
       expect(starts).toEqual([...starts].sort());
@@ -142,7 +143,7 @@ describe("BookingMockRepository", () => {
     it("Upcoming: pending / confirmed bookings that haven't ended, soonest first", async () => {
       const res = await page({ tab: BookingTab.Upcoming });
 
-      expect(res.data).toHaveLength(3); // 1 waiting + 1 confirmed + 1 in progress
+      expect(res.data).toHaveLength(5); // 2 waiting + 2 confirmed + 1 in progress
       expect(
         res.data!.every((b) =>
           [BookingStatus.PendingReview, BookingStatus.Confirmed].includes(b.status),
@@ -156,8 +157,8 @@ describe("BookingMockRepository", () => {
       const past = await page({ tab: BookingTab.Past });
       const upcoming = await page({ tab: BookingTab.Upcoming });
 
-      expect(past.data).toHaveLength(6);
-      expect(past.data!.length + upcoming.data!.length).toBe(9);
+      expect(past.data).toHaveLength(7);
+      expect(past.data!.length + upcoming.data!.length).toBe(12);
       const starts = past.data!.map((b) => b.startAt);
       expect(starts).toEqual([...starts].sort().reverse());
       expect(past.data!.some((b) => b.status === BookingStatus.Rejected)).toBe(true);
@@ -199,7 +200,7 @@ describe("BookingMockRepository", () => {
     it("filters by status 0 (PendingReview) — zero is a real value", async () => {
       const res = await page({ statuses: [BookingStatus.PendingReview] });
 
-      expect(res.data).toHaveLength(1);
+      expect(res.data).toHaveLength(2);
     });
 
     it("filters by an inclusive date range", async () => {
@@ -239,7 +240,7 @@ describe("BookingMockRepository", () => {
       expect(waiting.data!.every((b) => b.refund?.status === RefundStatus.Waiting)).toBe(true);
       expect(sent.data!.length).toBeGreaterThan(0);
       expect(sent.data!.every((b) => b.refund?.status === RefundStatus.Sent)).toBe(true);
-      expect((await page()).data!.length).toBe(9);
+      expect((await page()).data!.length).toBe(12);
     });
 
     it("combines filters (all of them must match)", async () => {
@@ -285,7 +286,7 @@ describe("BookingMockRepository", () => {
 
     it("returns nothing for a term that matches nothing, and ignores a blank one", async () => {
       expect((await page({ search: "zzzzzz" })).data).toEqual([]);
-      expect((await page({ search: "   " })).data).toHaveLength(9);
+      expect((await page({ search: "   " })).data).toHaveLength(12);
     });
   });
 
@@ -940,6 +941,54 @@ describe("BookingMockRepository", () => {
       vi.setSystemTime(new Date(NOW.getTime() + 3 * 60 * 60_000)); // 15:00 — #403 ended 12:20
 
       expect((await settle(repo.getBookingById(403))).data!.status).toBe(BookingStatus.Completed);
+    });
+  });
+
+  describe("points", () => {
+    it("details: subtotal, points used, points discount and the transferred total (411)", async () => {
+      const res = await settle(repo.getBookingById(411));
+      const p = res.data!.payment;
+
+      expect(p.pointsUsed).toBe(400);
+      expect(p.pointsDiscount).toBe(40);
+      expect(p.totalPrice).toBe(p.subtotal - 40);
+      expect(p.method).toBe(PaymentMethod.InstaPay);
+    });
+
+    it("details: a booking paid fully with points has method Points, total 0 and no refund (410)", async () => {
+      const p = (await settle(repo.getBookingById(410))).data!;
+
+      expect(p.payment).toMatchObject({ method: PaymentMethod.Points, totalPrice: 0 });
+      expect(p.payment.pointsUsed).toBeGreaterThan(0);
+      expect(p.refund).toBeNull();
+    });
+
+    it("details: a booking without points says 0 used and 0 discount", async () => {
+      expect((await settle(repo.getBookingById(402))).data!.payment).toMatchObject({
+        pointsUsed: 0,
+        pointsDiscount: 0,
+      });
+    });
+
+    it("the list carries the transferred amount and method Points", async () => {
+      const row = (await page()).data!.find((b) => b.id === 410)!;
+
+      expect(row.payment).toEqual({ method: PaymentMethod.Points, totalPrice: 0 });
+    });
+
+    it("cancelling a booking paid fully with points leaves no refund to send", async () => {
+      await settle(repo.cancelBooking(410, "Customer asked"));
+
+      expect((await settle(repo.getBookingById(410))).data!.refund).toBeNull();
+      expect(
+        (await page({ refundStatus: RefundStatus.Waiting })).data!.map((b) => b.id),
+      ).not.toContain(410);
+    });
+
+    it("Mark refunded answers 409 for a booking paid fully with points", async () => {
+      const error = await failure(repo.markRefunded(412));
+
+      expect(error.status).toBe(409);
     });
   });
 });

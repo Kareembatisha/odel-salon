@@ -175,6 +175,11 @@
       font-weight: v.$fw-medium;
     }
 
+    // the points discount reads as a saving
+    &--points dd {
+      color: v.$success-text;
+    }
+
     &--total {
       margin-top: v.$space-2;
       padding-top: v.$space-3;
@@ -193,6 +198,29 @@
     }
   }
 }
+// "400 points" under the discount label
+.summary__sub {
+  display: block;
+  color: v.$text-muted;
+  font-size: v.$text-xs;
+  font-weight: v.$fw-regular;
+}
+
+// What happened to the points of a booking that ended without a visit.
+.points-note {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  margin: v.$space-3 0 0;
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
+
+  i {
+    margin-top: 2px;
+    color: v.$text-muted;
+  }
+}
+
 .method {
   display: inline-flex;
   align-items: center;

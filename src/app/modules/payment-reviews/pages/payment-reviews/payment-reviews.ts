@@ -38,6 +38,7 @@ import {
   bookingStatusVariant,
   bookingTypeKey,
   bookingTypeVariant,
+  isPointsPayment,
   paymentMethodIcon,
   paymentMethodKey,
 } from "../../../bookings/utils/booking-labels.util";
@@ -98,9 +99,12 @@ export interface ReviewCard {
   services: string;
   methodLabel: string;
   methodIcon: string;
-  /** The amount DUE — what the screenshot has to be compared with. */
+  /** The amount to transfer — what the screenshot has to be compared with (0 with points). */
   amount: string;
-  proofUrl: string;
+  /** Paid fully with points: nothing to transfer, so no screenshot — only Approve / Reject. */
+  paidWithPoints: boolean;
+  /** The transfer screenshot; null when there is none (always so when paid with points). */
+  proofUrl: string | null;
   /** "12 min" / "1 h 5 min" — ToReview only. */
   waiting: string | null;
   isLate: boolean;
@@ -346,7 +350,10 @@ export class PaymentReviewsPage implements OnInit {
   // ── Dialog texts ─────────────────────────────────────
   protected approveMessage(): string {
     const card = this.approveTarget();
-    return this.translate.instant("PAYMENT_REVIEWS.APPROVE_MESSAGE", {
+    const key = card?.paidWithPoints
+      ? "PAYMENT_REVIEWS.APPROVE_MESSAGE_POINTS"
+      : "PAYMENT_REVIEWS.APPROVE_MESSAGE";
+    return this.translate.instant(key, {
       id: card?.idLabel ?? "",
       name: card?.customerName ?? "",
       amount: card?.amount ?? "",
@@ -392,6 +399,7 @@ export class PaymentReviewsPage implements OnInit {
       methodLabel: t(paymentMethodKey(i.payment.method)),
       methodIcon: paymentMethodIcon(i.payment.method),
       amount: formatPrice(i.payment.totalPrice, lang, currency),
+      paidWithPoints: isPointsPayment(i.payment.method),
       proofUrl: i.payment.proofUrl,
       waiting: i.waitingMinutes === null ? null : formatDuration(i.waitingMinutes, units),
       isLate: i.isLate,

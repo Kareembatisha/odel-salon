@@ -14,6 +14,7 @@ import {
   bookingDuration,
   bookingEndAt,
   bookingNumberOf,
+  bookingSubtotal,
   bookingTotal,
   buildMockBookingSeed,
   cairoDayOf,
@@ -55,13 +56,17 @@ describe("mock bookings", () => {
   describe("seed", () => {
     const inBranch = (id: number) => db.bookings.filter((b) => b.branchId === id);
 
-    it("has 9 bookings, all in the first branch (the one the pages open on); the others have none", () => {
-      expect(db.bookings).toHaveLength(9);
-      expect([1, 2, 3, 4, 5].map((id) => inBranch(id).length)).toEqual([9, 0, 0, 0, 0]);
+    // 401-409: one booking per status; 410-412: the three paid (partly or fully) with points.
+    const base = () => db.bookings.filter((b) => b.id <= 409);
+    const withPoints = () => db.bookings.filter((b) => b.id >= 410);
+
+    it("has 12 bookings, all in the first branch (the one the pages open on); the others have none", () => {
+      expect(db.bookings).toHaveLength(12);
+      expect([1, 2, 3, 4, 5].map((id) => inBranch(id).length)).toEqual([12, 0, 0, 0, 0]);
     });
 
     it("has one booking per status (two Cancelled: by the customer and by the branch)", () => {
-      const byStatus = (status: BookingStatus) => db.bookings.filter((b) => b.status === status);
+      const byStatus = (status: BookingStatus) => base().filter((b) => b.status === status);
 
       for (const status of [
         BookingStatus.PendingReview,
@@ -81,7 +86,7 @@ describe("mock bookings", () => {
       expect(db.bookings.filter((b) => isBookingInProgress(b, NOW))).toHaveLength(1);
     });
 
-    it("numbers them 401 to 409 in status order", () => {
+    it("numbers them 401 to 412: one per status, then the points bookings", () => {
       expect(db.bookings.map((b) => [b.id, b.status])).toEqual([
         [401, BookingStatus.PendingReview],
         [402, BookingStatus.Confirmed],
@@ -92,6 +97,9 @@ describe("mock bookings", () => {
         [407, BookingStatus.NoShow],
         [408, BookingStatus.Cancelled],
         [409, BookingStatus.Cancelled],
+        [410, BookingStatus.PendingReview],
+        [411, BookingStatus.Confirmed],
+        [412, BookingStatus.Cancelled],
       ]);
     });
 
@@ -136,12 +144,12 @@ describe("mock bookings", () => {
       for (const b of db.bookings) {
         expect(db.customers.some((c) => c.id === b.customerId)).toBe(true);
         expect(b.items.length).toBeGreaterThan(0);
-        expect(bookingTotal(b)).toBeGreaterThan(0);
+        expect(bookingSubtotal(b)).toBeGreaterThan(0);
       }
     });
 
     it("has ONE booking waiting for a review: late, with the right amount", () => {
-      const pending = inBranch(1).filter((b) => b.status === BookingStatus.PendingReview);
+      const pending = base().filter((b) => b.status === BookingStatus.PendingReview);
 
       expect(pending).toHaveLength(1);
       expect(waitingMinutesOf(pending[0], NOW)).toBe(39);
@@ -158,7 +166,7 @@ describe("mock bookings", () => {
       );
       const rejected = inBranch(1).filter((b) => b.rejectedAt);
 
-      expect(approvedToday.map((b) => b.id)).toEqual([402]);
+      expect(approvedToday.map((b) => b.id)).toEqual([402, 411]);
       expect(rejected.map((b) => b.id)).toEqual([404]);
       expect(cairoDayOf(rejected[0].rejectedAt!)).toBe(TODAY);
       expect(rejected[0].status).toBe(BookingStatus.Rejected);
@@ -177,7 +185,8 @@ describe("mock bookings", () => {
           BookingStatus.Expired,
           BookingStatus.NoShow,
         ].includes(b.status);
-        expect(b.refund !== null, `booking ${b.id}`).toBe(owes);
+        // a booking paid fully with points has nothing to give back (its points return instead)
+        expect(b.refund !== null, `booking ${b.id}`).toBe(owes && bookingTotal(b) > 0);
         if (!b.refund) continue;
 
         if (b.status === BookingStatus.NoShow) {
@@ -201,7 +210,7 @@ describe("mock bookings", () => {
       expect(new Set(db.bookings.map((b) => b.type))).toEqual(
         new Set([BookingType.Regular, BookingType.Vip]),
       );
-      expect(new Set(db.bookings.map((b) => b.paymentMethod)).size).toBe(2);
+      expect(new Set(db.bookings.map((b) => b.paymentMethod)).size).toBe(3);
     });
 
     it("gives the first branch one barber without upcoming bookings (attendance can toggle freely)", () => {
@@ -209,7 +218,7 @@ describe("mock bookings", () => {
         .filter((b) => b.branchId === 1 && b.isActive)
         .map((b) => db.upcomingBookingsCount(b.id, NOW));
 
-      expect(counts).toEqual([1, 0, 2]);
+      expect(counts).toEqual([3, 0, 2]);
     });
 
     it("can be built again from the same data with the same result", () => {
@@ -391,13 +400,13 @@ describe("mock bookings", () => {
   });
 
   describe("payment proof", () => {
-    const decode = (url: string) => decodeURIComponent(url.split(",")[1]);
+    const decode = (url: string | null) => decodeURIComponent(url!.split(",")[1]);
     const branch = () => db.branches.find((b) => b.id === 1)!;
 
     it("is an image data URL that needs no file or network", () => {
       const url = paymentProofUrl(booking("2026-11-13T15:00:00"), branch());
 
-      expect(url.startsWith("data:image/svg+xml")).toBe(true);
+      expect(url!.startsWith("data:image/svg+xml")).toBe(true);
       expect(decode(url)).toContain("<svg");
     });
 

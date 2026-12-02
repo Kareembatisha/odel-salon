@@ -112,10 +112,19 @@
 
           <!-- Always visible: it sits under the scrolling rows, not in them -->
           <dl class="summary">
-            @if (view()!.items.length > 1) {
+            @if (view()!.showSubtotal) {
               <div class="summary__row">
                 <dt>{{ 'BOOKINGS.DETAILS.SUBTOTAL' | translate }}</dt>
                 <dd class="u-num">{{ view()!.subtotal }}</dd>
+              </div>
+            }
+            @if (view()!.pointsDiscount; as discount) {
+              <div class="summary__row summary__row--points">
+                <dt>
+                  {{ 'BOOKINGS.DETAILS.POINTS_DISCOUNT' | translate }}
+                  <span class="summary__sub">{{ view()!.pointsUsed }}</span>
+                </dt>
+                <dd class="u-num">{{ discount }}</dd>
               </div>
             }
             <div class="summary__row">
@@ -124,9 +133,14 @@
             </div>
             <div class="summary__row summary__row--total">
               <dt>{{ 'BOOKINGS.DETAILS.TOTAL' | translate }}</dt>
-              <dd class="u-num">{{ view()!.total }}</dd>
+              <dd [class.u-num]="!view()!.paidWithPoints">{{ view()!.total }}</dd>
             </div>
           </dl>
+
+          <!-- What happened to the points of a booking that ended without a visit -->
+          @if (view()!.pointsNote; as note) {
+            <p class="points-note"><i class="pi pi-star" aria-hidden="true"></i>{{ note }}</p>
+          }
         </app-details-section>
 
         <!-- Only when the booking was cancelled -->

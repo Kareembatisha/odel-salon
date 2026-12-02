@@ -50,6 +50,8 @@ export enum BookingType {
 export enum PaymentMethod {
   InstaPay = 0,
   MobileWallet = 1,
+  /** Paid fully with loyalty points: nothing was transferred (`totalPrice` 0) and there is no proof. */
+  Points = 2,
 }
 
 /** RefundStatusEnum — also the `refundStatus` filter of GET /bookings. */
@@ -84,6 +86,7 @@ export interface BookingRefund {
 
 export interface BookingListPayment {
   method: PaymentMethod;
+  /** What the customer TRANSFERRED (after any points discount). 0 = paid fully with points. */
   totalPrice: number;
 }
 
@@ -149,7 +152,12 @@ export interface BookingDetailsItem extends BookingItemName {
 }
 
 export interface BookingDetailsPayment extends BookingListPayment {
+  /** The services' total, before any points discount. `totalPrice` = `subtotal` - `pointsDiscount`. */
   subtotal: number;
+  /** Points the customer used on this booking (0 when none). */
+  pointsUsed: number;
+  /** The discount those points gave, in EGP (0 when none). */
+  pointsDiscount: number;
 }
 
 export interface BookingDetailsCustomer extends BookingCustomerSummary {

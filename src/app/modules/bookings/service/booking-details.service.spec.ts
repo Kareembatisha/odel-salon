@@ -24,7 +24,13 @@ const details = (): BookingDetails => ({
   homeAddressNotes: null,
   homeLocation: null,
   items: [],
-  payment: { method: PaymentMethod.InstaPay, totalPrice: 340, subtotal: 340 },
+  payment: {
+    method: PaymentMethod.InstaPay,
+    totalPrice: 340,
+    subtotal: 340,
+    pointsUsed: 0,
+    pointsDiscount: 0,
+  },
   customer: {
     fullName: "Ahmed Hassan",
     phoneNumber: "+201001234567",

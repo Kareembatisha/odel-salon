@@ -1142,7 +1142,8 @@
     "PAYMENT_METHOD": {
       "INSTAPAY": "InstaPay",
       "WALLET": "Mobile wallet",
-      "UNKNOWN": "Unknown"
+      "UNKNOWN": "Unknown",
+      "POINTS": "Points"
     },
     "REFUND": {
       "WAITING": "Refund waiting",
@@ -1269,7 +1270,12 @@
       "MSG_CONFIRMED": "You can end the session or mark it as missed once it starts.",
       "MSG_STARTED": "The session is in progress. You can end it or mark it as missed.",
       "MSG_ENDED_OPEN": "The appointment time has passed. You can end the session or mark it as missed.",
-      "MSG_COMPLETED": "This session has been completed."
+      "MSG_COMPLETED": "This session has been completed.",
+      "POINTS_DISCOUNT": "Points discount",
+      "POINTS_COUNT": "{{count}} points",
+      "POINTS_USED_HINT": "Used {{points}}",
+      "POINTS_RETURNED": "{{points}} were returned to the customer automatically.",
+      "POINTS_KEPT": "{{points}} stay with the salon: a missed booking keeps the points used."
     },
     "MARKED_NO_SHOW": "Booking marked as missed.",
     "CANCELLED": "Booking cancelled.",
@@ -1283,7 +1289,8 @@
       "OTHER": "Other",
       "UNKNOWN": "Unknown"
     },
-    "REFUND_MARKED": "Refund recorded as sent."
+    "REFUND_MARKED": "Refund recorded as sent.",
+    "PAID_WITH_POINTS": "Paid with points"
   },
   "PAYMENT_REVIEWS": {
     "TITLE": "Payment reviews",
@@ -1315,7 +1322,12 @@
       "PHONE": "Phone",
       "DATE": "Date",
       "START_TIME": "Start time",
-      "ZOOM": "Zoom"
+      "ZOOM": "Zoom",
+      "POINTS_PAYMENT": "Payment",
+      "PAID_WITH_POINTS": "Paid with points",
+      "PAID_WITH_POINTS_TEXT": "No transfer and no screenshot. Approve or reject it like any booking.",
+      "NO_PROOF": "No screenshot",
+      "NO_PROOF_TEXT": "The customer did not attach a payment screenshot."
     },
     "VIEW_PROOF": "View payment proof of {{id}}",
     "PROOF_ALT": "Payment proof of {{id}}",
@@ -1347,7 +1359,8 @@
     "ERRORS": {
       "REASON_REQUIRED": "Write the reason for rejecting this booking.",
       "REASON_TOO_LONG": "The reason can’t be longer than 500 characters."
-    }
+    },
+    "APPROVE_MESSAGE_POINTS": "{{id}} for {{name}} will be confirmed. It was paid fully with points, so there is no transfer to check."
   },
   "RICH_TEXT": {
     "TOOLBAR": "Formatting for {{name}}",
@@ -1581,7 +1594,26 @@
       "COL_WHEN": "When",
       "COL_SERVICES": "Services",
       "COL_AMOUNT": "Amount",
-      "COL_STATUS": "Status"
+      "COL_STATUS": "Status",
+      "TAB_BOOKINGS": "Bookings",
+      "TAB_POINTS": "Points",
+      "TABS_LABEL": "Customer details",
+      "POINTS": "Points",
+      "POINTS_HINT": "Available balance",
+      "POINTS_HISTORY": "Points history",
+      "POINTS_EMPTY_TITLE": "No points yet",
+      "POINTS_EMPTY_TEXT": "Points show here once the customer earns or uses some.",
+      "COL_TYPE": "Type",
+      "COL_POINTS": "Points",
+      "COL_DATE": "Date",
+      "POINTS_EXPIRES": "Expires {{date}}",
+      "POINTS_TYPE": {
+        "EARNED": "Earned",
+        "REDEEMED": "Used",
+        "RETURNED": "Returned",
+        "EXPIRED": "Expired",
+        "UNKNOWN": "Unknown"
+      }
     }
   }
 }

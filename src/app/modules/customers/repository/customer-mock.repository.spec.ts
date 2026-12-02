@@ -219,7 +219,8 @@ describe("CustomerMockRepository", () => {
         const p = await profile(c.id);
         for (const b of p.latestBookings) {
           const owes = [BookingStatus.Cancelled, BookingStatus.Expired, BookingStatus.NoShow];
-          expect(b.refund !== null).toBe(owes.includes(b.status));
+          // paid fully with points → nothing was transferred, so nothing to give back
+          expect(b.refund !== null).toBe(owes.includes(b.status) && b.totalPrice > 0);
         }
       }
     });
@@ -253,6 +254,59 @@ describe("CustomerMockRepository", () => {
       const res = await settle(repo.getCustomerById(999999));
 
       expect(res).toMatchObject({ status: false, statusCode: 404, data: null });
+    });
+  });
+
+  describe("points", () => {
+    const customerId = () => db.bookings.find((b) => b.id === 411)!.customerId;
+
+    it("gives the profile its points balance", async () => {
+      const p = (await settle(repo.getCustomerById(customerId()))).data!;
+      const history = await settle(
+        repo.getCustomerPoints(customerId(), { pageNumber: 1, pageSize: 100 }),
+      );
+
+      expect(p.pointsBalance).toBeGreaterThan(0);
+      expect(history.meta!.additionalData).toEqual({ balance: p.pointsBalance });
+    });
+
+    it("pages the history newest first, with the total in the meta", async () => {
+      const all = (
+        await settle(repo.getCustomerPoints(customerId(), { pageNumber: 1, pageSize: 100 }))
+      ).data!;
+      const first = await settle(
+        repo.getCustomerPoints(customerId(), { pageNumber: 1, pageSize: 1 }),
+      );
+      const second = await settle(
+        repo.getCustomerPoints(customerId(), { pageNumber: 2, pageSize: 1 }),
+      );
+
+      expect(first.data).toEqual([all[0]]);
+      expect(second.data).toEqual([all[1]]);
+      expect(first.meta).toMatchObject({
+        currentPage: 1,
+        pageSize: 1,
+        totalCount: all.length,
+        hasPreviousPage: false,
+        hasNextPage: all.length > 1,
+      });
+    });
+
+    it("answers 404 for an id that is not a customer", async () => {
+      const res = await settle(repo.getCustomerPoints(999_999, { pageNumber: 1, pageSize: 20 }));
+
+      expect(res.status).toBe(false);
+      expect(res.statusCode).toBe(404);
+    });
+
+    it("gives a customer without any points an empty history and a zero balance", async () => {
+      const empty = db.customers.find(
+        (c) => c.openingPoints === 0 && !db.bookings.some((b) => b.customerId === c.id),
+      )!;
+      const res = await settle(repo.getCustomerPoints(empty.id, { pageNumber: 1, pageSize: 20 }));
+
+      expect(res.data).toEqual([]);
+      expect(res.meta!.additionalData).toEqual({ balance: 0 });
     });
   });
 });

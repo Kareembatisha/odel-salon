@@ -50,6 +50,7 @@ import {
   BookingDetails,
   BookingStatus,
   BookingType,
+  PaymentMethod,
   RefundStatus,
 } from "../../model/booking.model";
 import { BookingDetailsService, BookingLoadResult } from "../../service/booking-details.service";
@@ -122,6 +123,16 @@ export interface BookingView {
   items: Array<{ name: string; duration: string; price: string }>;
   subtotal: string;
   total: string;
+  /** Paid fully with points: nothing was transferred, so the total reads "Paid with points". */
+  paidWithPoints: boolean;
+  /** The subtotal row shows when there are several services OR points took something off. */
+  showSubtotal: boolean;
+  /** "−EGP 40" — the points discount; null when no points were used. */
+  pointsDiscount: string | null;
+  /** "400 points" — what the discount cost; null when no points were used. */
+  pointsUsed: string | null;
+  /** What happened to the points of a booking that ended without a visit; null otherwise. */
+  pointsNote: string | null;
   methodLabel: string;
   methodIcon: string;
   customerId: number;
@@ -523,6 +534,23 @@ export class BookingDetailsPage implements OnInit {
       ? `${formatBookingTime(b.startAt, lang)} – ${formatBookingTime(endAt, lang)}`
       : formatBookingTime(b.startAt, lang);
     const branch = localizedName(b.branch, lang);
+    const usedPoints = b.payment.pointsUsed > 0;
+    const paidWithPoints = b.payment.method === PaymentMethod.Points;
+    const pointsText = usedPoints
+      ? t("BOOKINGS.DETAILS.POINTS_COUNT", { count: number(b.payment.pointsUsed) })
+      : null;
+    // The backend handles the points by itself: reject / expiry / cancel give them back, a missed
+    // booking keeps them (and completion earns new ones). Say so, so nobody wonders what is owed.
+    const pointsGivenBack =
+      b.status === BookingStatus.Rejected ||
+      b.status === BookingStatus.Expired ||
+      b.status === BookingStatus.Cancelled;
+    const pointsNote =
+      usedPoints && pointsGivenBack
+        ? t("BOOKINGS.DETAILS.POINTS_RETURNED", { points: pointsText })
+        : usedPoints && b.status === BookingStatus.NoShow
+          ? t("BOOKINGS.DETAILS.POINTS_KEPT", { points: pointsText })
+          : null;
     const refundText = refund
       ? t("BOOKINGS.REFUND_LINE", {
           status: t(refundStatusKey(refund.status)),
@@ -675,7 +703,12 @@ export class BookingDetailsPage implements OnInit {
         price: price(i.price),
       })),
       subtotal: price(b.payment.subtotal),
-      total: price(b.payment.totalPrice),
+      total: paidWithPoints ? t("BOOKINGS.PAID_WITH_POINTS") : price(b.payment.totalPrice),
+      paidWithPoints,
+      showSubtotal: b.items.length > 1 || usedPoints,
+      pointsDiscount: usedPoints ? `−${price(b.payment.pointsDiscount)}` : null,
+      pointsUsed: pointsText,
+      pointsNote,
       methodLabel: t(paymentMethodKey(b.payment.method)),
       methodIcon: paymentMethodIcon(b.payment.method),
       customerId: b.customer.id,
@@ -733,7 +766,14 @@ export class BookingDetailsPage implements OnInit {
               : `${t("BOOKINGS.DETAILS.RATING")} ${clock(b.barber.averageRating)}`,
           hintIcon: b.barber.averageRating === null ? undefined : "pi pi-star-fill",
         },
-        { label: t("BOOKINGS.DETAILS.TOTAL"), value: price(b.payment.totalPrice) },
+        {
+          label: t("BOOKINGS.DETAILS.TOTAL"),
+          value: paidWithPoints ? t("BOOKINGS.PAID_WITH_POINTS") : price(b.payment.totalPrice),
+          hint: pointsText
+            ? t("BOOKINGS.DETAILS.POINTS_USED_HINT", { points: pointsText })
+            : undefined,
+          hintIcon: pointsText ? "pi pi-star" : undefined,
+        },
       ],
       step,
       stepsDone: b.status === BookingStatus.Completed,

@@ -1142,7 +1142,8 @@
     "PAYMENT_METHOD": {
       "INSTAPAY": "إنستا باي",
       "WALLET": "محفظة إلكترونية",
-      "UNKNOWN": "غير معروف"
+      "UNKNOWN": "غير معروف",
+      "POINTS": "النقاط"
     },
     "REFUND": {
       "WAITING": "استرداد معلّق",
@@ -1269,7 +1270,12 @@
       "MSG_CONFIRMED": "يمكنك إنهاء الجلسة أو تسجيلها كفائتة بعد أن تبدأ.",
       "MSG_STARTED": "الجلسة جارية. يمكنك إنهاؤها أو تسجيلها كفائتة.",
       "MSG_ENDED_OPEN": "انتهى وقت الموعد. يمكنك إنهاء الجلسة أو تسجيلها كفائتة.",
-      "MSG_COMPLETED": "تم إكمال هذه الجلسة."
+      "MSG_COMPLETED": "تم إكمال هذه الجلسة.",
+      "POINTS_DISCOUNT": "خصم النقاط",
+      "POINTS_COUNT": "{{count}} نقطة",
+      "POINTS_USED_HINT": "استخدم {{points}}",
+      "POINTS_RETURNED": "تمت إعادة {{points}} إلى العميل تلقائيًا.",
+      "POINTS_KEPT": "تبقى {{points}} لدى الصالون: الحجز الفائت يحتفظ بالنقاط المستخدمة."
     },
     "MARKED_NO_SHOW": "تم تسجيل الحجز كفائت.",
     "CANCELLED": "تم إلغاء الحجز.",
@@ -1283,7 +1289,8 @@
       "OTHER": "سبب آخر",
       "UNKNOWN": "غير معروف"
     },
-    "REFUND_MARKED": "تم تسجيل الاسترداد."
+    "REFUND_MARKED": "تم تسجيل الاسترداد.",
+    "PAID_WITH_POINTS": "مدفوع بالنقاط"
   },
   "PAYMENT_REVIEWS": {
     "TITLE": "مراجعة الدفع",
@@ -1315,7 +1322,12 @@
       "PHONE": "الموبايل",
       "DATE": "التاريخ",
       "START_TIME": "وقت البدء",
-      "ZOOM": "تكبير"
+      "ZOOM": "تكبير",
+      "POINTS_PAYMENT": "الدفع",
+      "PAID_WITH_POINTS": "مدفوع بالنقاط",
+      "PAID_WITH_POINTS_TEXT": "لا يوجد تحويل ولا صورة. اقبله أو ارفضه مثل أي حجز.",
+      "NO_PROOF": "لا توجد صورة",
+      "NO_PROOF_TEXT": "لم يرفق العميل صورة التحويل."
     },
     "VIEW_PROOF": "عرض إثبات الدفع للحجز {{id}}",
     "PROOF_ALT": "إثبات الدفع للحجز {{id}}",
@@ -1347,7 +1359,8 @@
     "ERRORS": {
       "REASON_REQUIRED": "اكتب سبب رفض هذا الحجز.",
       "REASON_TOO_LONG": "السبب لا يمكن أن يزيد عن 500 حرف."
-    }
+    },
+    "APPROVE_MESSAGE_POINTS": "سيتم تأكيد الحجز {{id}} الخاص بـ {{name}}. تم دفعه بالكامل بالنقاط، فلا يوجد تحويل لمراجعته."
   },
   "RICH_TEXT": {
     "TOOLBAR": "تنسيق {{name}}",
@@ -1581,7 +1594,26 @@
       "COL_WHEN": "الموعد",
       "COL_SERVICES": "الخدمات",
       "COL_AMOUNT": "المبلغ",
-      "COL_STATUS": "الحالة"
+      "COL_STATUS": "الحالة",
+      "TAB_BOOKINGS": "الحجوزات",
+      "TAB_POINTS": "النقاط",
+      "TABS_LABEL": "تفاصيل العميل",
+      "POINTS": "النقاط",
+      "POINTS_HINT": "الرصيد المتاح",
+      "POINTS_HISTORY": "سجل النقاط",
+      "POINTS_EMPTY_TITLE": "لا توجد نقاط بعد",
+      "POINTS_EMPTY_TEXT": "تظهر النقاط هنا عندما يكسب العميل نقاطًا أو يستخدمها.",
+      "COL_TYPE": "النوع",
+      "COL_POINTS": "النقاط",
+      "COL_DATE": "التاريخ",
+      "POINTS_EXPIRES": "تنتهي في {{date}}",
+      "POINTS_TYPE": {
+        "EARNED": "مكتسبة",
+        "REDEEMED": "مستخدمة",
+        "RETURNED": "مُعادة",
+        "EXPIRED": "منتهية",
+        "UNKNOWN": "غير معروف"
+      }
     }
   }
 }

@@ -1,4 +1,5 @@
 import {
+  BookingRefund,
   BookingStatus,
   BookingType,
   CancelReason,
@@ -44,8 +45,23 @@ export function bookingNumberOf(id: number): string {
   return `OD-${String(id).padStart(6, "0")}`;
 }
 
+/** The services' total, before any points discount. */
+export function bookingSubtotal(b: MockBooking): number {
+  return round2(b.items.reduce((sum, item) => sum + item.price, 0));
+}
+
+/** What the customer TRANSFERS: the subtotal minus the points discount (0 = paid with points). */
 export function bookingTotal(b: MockBooking): number {
-  return b.items.reduce((sum, item) => sum + item.price, 0);
+  return round2(bookingSubtotal(b) - b.pointsDiscount);
+}
+
+/**
+ * The refund of a booking that ended without a visit: the transferred money only. A booking paid
+ * fully with points has nothing to give back (its points return automatically) → `null`.
+ */
+export function fullRefundOf(b: MockBooking): BookingRefund | null {
+  const amount = bookingTotal(b);
+  return amount > 0 ? { status: RefundStatus.Waiting, amount, feeAmount: null } : null;
 }
 
 /** Sum of the services' durations. */
@@ -95,6 +111,10 @@ export function noShowRefund(
 ): { amount: number; feeAmount: number } {
   const feeAmount = Math.round(total * feePercent) / 100;
   return { amount: Math.round((total - feeAmount) * 100) / 100, feeAmount };
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
 /** Refund still owed — the "Waiting" counter and the "Refund sent" action. */
@@ -147,7 +167,7 @@ export function settleBookings(bookings: MockBooking[], now: Date): void {
   for (const b of bookings) {
     if (b.status === BookingStatus.PendingReview && b.startAt <= clock) {
       b.status = BookingStatus.Expired;
-      b.refund = { status: RefundStatus.Waiting, amount: bookingTotal(b), feeAmount: null };
+      b.refund = fullRefundOf(b);
     } else if (b.status === BookingStatus.Confirmed) {
       const done = addMinutesToStartAt(bookingEndAt(b), AUTO_COMPLETE_AFTER_MINUTES);
       if (done !== null && done <= clock) b.status = BookingStatus.Completed;
@@ -162,18 +182,22 @@ export function settleBookings(bookings: MockBooking[], now: Date): void {
 const METHOD_LABEL: Record<PaymentMethod, string> = {
   [PaymentMethod.InstaPay]: "InstaPay transfer",
   [PaymentMethod.MobileWallet]: "Mobile wallet transfer",
+  [PaymentMethod.Points]: "Points",
 };
 
 const METHOD_COLOR: Record<PaymentMethod, string> = {
   [PaymentMethod.InstaPay]: "#0f766e",
   [PaymentMethod.MobileWallet]: "#b45309",
+  [PaymentMethod.Points]: "#475569",
 };
 
 /**
  * A receipt-style image as a `data:` URL (works offline, no files to serve). The amount on it is the
- * booking total minus `proofShortfall`, so a "wrong amount" proof can be reviewed and rejected.
+ * amount due minus `proofShortfall`, so a "wrong amount" proof can be reviewed and rejected.
+ * `null` for a booking paid fully with points — there is no screenshot.
  */
-export function paymentProofUrl(b: MockBooking, branch: MockBranch | undefined): string {
+export function paymentProofUrl(b: MockBooking, branch: MockBranch | undefined): string | null {
+  if (b.paymentMethod === PaymentMethod.Points) return null;
   const sent = bookingTotal(b) - b.proofShortfall;
   const slug = (branch?.nameEn ?? "branch").toLowerCase().replace(/[^a-z0-9]/g, "");
   const target =
@@ -216,6 +240,12 @@ export interface BookingSeedSource {
   chairs: MockChair[];
   services: MockService[];
 }
+
+/** Seed value of Settings → Points: 10 points are worth EGP 1 as a discount. */
+const POINTS_PER_EGP = 10;
+
+/** Points some customers already had before the bookings of the seed (by index in `CUSTOMERS`). */
+const OPENING_POINTS: Record<number, number> = { 0: 1200, 1: 600, 4: 3000, 5: 200 };
 
 const CUSTOMERS: Array<[string, string]> = [
   ["Ahmed Hassan", "+201001234567"],
@@ -282,6 +312,8 @@ interface SeedRow {
   short?: number;
   /** Cancelled: the staff member who cancelled it (otherwise the customer did). */
   byBranch?: string;
+  /** Points the customer used (a Points booking uses enough for the whole price). */
+  points?: number;
 }
 
 const R = BookingType.Regular;
@@ -295,6 +327,7 @@ const NS = BookingStatus.NoShow;
 const CN = BookingStatus.Cancelled;
 const INSTA = PaymentMethod.InstaPay;
 const WALLET = PaymentMethod.MobileWallet;
+const POINTS = PaymentMethod.Points;
 const WAITING = RefundStatus.Waiting;
 const SENT = RefundStatus.Sent;
 
@@ -335,7 +368,12 @@ const BRANCH_CANCEL_NOTE = "The barber is sick and no other barber is available"
  * - 406 Completed — earlier today;
  * - 407 NoShow — the price minus the fee is owed;
  * - 408 Cancelled by the customer — refund already sent;
- * - 409 Cancelled by the branch (VIP) — a full refund is owed.
+ * - 409 Cancelled by the branch (VIP) — a full refund is owed;
+ * - 410 PendingReview, paid fully with points — no screenshot, no money to give back;
+ * - 411 Confirmed, EGP 40 off with 400 points — the transfer is for the rest;
+ * - 412 Cancelled by the customer, paid fully with points — the points came back, no refund.
+ *
+ * (The three points bookings are the only ones beyond "one per status".)
  *
  * The open ones (401-403) belong to the first and third barbers, so the second one has no upcoming
  * bookings and its attendance can be toggled freely. The other branches have no bookings.
@@ -357,6 +395,9 @@ const SEED: ReadonlyArray<[number, SeedRow[]]> = [
       row(-300, 1, R, NS, [1], WALLET, 6, { refund: WAITING }),
       row("-1@15:00", 1, R, CN, [1], INSTA, 7, { refund: SENT }),
       row("-3@12:30", 1, V, CN, [1, 3], WALLET, 8, { refund: WAITING, byBranch: "Mona Ibrahim" }),
+      row(30, 0, R, PR, [1], POINTS, 4, { waiting: 5 }),
+      row(240, 0, R, CF, [1, 2], INSTA, 1, { approvedAgo: 40, points: 400 }),
+      row("-1@17:00", 1, R, CN, [1], POINTS, 4),
     ],
   ],
 ];
@@ -366,10 +407,6 @@ function startAtOf(when: number | string, now: Date): string {
   if (typeof when === "number") return cairoStartAt(when, now);
   const [days, time] = when.split("@");
   return `${addDays(cairoToday(now), Number(days))}T${time}:00`;
-}
-
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
 }
 
 /**
@@ -387,6 +424,7 @@ export function buildMockBookingSeed(
     phoneNumber,
     email: `${fullName.toLowerCase().replace(/\s+/g, ".")}@example.com`,
     createdAt: new Date(now.getTime() - (40 + index * 23) * DAY * MINUTE).toISOString(),
+    openingPoints: OPENING_POINTS[index] ?? 0,
   }));
 
   const bookings: MockBooking[] = [];
@@ -434,7 +472,12 @@ export function buildMockBookingSeed(
         seedRow.type === BookingType.Home ? null : (chairs[seedRow.barber % chairs.length] ?? null);
 
       const id = nextId++;
-      const total = items.reduce((sum, item) => sum + item.price, 0);
+      const subtotal = items.reduce((sum, item) => sum + item.price, 0);
+      const pointsUsed =
+        seedRow.method === POINTS ? Math.round(subtotal * POINTS_PER_EGP) : (seedRow.points ?? 0);
+      const pointsDiscount = round2(pointsUsed / POINTS_PER_EGP);
+      // what the customer transferred — a refund never gives back points money
+      const total = round2(subtotal - pointsDiscount);
       const ago = (minutes: number): string =>
         new Date(now.getTime() - minutes * MINUTE).toISOString();
 
@@ -465,6 +508,8 @@ export function buildMockBookingSeed(
         startAt: startAtOf(seedRow.when, now),
         items,
         paymentMethod: seedRow.method,
+        pointsUsed,
+        pointsDiscount,
         proofShortfall: seedRow.short ?? 0,
         homeAddress: isHome ? HOME_ADDRESSES[homeSlot] : null,
         homeAddressNotes: isHome ? HOME_EXTRAS[homeSlot].notes : null,
@@ -519,6 +564,8 @@ export function upcomingBookingsFor(barberId: number, count: number, branchId = 
     startAt: cairoStartAt(60 * (i + 1), now),
     items: [{ serviceId: 1, nameAr: "قص شعر", nameEn: "Haircut", durationMinutes: 30, price: 100 }],
     paymentMethod: PaymentMethod.InstaPay,
+    pointsUsed: 0,
+    pointsDiscount: 0,
     proofShortfall: 0,
     homeAddress: null,
     homeAddressNotes: null,

@@ -50,73 +50,152 @@
     <app-key-facts [items]="view()!.facts" [label]="'CUSTOMERS.PROFILE.STATS' | translate" />
 
     <div class="layout">
-      <!-- The latest 5 bookings, newest first -->
-      <app-details-section [title]="'CUSTOMERS.PROFILE.BOOKINGS' | translate">
-        @if (!view()!.bookings.length) {
-          <p class="muted">{{ 'CUSTOMERS.PROFILE.NO_BOOKINGS' | translate }}</p>
-        } @else {
-          <app-data-table
-            [data]="view()!.bookings"
-            [totalRecords]="view()!.bookings.length"
-            [page]="1"
-            [pageSize]="view()!.bookings.length"
-            [caption]="'CUSTOMERS.PROFILE.BOOKINGS' | translate"
-            (rowClick)="openBooking($event)"
-          >
-            <ng-template odlCol="number" [label]="'CUSTOMERS.PROFILE.COL_BOOKING' | translate" width="22%" let-row>
-              <a class="number" [routerLink]="['/main/bookings', row.id]" (click)="$event.stopPropagation()">{{ row.number }}</a>
-              @if (row.typeLabel) {
-                <app-status-badge [variant]="row.typeVariant" [dot]="false">{{ row.typeLabel }}</app-status-badge>
-              }
-            </ng-template>
-            <ng-template odlCol="when" [label]="'CUSTOMERS.PROFILE.COL_WHEN' | translate" width="22%" let-row>
-              <span class="cell-text">{{ row.when }}</span>
-              <span class="cell-sub">{{ row.where }}</span>
-            </ng-template>
-            <ng-template odlCol="services" [label]="'CUSTOMERS.PROFILE.COL_SERVICES' | translate" let-row>
-              <span class="cell-text" [attr.title]="row.services">{{ row.services }}</span>
-              @if (row.rating) {
-                <span class="rating">
-                  <i class="pi pi-star-fill" aria-hidden="true"></i>
-                  <span class="sr-only">{{ 'CUSTOMERS.PROFILE.RATING' | translate }}</span>
-                  <span class="u-num">{{ row.rating }}</span>
-                </span>
-              }
-            </ng-template>
-            <ng-template odlCol="amount" [label]="'CUSTOMERS.PROFILE.COL_AMOUNT' | translate" width="16%" let-row>
-              <span class="strong u-num">{{ row.amount }}</span>
-            </ng-template>
-            <ng-template odlCol="status" [label]="'CUSTOMERS.PROFILE.COL_STATUS' | translate" width="22%" let-row>
-              <app-status-badge [variant]="row.statusVariant">{{ row.statusLabel }}</app-status-badge>
-              @if (row.cancelledBy) {
-                <span class="cell-sub">{{ row.cancelledBy }}</span>
-              }
-              @if (row.refundText) {
-                <span class="cell-sub" [class.refund--waiting]="row.refundWaiting">{{ row.refundText }}</span>
-              }
-              @if (row.feeText) {
-                <span class="cell-sub">{{ row.feeText }}</span>
-              }
-            </ng-template>
+      <div class="main">
+        <app-tabs
+          [tabs]="tabs()"
+          [value]="tab()"
+          [ariaLabel]="'CUSTOMERS.PROFILE.TABS_LABEL' | translate"
+          [idPrefix]="tabPrefix"
+          [panelId]="panelId"
+          (changed)="onTab($event)"
+        />
 
-            <!-- Narrow viewport: the same row as a card -->
-            <ng-template odlCard let-row>
-              <div class="card__top">
-                <a class="number" [routerLink]="['/main/bookings', row.id]" (click)="$event.stopPropagation()">{{ row.number }}</a>
-                <app-status-badge [variant]="row.statusVariant">{{ row.statusLabel }}</app-status-badge>
-              </div>
-              <p class="card__line">{{ row.services }}</p>
-              <p class="card__meta">{{ row.when }} · {{ row.where }}</p>
-              <p class="card__meta">
-                <span class="strong u-num">{{ row.amount }}</span>
-                @if (row.refundText) {
-                  · <span [class.refund--waiting]="row.refundWaiting">{{ row.refundText }}</span>
-                }
-              </p>
-            </ng-template>
-          </app-data-table>
+        <div [id]="panelId" role="tabpanel" tabindex="-1" [attr.aria-labelledby]="tabPrefix + '-' + tab()">
+        @if (tab() === 'bookings') {
+          <!-- The latest 5 bookings, newest first -->
+          <app-details-section [title]="'CUSTOMERS.PROFILE.BOOKINGS' | translate">
+            @if (!view()!.bookings.length) {
+              <p class="muted">{{ 'CUSTOMERS.PROFILE.NO_BOOKINGS' | translate }}</p>
+            } @else {
+              <app-data-table
+                [data]="view()!.bookings"
+                [totalRecords]="view()!.bookings.length"
+                [page]="1"
+                [pageSize]="view()!.bookings.length"
+                [caption]="'CUSTOMERS.PROFILE.BOOKINGS' | translate"
+                (rowClick)="openBooking($event)"
+              >
+                <ng-template odlCol="number" [label]="'CUSTOMERS.PROFILE.COL_BOOKING' | translate" width="22%" let-row>
+                  <a class="number" [routerLink]="['/main/bookings', row.id]" (click)="$event.stopPropagation()">{{ row.number }}</a>
+                  @if (row.typeLabel) {
+                    <app-status-badge [variant]="row.typeVariant" [dot]="false">{{ row.typeLabel }}</app-status-badge>
+                  }
+                </ng-template>
+                <ng-template odlCol="when" [label]="'CUSTOMERS.PROFILE.COL_WHEN' | translate" width="22%" let-row>
+                  <span class="cell-text">{{ row.when }}</span>
+                  <span class="cell-sub">{{ row.where }}</span>
+                </ng-template>
+                <ng-template odlCol="services" [label]="'CUSTOMERS.PROFILE.COL_SERVICES' | translate" let-row>
+                  <span class="cell-text" [attr.title]="row.services">{{ row.services }}</span>
+                  @if (row.rating) {
+                    <span class="rating">
+                      <i class="pi pi-star-fill" aria-hidden="true"></i>
+                      <span class="sr-only">{{ 'CUSTOMERS.PROFILE.RATING' | translate }}</span>
+                      <span class="u-num">{{ row.rating }}</span>
+                    </span>
+                  }
+                </ng-template>
+                <ng-template odlCol="amount" [label]="'CUSTOMERS.PROFILE.COL_AMOUNT' | translate" width="16%" let-row>
+                  <span class="strong u-num">{{ row.amount }}</span>
+                </ng-template>
+                <ng-template odlCol="status" [label]="'CUSTOMERS.PROFILE.COL_STATUS' | translate" width="22%" let-row>
+                  <app-status-badge [variant]="row.statusVariant">{{ row.statusLabel }}</app-status-badge>
+                  @if (row.cancelledBy) {
+                    <span class="cell-sub">{{ row.cancelledBy }}</span>
+                  }
+                  @if (row.refundText) {
+                    <span class="cell-sub" [class.refund--waiting]="row.refundWaiting">{{ row.refundText }}</span>
+                  }
+                  @if (row.feeText) {
+                    <span class="cell-sub">{{ row.feeText }}</span>
+                  }
+                </ng-template>
+
+                <!-- Narrow viewport: the same row as a card -->
+                <ng-template odlCard let-row>
+                  <div class="card__top">
+                    <a class="number" [routerLink]="['/main/bookings', row.id]" (click)="$event.stopPropagation()">{{ row.number }}</a>
+                    <app-status-badge [variant]="row.statusVariant">{{ row.statusLabel }}</app-status-badge>
+                  </div>
+                  <p class="card__line">{{ row.services }}</p>
+                  <p class="card__meta">{{ row.when }} · {{ row.where }}</p>
+                  <p class="card__meta">
+                    <span class="strong u-num">{{ row.amount }}</span>
+                    @if (row.refundText) {
+                      · <span [class.refund--waiting]="row.refundWaiting">{{ row.refundText }}</span>
+                    }
+                  </p>
+                </ng-template>
+              </app-data-table>
+            }
+          </app-details-section>
+
+        } @else {
+          <!-- The points history: newest first, paged -->
+          <app-details-section [title]="'CUSTOMERS.PROFILE.POINTS_HISTORY' | translate">
+            @if (pointsState() === 'loading' || pointsState() === 'idle') {
+              <div aria-busy="true"><app-skeleton height="180px" /></div>
+            } @else if (pointsState() === 'failed') {
+              <app-failed-state [compact]="true" (retry)="loadPoints(pointsMeta()?.currentPage ?? 1)" />
+            } @else if (!pointsRows().length) {
+              <app-empty-state
+                [title]="'CUSTOMERS.PROFILE.POINTS_EMPTY_TITLE' | translate"
+                [description]="'CUSTOMERS.PROFILE.POINTS_EMPTY_TEXT' | translate"
+                icon="pi pi-star"
+              />
+            } @else {
+              <app-data-table
+                [data]="pointsRows()"
+                [totalRecords]="pointsMeta()?.totalCount ?? pointsRows().length"
+                [page]="pointsMeta()?.currentPage ?? 1"
+                [pageSize]="pointsPageSize"
+                [loading]="pointsBusy()"
+                [caption]="'CUSTOMERS.PROFILE.POINTS_HISTORY' | translate"
+                (pageChange)="loadPoints($event)"
+                (rowClick)="openPointsBooking($event)"
+              >
+                <ng-template odlCol="type" [label]="'CUSTOMERS.PROFILE.COL_TYPE' | translate" width="26%" let-row>
+                  <app-status-badge [variant]="row.typeVariant">{{ row.typeLabel }}</app-status-badge>
+                </ng-template>
+                <ng-template odlCol="points" [label]="'CUSTOMERS.PROFILE.COL_POINTS' | translate" width="20%" let-row>
+                  <span class="points u-num" [class.points--plus]="row.positive">{{ row.points }}</span>
+                  @if (row.expires) {
+                    <span class="cell-sub">{{ row.expires }}</span>
+                  }
+                </ng-template>
+                <ng-template odlCol="booking" [label]="'CUSTOMERS.PROFILE.COL_BOOKING' | translate" width="28%" let-row>
+                  @if (row.bookingId !== null) {
+                    <a class="number" [routerLink]="['/main/bookings', row.bookingId]" (click)="$event.stopPropagation()">{{ row.bookingNumber }}</a>
+                  } @else {
+                    <span class="muted">—</span>
+                  }
+                </ng-template>
+                <ng-template odlCol="date" [label]="'CUSTOMERS.PROFILE.COL_DATE' | translate" let-row>
+                  <span class="cell-text">{{ row.date }}</span>
+                </ng-template>
+
+                <!-- Narrow viewport: the same row as a card -->
+                <ng-template odlCard let-row>
+                  <div class="card__top">
+                    <app-status-badge [variant]="row.typeVariant">{{ row.typeLabel }}</app-status-badge>
+                    <span class="points u-num" [class.points--plus]="row.positive">{{ row.points }}</span>
+                  </div>
+                  <p class="card__meta">
+                    {{ row.date }}
+                    @if (row.bookingId !== null) {
+                      · <a class="number" [routerLink]="['/main/bookings', row.bookingId]" (click)="$event.stopPropagation()">{{ row.bookingNumber }}</a>
+                    }
+                  </p>
+                  @if (row.expires) {
+                    <p class="card__meta">{{ row.expires }}</p>
+                  }
+                </ng-template>
+              </app-data-table>
+            }
+          </app-details-section>
         }
-      </app-details-section>
+      </div>
+    </div>
 
       <!-- Contact -->
       <aside class="side">

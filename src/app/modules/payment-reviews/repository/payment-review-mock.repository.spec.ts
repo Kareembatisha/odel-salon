@@ -8,7 +8,11 @@ import { bookingTotal } from "@core/mock/mock-bookings";
 import { MockBooking, MockDb } from "@core/mock/mock-db";
 import { NotificationService } from "@core/services/notification.service";
 import { BookingStatus, BookingType, PaymentMethod } from "../../bookings/model/booking.model";
-import { PaymentReviewTab, REJECT_REASON_MAX_LENGTH } from "../model/payment-review.model";
+import {
+  PaymentReviewItem,
+  PaymentReviewTab,
+  REJECT_REASON_MAX_LENGTH,
+} from "../model/payment-review.model";
 import { SettingsMockRepository } from "../../settings/repository/settings-mock.repository";
 import { toDraft, toUpdatePayload } from "../../settings/utils/settings-payload.util";
 import { PaymentReviewMockRepository } from "./payment-review-mock.repository";
@@ -57,6 +61,10 @@ describe("PaymentReviewMockRepository", () => {
 
   afterEach(() => vi.useRealTimers());
 
+  /** The seeded proof that waited 39 minutes (410, paid with points, only waited 5). */
+  const waiting401 = (res: { data: PaymentReviewItem[] | null }): PaymentReviewItem =>
+    res.data!.find((b) => b.id === 401)!;
+
   /** Extra copies of the waiting booking (401), so paging and ordering have something to work on. */
   const addWaiting = (count: number) => {
     for (let i = 1; i <= count; i++) {
@@ -75,30 +83,30 @@ describe("PaymentReviewMockRepository", () => {
 
       const res = await queue();
 
-      expect(res.data).toHaveLength(4);
+      expect(res.data).toHaveLength(5); // 401 + 410 (paid with points) + the 3 copies
       expect(res.data!.every((b) => b.status === BookingStatus.PendingReview)).toBe(true);
       const starts = res.data!.map((b) => b.startAt);
       expect(starts).toEqual([...starts].sort());
-      expect(res.data![0].id).toBe(401); // starts at 13:30, before the copies
+      expect(res.data![0].id).toBe(410); // starts first; 401 follows, before the copies
       expect((await queue(PaymentReviewTab.ToReview)).data).toEqual(res.data);
     });
 
-    it("has ONE waiting booking in the seed", async () => {
+    it("has TWO waiting bookings in the seed: 410 (paid with points) starts first, then 401", async () => {
       const res = await queue();
 
-      expect(res.data!.map((b) => b.id)).toEqual([401]);
+      expect(res.data!.map((b) => b.id)).toEqual([410, 401]);
     });
 
     it("gives the tab badges and the review target of the selected branch", async () => {
       const res = await queue();
 
       expect(res.meta!.additionalData).toEqual({
-        toReviewCount: 1,
-        approvedTodayCount: 1,
+        toReviewCount: 2,
+        approvedTodayCount: 2,
         rejectedTodayCount: 1,
         reviewTargetMinutes: 30,
       });
-      expect(res.meta).toMatchObject({ totalCount: 1, totalPages: 1, hasNextPage: false });
+      expect(res.meta).toMatchObject({ totalCount: 2, totalPages: 1, hasNextPage: false });
     });
 
     it("keeps the badges the same whatever tab is open", async () => {
@@ -111,7 +119,7 @@ describe("PaymentReviewMockRepository", () => {
     });
 
     it("says how long the proof has waited, and flags it late", async () => {
-      const item = (await queue()).data![0];
+      const item = waiting401(await queue());
 
       expect(item.waitingMinutes).toBe(39);
       expect(item.isLate).toBe(true); // 39 min waited, 30 min allowed
@@ -135,16 +143,16 @@ describe("PaymentReviewMockRepository", () => {
         const res = await queue();
 
         expect(res.meta!.additionalData).toMatchObject({ reviewTargetMinutes: 45 });
-        expect(res.data![0].waitingMinutes).toBe(39);
-        expect(res.data![0].isLate).toBe(false);
+        expect(waiting401(res).waitingMinutes).toBe(39);
+        expect(waiting401(res).isLate).toBe(false);
       });
 
       it("a shorter one makes it late sooner", async () => {
         await savePaymentReviewTime(40);
-        expect((await queue()).data![0].isLate).toBe(false); // 39 < 40
+        expect(waiting401(await queue()).isLate).toBe(false); // 39 < 40
 
         vi.setSystemTime(new Date(NOW.getTime() + 60_000)); // 40 min waited
-        expect((await queue()).data![0].isLate).toBe(true);
+        expect(waiting401(await queue()).isLate).toBe(true);
         expect((await queue()).meta!.additionalData).toMatchObject({ reviewTargetMinutes: 40 });
       });
 
@@ -183,7 +191,7 @@ describe("PaymentReviewMockRepository", () => {
       expect(item.type).toBe(BookingType.Regular);
       expect(item.payment.method).toBe(PaymentMethod.MobileWallet);
       expect(item.payment.totalPrice).toBe(bookingTotal(stored(401)));
-      expect(item.payment.proofUrl.startsWith("data:image/svg+xml")).toBe(true);
+      expect(item.payment.proofUrl!.startsWith("data:image/svg+xml")).toBe(true);
     });
 
     it("has no booking number in the list (only the id), like the contract", async () => {
@@ -235,7 +243,7 @@ describe("PaymentReviewMockRepository", () => {
 
       const res = await queue(PaymentReviewTab.ApprovedToday);
 
-      expect(res.data!.map((b) => b.id)).toEqual([9201, 402]); // approved 20 min ago, then 100 min ago
+      expect(res.data!.map((b) => b.id)).toEqual([9201, 411, 402]); // approved 20, 40 and 100 min ago
       for (const item of res.data!) {
         expect(item.waitingMinutes).toBeNull();
         expect(item.isLate).toBe(false);
@@ -277,8 +285,8 @@ describe("PaymentReviewMockRepository", () => {
       const toReview = await queue();
       expect(toReview.data!.map((b) => b.id)).not.toContain(401);
       expect(toReview.meta!.additionalData).toMatchObject({
-        toReviewCount: 0,
-        approvedTodayCount: 2,
+        toReviewCount: 1, // 410 (paid with points) is still waiting
+        approvedTodayCount: 3,
       });
       expect((await queue(PaymentReviewTab.ApprovedToday)).data![0].id).toBe(401); // latest first
     });
@@ -333,7 +341,7 @@ describe("PaymentReviewMockRepository", () => {
       const rejected = await queue(PaymentReviewTab.RejectedToday);
       expect(rejected.data![0].id).toBe(401); // latest first
       expect(rejected.meta!.additionalData).toMatchObject({
-        toReviewCount: 0,
+        toReviewCount: 1, // 410 (paid with points) is still waiting
         rejectedTodayCount: 2,
       });
     });
@@ -392,6 +400,32 @@ describe("PaymentReviewMockRepository", () => {
 
     it("answers 404 for a booking that doesn't exist", async () => {
       expect((await failure(repo.rejectBooking(999999, { reason }))).status).toBe(404);
+    });
+  });
+
+  describe("paid with points", () => {
+    it("comes with method Points, no screenshot and a total of 0 — and still waits for a review", async () => {
+      const item = (await queue()).data!.find((b) => b.id === 410)!;
+
+      expect(item.payment).toEqual({ method: PaymentMethod.Points, proofUrl: null, totalPrice: 0 });
+      expect(item.status).toBe(BookingStatus.PendingReview);
+    });
+
+    it("a booking paid partly with points keeps its screenshot, for the amount still to transfer", async () => {
+      const b = stored(401);
+      b.pointsUsed = 100;
+      b.pointsDiscount = 10;
+
+      const item = (await queue()).data!.find((x) => x.id === 401)!;
+
+      expect(item.payment.proofUrl).not.toBeNull();
+      expect(item.payment.totalPrice).toBe(bookingTotal(b));
+    });
+
+    it("can be approved like any booking", async () => {
+      await settle(repo.approveBooking(410));
+
+      expect(stored(410).status).toBe(BookingStatus.Confirmed);
     });
   });
 });

@@ -97,22 +97,41 @@
               </header>
 
               <div class="review__body">
-                <button
-                  type="button"
-                  class="proof"
-                  [attr.aria-label]="'PAYMENT_REVIEWS.VIEW_PROOF' | translate: { id: card.idLabel }"
-                  (click)="proofTarget.set(card)"
-                >
-                  <img [src]="card.proofUrl" [alt]="proofAlt(card)" loading="lazy" />
-                  <span class="proof__zoom" aria-hidden="true">
-                    <i class="pi pi-search-plus"></i>{{ 'PAYMENT_REVIEWS.CARD.ZOOM' | translate }}
-                  </span>
-                </button>
+                @if (card.proofUrl) {
+                  <button
+                    type="button"
+                    class="proof"
+                    [attr.aria-label]="'PAYMENT_REVIEWS.VIEW_PROOF' | translate: { id: card.idLabel }"
+                    (click)="proofTarget.set(card)"
+                  >
+                    <img [src]="card.proofUrl" [alt]="proofAlt(card)" loading="lazy" />
+                    <span class="proof__zoom" aria-hidden="true">
+                      <i class="pi pi-search-plus"></i>{{ 'PAYMENT_REVIEWS.CARD.ZOOM' | translate }}
+                    </span>
+                  </button>
+                } @else {
+                  <!-- Paid fully with points: there is no screenshot to look at -->
+                  <div class="proof proof--none">
+                    <i [class]="card.paidWithPoints ? 'pi pi-star' : 'pi pi-image'" aria-hidden="true"></i>
+                    <p class="proof__none-title">
+                      {{ (card.paidWithPoints ? 'PAYMENT_REVIEWS.CARD.PAID_WITH_POINTS' : 'PAYMENT_REVIEWS.CARD.NO_PROOF') | translate }}
+                    </p>
+                    <p class="proof__none-text">
+                      {{ (card.paidWithPoints ? 'PAYMENT_REVIEWS.CARD.PAID_WITH_POINTS_TEXT' : 'PAYMENT_REVIEWS.CARD.NO_PROOF_TEXT') | translate }}
+                    </p>
+                  </div>
+                }
 
                 <div class="review__details">
                   <div class="amount">
-                    <span class="amount__label">{{ 'PAYMENT_REVIEWS.CARD.AMOUNT_DUE' | translate }}</span>
-                    <span class="amount__value u-num">{{ card.amount }}</span>
+                    <span class="amount__label">
+                      {{ (card.paidWithPoints ? 'PAYMENT_REVIEWS.CARD.POINTS_PAYMENT' : 'PAYMENT_REVIEWS.CARD.AMOUNT_DUE') | translate }}
+                    </span>
+                    @if (card.paidWithPoints) {
+                      <span class="amount__value amount__value--text">{{ 'BOOKINGS.PAID_WITH_POINTS' | translate }}</span>
+                    } @else {
+                      <span class="amount__value u-num">{{ card.amount }}</span>
+                    }
                   </div>
 
                   <dl class="info">

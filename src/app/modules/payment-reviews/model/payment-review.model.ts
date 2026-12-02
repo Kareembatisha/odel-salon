@@ -25,10 +25,16 @@ export enum PaymentReviewTab {
 
 export interface PaymentReviewPayment {
   method: PaymentMethod;
-  /** The amount DUE. What the customer actually sent has to be read from the screenshot. */
+  /**
+   * The amount the customer had to TRANSFER (after any points discount). What they actually sent
+   * has to be read from the screenshot. 0 when the booking was paid fully with points.
+   */
   totalPrice: number;
-  /** The transfer screenshot as a public image URL — usable directly in `<img src>`. */
-  proofUrl: string;
+  /**
+   * The transfer screenshot as a public image URL — usable directly in `<img src>`. Null when the
+   * booking was paid fully with points (`method` Points): there is nothing to look at.
+   */
+  proofUrl: string | null;
 }
 
 /** GET /bookings/payment-reviews → data[] (note: no `bookingNumber` in this list). */

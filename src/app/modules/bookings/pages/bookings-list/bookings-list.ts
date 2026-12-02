@@ -49,6 +49,7 @@ import {
   bookingStatusVariant,
   bookingTypeKey,
   bookingTypeVariant,
+  isPointsPayment,
   paymentMethodIcon,
   paymentMethodKey,
   refundStatusKey,
@@ -78,7 +79,9 @@ export interface BookingRow {
   customerPhone: string;
   services: string;
   barber: string;
+  /** What the customer transferred; "Paid with points" when nothing was (method Points). */
   amount: string;
+  paidWithPoints: boolean;
   methodLabel: string;
   methodIcon: string;
   statusLabel: string;
@@ -374,7 +377,10 @@ export class BookingsList implements OnInit {
       customerPhone: b.customer.phoneNumber,
       services: bookingItemsLabel(b.items, lang),
       barber: b.barber.fullName,
-      amount: formatPrice(b.payment.totalPrice, lang, currency),
+      amount: isPointsPayment(b.payment.method)
+        ? t("BOOKINGS.PAID_WITH_POINTS")
+        : formatPrice(b.payment.totalPrice, lang, currency),
+      paidWithPoints: isPointsPayment(b.payment.method),
       methodLabel: t(paymentMethodKey(b.payment.method)),
       methodIcon: paymentMethodIcon(b.payment.method),
       statusLabel: t(bookingStatusKey(b.status, b.isInProgress)),

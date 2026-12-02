@@ -6,10 +6,12 @@ import { MockBooking, MockDb } from "@core/mock/mock-db";
 import {
   bookingDuration,
   bookingEndAt,
+  bookingSubtotal,
   bookingTotal,
   canCancelBooking,
   canCompleteBooking,
   customerStats,
+  fullRefundOf,
   isBookingInProgress,
   isOpenBooking,
   isRefundWaiting,
@@ -184,11 +186,8 @@ export class BookingMockRepository implements IBookingRepository {
     if (!canCancelBooking(booking, now)) return this.fail("BOOKINGS.ERRORS.ALREADY_ENDED", 409);
 
     booking.status = BookingStatus.Cancelled;
-    booking.refund = {
-      status: RefundStatus.Waiting,
-      amount: bookingTotal(booking),
-      feeAmount: null,
-    };
+    // a booking paid fully with points has no money to give back: its points return instead
+    booking.refund = fullRefundOf(booking);
     booking.cancellation = {
       cancelledAt: now.toISOString(),
       cancelledByBranch: true,
@@ -201,7 +200,8 @@ export class BookingMockRepository implements IBookingRepository {
 
   /**
    * "Refund sent": the money was returned outside the app. Only a booking with a refund still
-   * Waiting can be marked; its status doesn't change.
+   * Waiting can be marked; its status doesn't change. A booking paid fully with points has no
+   * refund at all (nothing was transferred), so it answers 409 like any booking without one.
    */
   markRefunded(id: number): Observable<ApiResponse<null>> {
     this.db.settleBookings(new Date());
@@ -230,11 +230,15 @@ export class BookingMockRepository implements IBookingRepository {
     if (!canCompleteBooking(booking, now)) return this.fail("BOOKINGS.ERRORS.NOT_STARTED", 409);
 
     booking.status = BookingStatus.NoShow;
-    // the fee is the one in Settings at the moment the booking is marked missed
-    booking.refund = {
-      status: RefundStatus.Waiting,
-      ...noShowRefund(bookingTotal(booking), this.db.settings.noShowFeePercent),
-    };
+    // the fee is the one in Settings at the moment the booking is marked missed; points used are
+    // kept and nothing was transferred for a booking paid fully with points → no refund
+    booking.refund =
+      bookingTotal(booking) > 0
+        ? {
+            status: RefundStatus.Waiting,
+            ...noShowRefund(bookingTotal(booking), this.db.settings.noShowFeePercent),
+          }
+        : null;
     return mockReply(null, "Booking Updated Successfully");
   }
 
@@ -356,7 +360,6 @@ export class BookingMockRepository implements IBookingRepository {
     const barber = this.db.barbers.find((x) => x.id === b.barberId);
     const chair = b.chairId === null ? null : this.db.chairs.find((c) => c.id === b.chairId);
     const branch = this.db.branches.find((x) => x.id === b.branchId);
-    const total = bookingTotal(b);
 
     return {
       id: b.id,
@@ -382,7 +385,13 @@ export class BookingMockRepository implements IBookingRepository {
         durationMinutes: i.durationMinutes,
         price: i.price,
       })),
-      payment: { method: b.paymentMethod, totalPrice: total, subtotal: total },
+      payment: {
+        method: b.paymentMethod,
+        subtotal: bookingSubtotal(b),
+        pointsUsed: b.pointsUsed,
+        pointsDiscount: b.pointsDiscount,
+        totalPrice: bookingTotal(b),
+      },
       customer: {
         fullName: customer?.fullName ?? "",
         phoneNumber: customer?.phoneNumber ?? "",

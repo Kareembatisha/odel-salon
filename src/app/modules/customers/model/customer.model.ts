@@ -1,7 +1,8 @@
 /**
  * customer.model.ts — data contracts for the Customers feature.
- * Mirrors API Contract — Customers (GET /customers, GET /customers/{id}); the profile's "All
- * bookings" link uses GET /bookings with `customerId` (see `modules/bookings`).
+ * Mirrors API Contract — Customers (GET /customers, GET /customers/{id}, GET
+ * /customers/{id}/points); the profile's "All bookings" link uses GET /bookings with `customerId`
+ * (see `modules/bookings`).
  *
  * Customers are the app users who registered and verified their email (staff never appear).
  * `startAt` of a booking is salon-local (Cairo) without an offset — use
@@ -108,4 +109,39 @@ export interface CustomerDetails {
   bookingsCount: number;
   /** The latest 5, newest first. */
   latestBookings: CustomerBooking[];
+  /** The customer's unused, unexpired points. The history is GET /customers/{id}/points. */
+  pointsBalance: number;
+}
+
+/** `type` of a points history row. */
+export enum PointsEntryType {
+  /** + A completed visit. */
+  Earned = 0,
+  /** − Used on a booking. */
+  Redeemed = 1,
+  /** + The points of a rejected / cancelled / expired booking, given back. */
+  Returned = 2,
+  /** − Points that reached their expiry date. */
+  Expired = 3,
+}
+
+/** GET /customers/{id}/points → data[] (newest first). */
+export interface CustomerPointsEntry {
+  id: number;
+  type: PointsEntryType;
+  /** Signed: positive adds to the balance, negative takes from it. */
+  points: number;
+  /** The booking behind the entry; null when there is none. */
+  bookingId: number | null;
+  bookingNumber: string | null;
+  /** UTC — when these points expire; null = never or not applicable. */
+  expiresAt: string | null;
+  /** UTC. */
+  createdAt: string;
+}
+
+/** GET /customers/{id}/points query (defaults: page 1, size 20, max 100). */
+export interface CustomerPointsQuery {
+  pageNumber: number;
+  pageSize: number;
 }

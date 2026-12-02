@@ -866,6 +866,40 @@ describe("PaymentReviewsPage", () => {
     });
   });
 
+  describe("a booking paid fully with points", () => {
+    const withPoints = () =>
+      envelope([
+        review(483, {
+          payment: { method: PaymentMethod.Points, totalPrice: 0, proofUrl: null },
+        }),
+      ]);
+
+    it("has no screenshot: a 'Paid with points' panel instead, and nothing to zoom", async () => {
+      await open(withPoints());
+      const card = cards()[0];
+
+      expect(card.querySelector("img")).toBeNull();
+      expect(card.querySelector("button.proof")).toBeNull();
+      expect(plain(card.querySelector(".proof--none")?.textContent)).toContain("Paid with points");
+    });
+
+    it("shows 'Paid with points' where the amount due would be", async () => {
+      await open(withPoints());
+      const amount = plain(cards()[0].querySelector(".amount")?.textContent);
+
+      expect(amount).toContain("Payment");
+      expect(amount).toContain("Paid with points");
+      expect(amount).not.toContain("Amount due");
+    });
+
+    it("can still be approved or rejected", async () => {
+      await open(withPoints());
+
+      expect(cardButton(cards()[0], "Approve")).toBeDefined();
+      expect(cardButton(cards()[0], "Reject")).toBeDefined();
+    });
+  });
+
   describe("payment proof viewer", () => {
     it("opens the screenshot large, with the amount due to compare", async () => {
       await open(sample());

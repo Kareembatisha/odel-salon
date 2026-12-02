@@ -67,23 +67,24 @@ describe("bookings, payment reviews and attendance share one database", () => {
   });
 
   it("attendance counts the seeded upcoming bookings of a barber", async () => {
-    const waiting = db.bookings.find((b) => b.id === 401)!.barberId; // 1 pending
+    const waiting = db.bookings.find((b) => b.id === 401)!.barberId; // 2 pending + 1 confirmed
     const busy = db.bookings.find((b) => b.id === 403)!.barberId; // 1 to come + 1 in progress
 
-    expect((await attendanceRow(waiting)).upcomingBookingsCount).toBe(1);
+    expect((await attendanceRow(waiting)).upcomingBookingsCount).toBe(3);
     expect((await attendanceRow(busy)).upcomingBookingsCount).toBe(2);
   });
 
   it("rejecting a waiting booking lowers the barber's upcoming count; approving does not", async () => {
     const barberId = db.bookings.find((b) => b.id === 401)!.barberId;
 
+    // the barber also has the two points bookings (410, 411)
     await settle(reviews.approveBooking(401));
-    expect((await attendanceRow(barberId)).upcomingBookingsCount).toBe(1);
+    expect((await attendanceRow(barberId)).upcomingBookingsCount).toBe(3);
 
     // Back to waiting, then rejected.
     db.bookings.find((b) => b.id === 401)!.status = BookingStatus.PendingReview;
     await settle(reviews.rejectBooking(401, { reason: "Wrong amount" }));
-    expect((await attendanceRow(barberId)).upcomingBookingsCount).toBe(0);
+    expect((await attendanceRow(barberId)).upcomingBookingsCount).toBe(2);
   });
 
   it("ending the session in progress frees the barber it was keeping", async () => {

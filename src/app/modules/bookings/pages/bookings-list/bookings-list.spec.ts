@@ -410,6 +410,26 @@ describe("BookingsList", () => {
       expect(tableRows()[0].querySelector("i.pi-mobile")).not.toBeNull();
     });
 
+    it("a booking paid fully with points says so, with the star, instead of an amount", async () => {
+      await open(
+        envelope([booking(1, { payment: { method: PaymentMethod.Points, totalPrice: 0 } })]),
+      );
+      const row = plain(tableRows()[0].textContent);
+
+      expect(row).toContain("Paid with points");
+      expect(row).not.toContain("EGP 0");
+      expect(tableRows()[0].querySelector("i.pi-star")).toBeNull(); // the method line is not repeated
+    });
+
+    it("a booking paid partly with points shows the amount transferred and its own method", async () => {
+      await open(
+        envelope([booking(1, { payment: { method: PaymentMethod.InstaPay, totalPrice: 300 } })]),
+      );
+
+      expect(plain(tableRows()[0].textContent)).toContain("EGP 300");
+      expect(plain(tableRows()[0].textContent)).toContain("InstaPay");
+    });
+
     it("renders the same booking as a card for the narrow layout", async () => {
       await open(envelope([booking(482)]));
       const card = el().querySelector<HTMLElement>(".dt__card")!;

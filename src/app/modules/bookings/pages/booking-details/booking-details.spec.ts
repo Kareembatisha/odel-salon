@@ -44,7 +44,13 @@ function details(over: Partial<BookingDetails> = {}): BookingDetails {
       { nameAr: "قص شعر", nameEn: "Haircut", durationMinutes: 30, price: 200 },
       { nameAr: "تحديد لحية", nameEn: "Beard trim", durationMinutes: 20, price: 140 },
     ],
-    payment: { method: PaymentMethod.InstaPay, totalPrice: 340, subtotal: 340 },
+    payment: {
+      method: PaymentMethod.InstaPay,
+      totalPrice: 340,
+      subtotal: 340,
+      pointsUsed: 0,
+      pointsDiscount: 0,
+    },
     customer: {
       fullName: "Ahmed Hassan",
       phoneNumber: "+201001234567",
@@ -527,13 +533,96 @@ describe("BookingDetailsPage", () => {
     it("skips the subtotal for a single service, and shows the wallet icon", async () => {
       read({
         items: [{ nameAr: "قص شعر", nameEn: "Haircut", durationMinutes: 30, price: 200 }],
-        payment: { method: PaymentMethod.MobileWallet, totalPrice: 200, subtotal: 200 },
+        payment: {
+          method: PaymentMethod.MobileWallet,
+          totalPrice: 200,
+          subtotal: 200,
+          pointsUsed: 0,
+          pointsDiscount: 0,
+        },
       });
       await open();
 
       expect(plain(el().querySelector(".count")?.textContent)).toBe("1 service");
       expect(summary()).toEqual(["Payment method Mobile wallet", "Total EGP 200"]);
       expect(el().querySelector(".summary .method i.pi-mobile")).not.toBeNull();
+    });
+
+    it("shows the points discount between the subtotal and the total (even for one service)", async () => {
+      read({
+        items: [{ nameAr: "قص شعر", nameEn: "Haircut", durationMinutes: 30, price: 340 }],
+        payment: {
+          method: PaymentMethod.InstaPay,
+          totalPrice: 300,
+          subtotal: 340,
+          pointsUsed: 400,
+          pointsDiscount: 40,
+        },
+      });
+      await open();
+
+      expect(summary()).toEqual([
+        "Subtotal EGP 340",
+        "Points discount 400 points −EGP 40",
+        "Payment method InstaPay",
+        "Total EGP 300",
+      ]);
+    });
+
+    it("a booking paid fully with points: method Points and 'Paid with points' as the total", async () => {
+      read({
+        payment: {
+          method: PaymentMethod.Points,
+          totalPrice: 0,
+          subtotal: 340,
+          pointsUsed: 3400,
+          pointsDiscount: 340,
+        },
+      });
+      await open();
+
+      expect(summary().at(-2)).toBe("Payment method Points");
+      expect(summary().at(-1)).toBe("Total Paid with points");
+      expect(el().querySelector(".summary .method i.pi-star")).not.toBeNull();
+    });
+
+    it("says the points went back to the customer when the booking was rejected, expired or cancelled", async () => {
+      read({
+        status: BookingStatus.Rejected,
+        payment: {
+          method: PaymentMethod.InstaPay,
+          totalPrice: 300,
+          subtotal: 340,
+          pointsUsed: 400,
+          pointsDiscount: 40,
+        },
+      });
+      await open();
+
+      expect(plain(el().querySelector(".points-note")?.textContent)).toBe(
+        "400 points were returned to the customer automatically.",
+      );
+    });
+
+    it("says a missed booking keeps the points, and shows no note when none were used", async () => {
+      read({
+        status: BookingStatus.NoShow,
+        payment: {
+          method: PaymentMethod.InstaPay,
+          totalPrice: 300,
+          subtotal: 340,
+          pointsUsed: 400,
+          pointsDiscount: 40,
+        },
+      });
+      await open();
+      expect(plain(el().querySelector(".points-note")?.textContent)).toContain(
+        "a missed booking keeps",
+      );
+
+      read({ status: BookingStatus.Rejected });
+      await open();
+      expect(el().querySelector(".points-note")).toBeNull();
     });
 
     it("copes with a large number of services and with none", async () => {

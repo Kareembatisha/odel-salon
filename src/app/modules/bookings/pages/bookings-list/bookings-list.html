@@ -161,8 +161,10 @@
           </ng-template>
           <ng-template odlCol="payment" [label]="'BOOKINGS.COL.PAYMENT' | translate" width="140px" let-row>
             <span class="stack">
-              <span class="strong u-num">{{ row.amount }}</span>
-              <span class="muted method"><i [class]="row.methodIcon" aria-hidden="true"></i>{{ row.methodLabel }}</span>
+              <span class="strong" [class.u-num]="!row.paidWithPoints">{{ row.amount }}</span>
+              @if (!row.paidWithPoints) {
+                <span class="muted method"><i [class]="row.methodIcon" aria-hidden="true"></i>{{ row.methodLabel }}</span>
+              }
             </span>
           </ng-template>
           <ng-template odlCol="status" [label]="'BOOKINGS.COL.STATUS' | translate" width="190px" let-row>
@@ -200,8 +202,10 @@
             </div>
 
             <div class="card__bottom">
-              <span class="strong u-num">{{ row.amount }}</span>
-              <span class="muted method"><i [class]="row.methodIcon" aria-hidden="true"></i>{{ row.methodLabel }}</span>
+              <span class="strong" [class.u-num]="!row.paidWithPoints">{{ row.amount }}</span>
+              @if (!row.paidWithPoints) {
+                <span class="muted method"><i [class]="row.methodIcon" aria-hidden="true"></i>{{ row.methodLabel }}</span>
+              }
             </div>
 
             @if (row.refundText) {

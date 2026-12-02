@@ -178,6 +178,34 @@
   }
 }
 
+// No screenshot (paid fully with points): a calm panel where the picture would be.
+.proof--none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: v.$space-2;
+  padding: v.$space-4;
+  color: v.$text-secondary;
+  text-align: center;
+  cursor: default;
+
+  > i {
+    color: v.$primary;
+    font-size: v.$text-3xl;
+  }
+  .proof__none-title {
+    margin: 0;
+    color: v.$text;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-semibold;
+  }
+  .proof__none-text {
+    margin: 0;
+    font-size: v.$text-xs;
+  }
+}
+
 // ── The amount: the most prominent figure ───────────────
 .amount {
   display: flex;
@@ -198,6 +226,11 @@
     font-size: v.$text-3xl;
     font-weight: v.$fw-bold;
     line-height: 1.1;
+
+    // "Paid with points" is a phrase, not a figure
+    &--text {
+      font-size: v.$text-xl;
+    }
   }
 }
 
@@ -254,6 +287,9 @@
   }
   .proof {
     aspect-ratio: 16 / 10;
+  }
+  .proof--none {
+    aspect-ratio: auto;
   }
   .review__actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));

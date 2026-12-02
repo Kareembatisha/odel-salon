@@ -3,6 +3,7 @@ import { Observable } from "rxjs";
 
 import { MockBooking, MockCustomer, MockDb } from "@core/mock/mock-db";
 import { bookingTotal, isBookingInProgress } from "@core/mock/mock-bookings";
+import { pointsBalanceOf, pointsHistoryOf } from "@core/mock/mock-points";
 import { mockNotFoundBody, mockReply, mockReplyWithMeta } from "@core/mock/mock-responses";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { BookingStatus } from "../../bookings/model/booking.model";
@@ -12,6 +13,8 @@ import {
   CustomerBooking,
   CustomerDetails,
   CustomerListItem,
+  CustomerPointsEntry,
+  CustomerPointsQuery,
   CustomerTab,
   CustomersQuery,
 } from "../model/customer.model";
@@ -145,6 +148,35 @@ export class CustomerMockRepository implements ICustomerRepository {
       lastMissedDate: missed.length ? bookingDay(missed[0].startAt) : null,
       bookingsCount: mine.length,
       latestBookings: mine.slice(0, LATEST_BOOKINGS).map((b) => this.toBooking(b, now)),
+      pointsBalance: pointsBalanceOf(pointsHistoryOf(customer, this.db.bookings, this.db.settings)),
+    });
+  }
+
+  /** A page of the history, newest first; `meta.additionalData.balance` is the balance. */
+  getCustomerPoints(
+    id: number,
+    q: CustomerPointsQuery,
+  ): Observable<ApiResponse<CustomerPointsEntry[]>> {
+    const now = new Date();
+    this.db.settleBookings(now);
+
+    const customer = this.db.customers.find((c) => c.id === id);
+    if (!customer) return mockNotFoundBody("Customer not found");
+
+    const history = pointsHistoryOf(customer, this.db.bookings, this.db.settings);
+    const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, q.pageSize));
+    const totalPages = Math.max(1, Math.ceil(history.length / pageSize));
+    const pageNumber = Math.max(1, q.pageNumber);
+    const start = (pageNumber - 1) * pageSize;
+
+    return mockReplyWithMeta(history.slice(start, start + pageSize), {
+      currentPage: pageNumber,
+      pageSize,
+      totalPages,
+      totalCount: history.length,
+      hasPreviousPage: pageNumber > 1,
+      hasNextPage: pageNumber < totalPages,
+      additionalData: { balance: pointsBalanceOf(history) },
     });
   }
 

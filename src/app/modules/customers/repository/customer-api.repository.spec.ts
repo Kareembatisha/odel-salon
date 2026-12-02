@@ -69,4 +69,14 @@ describe("CustomerApiRepository", () => {
     expect(req.request.method).toBe("GET");
     req.flush({});
   });
+
+  it("GET /customers/{id}/points with the page in the query", () => {
+    repo.getCustomerPoints(1203, { pageNumber: 2, pageSize: 10 }).subscribe();
+
+    const req = http.expectOne((r) => r.url === `${URL}/1203/points`);
+    expect(req.request.method).toBe("GET");
+    expect(req.request.params.get("pageNumber")).toBe("2");
+    expect(req.request.params.get("pageSize")).toBe("10");
+    req.flush({});
+  });
 });

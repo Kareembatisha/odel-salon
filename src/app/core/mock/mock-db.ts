@@ -130,6 +130,8 @@ export interface MockCustomer {
   email: string;
   /** UTC ISO — "customer since". */
   createdAt: string;
+  /** Points earned before the bookings of the mock (the start of the points history). */
+  openingPoints: number;
 }
 
 /**
@@ -151,7 +153,11 @@ export interface MockBooking {
   startAt: string;
   items: MockBookingItem[];
   paymentMethod: PaymentMethod;
-  /** How much LESS than the total the transfer screenshot shows (0 = the exact amount). */
+  /** Points the customer used on this booking (0 = none). */
+  pointsUsed: number;
+  /** The discount those points gave, in EGP — fixed when the booking was made (0 = none). */
+  pointsDiscount: number;
+  /** How much LESS than the amount due the transfer screenshot shows (0 = the exact amount). */
   proofShortfall: number;
   /** Home bookings only. */
   homeAddress: string | null;
