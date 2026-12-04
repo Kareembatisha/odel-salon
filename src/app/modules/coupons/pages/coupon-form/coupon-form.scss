@@ -1,0 +1,257 @@
+@use "styles/variables" as v;
+
+:host {
+  display: block;
+  width: 100%;
+  color: v.$text;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  align-self: flex-start;
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
+  font-weight: v.$fw-semibold;
+  text-decoration: none;
+
+  &:hover {
+    color: v.$text;
+  }
+  i {
+    font-size: v.$text-xs;
+  }
+}
+:host-context([dir="rtl"]) .back i {
+  transform: scaleX(-1);
+}
+
+.coupon-form {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-5;
+}
+
+// The sections on one side, the rule read back on the other.
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: v.$space-5;
+  align-items: start;
+}
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-5;
+  min-width: 0;
+}
+
+.form-section {
+  min-width: 0;
+}
+
+// ── Section header ───────────────────────────────────────
+.section-header {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-3;
+  margin-bottom: v.$space-5;
+}
+.section-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: v.$radius-md;
+  background: v.$primary-soft;
+  color: v.$primary-text;
+  font-size: v.$text-lg;
+}
+.section-heading {
+  min-width: 0;
+
+  h2 {
+    margin: 0;
+    font-size: v.$text-lg;
+    font-weight: v.$fw-semibold;
+    line-height: 1.5;
+  }
+  p {
+    margin: v.$space-1 0 0;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+    line-height: 1.6;
+  }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: v.$space-4;
+  align-items: start;
+
+  &--spaced {
+    margin-top: v.$space-4;
+  }
+}
+
+// ── Checkbox groups and switches ─────────────────────────
+.group {
+  margin: v.$space-4 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+
+  legend {
+    padding: 0;
+    margin-bottom: v.$space-2;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-medium;
+  }
+  &__error {
+    margin: v.$space-2 0 0;
+    color: v.$danger-text;
+    font-size: v.$text-sm;
+  }
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-3 v.$space-5;
+
+  &--grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  min-width: 0;
+  cursor: pointer;
+  font-size: v.$text-sm;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  margin-top: v.$space-4;
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    small {
+      color: v.$text-secondary;
+      font-size: v.$text-xs;
+    }
+  }
+}
+
+// ── The rule, read back ──────────────────────────────────
+.preview {
+  position: sticky;
+  top: v.$space-5;
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+
+  &__title {
+    margin: 0;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-semibold;
+  }
+  &__ticket {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-1;
+    padding: v.$space-4;
+    background: v.$primary-soft;
+    border: 1px dashed v.$primary-soft-border;
+    border-radius: v.$radius-md;
+  }
+  &__code {
+    color: v.$primary-text;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: v.$text-xl;
+    font-weight: v.$fw-bold;
+    letter-spacing: 0.06em;
+    overflow-wrap: anywhere;
+  }
+  &__discount {
+    color: v.$text;
+    font-size: v.$text-lg;
+    font-weight: v.$fw-semibold;
+  }
+  &__lines {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-2;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+    line-height: 1.6;
+
+    li::before {
+      content: "•";
+      margin-inline-end: v.$space-2;
+      color: v.$primary-text;
+    }
+  }
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: v.$space-3;
+}
+
+// ── Loading skeleton ─────────────────────────────────────
+.skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-5;
+}
+.sk-card {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+}
+
+@media (max-width: 1023px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview {
+    position: static;
+    order: -1;
+  }
+}
+@media (max-width: 639px) {
+  .form-grid,
+  .checks--grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grid-gap {
+    display: none;
+  }
+  .form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}

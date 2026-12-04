@@ -16,6 +16,9 @@ import { SERVICE_REPOSITORY } from "@modules/services/repository/service.reposit
 import { PackageApiRepository } from "@modules/packages/repository/package-api.repository";
 import { PackageMockRepository } from "@modules/packages/repository/package-mock.repository";
 import { PACKAGE_REPOSITORY } from "@modules/packages/repository/package.repository";
+import { CouponApiRepository } from "@modules/coupons/repository/coupon-api.repository";
+import { CouponMockRepository } from "@modules/coupons/repository/coupon-mock.repository";
+import { COUPON_REPOSITORY } from "@modules/coupons/repository/coupon.repository";
 import { OfferApiRepository } from "@modules/offers/repository/offer-api.repository";
 import { OfferMockRepository } from "@modules/offers/repository/offer-mock.repository";
 import { OFFER_REPOSITORY } from "@modules/offers/repository/offer.repository";
@@ -76,6 +79,10 @@ export const DATA_PROVIDERS: Provider[] = [
   {
     provide: OFFER_REPOSITORY,
     useClass: environment.useMock ? OfferMockRepository : OfferApiRepository,
+  },
+  {
+    provide: COUPON_REPOSITORY,
+    useClass: environment.useMock ? CouponMockRepository : CouponApiRepository,
   },
   {
     provide: BOOKING_REPOSITORY,

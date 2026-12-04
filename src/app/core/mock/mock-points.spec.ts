@@ -22,12 +22,16 @@ describe("mock points ledger", () => {
   });
 
   describe("the seed", () => {
-    it("pays 411 partly with points: 400 points = EGP 40 off, the transfer is the rest", () => {
+    it("pays 411 partly with a coupon and points: the transfer is what is left of both", () => {
       const b = booking(411);
 
+      expect(b.couponCode).toBe("SUMMER20");
+      expect(b.couponDiscount).toBeGreaterThan(0);
       expect(b.pointsUsed).toBe(400);
       expect(b.pointsDiscount).toBe(40);
-      expect(bookingTotal(b)).toBe(bookingSubtotal(b) - 40);
+      expect(bookingTotal(b)).toBe(
+        Math.round((bookingSubtotal(b) - b.couponDiscount - 40) * 100) / 100,
+      );
       expect(b.paymentMethod).not.toBe(PaymentMethod.Points);
     });
 

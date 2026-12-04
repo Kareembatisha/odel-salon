@@ -92,6 +92,7 @@ export class BookingMockRepository implements IBookingRepository {
         (q.branchId === undefined || b.branchId === q.branchId) &&
         (q.barberId === undefined || b.barberId === q.barberId) &&
         (q.customerId === undefined || b.customerId === q.customerId) &&
+        (q.couponId === undefined || b.couponId === q.couponId) &&
         (q.type === undefined || b.type === q.type) &&
         (!statuses.size || statuses.has(b.status)) &&
         (!q.dateFrom || day >= q.dateFrom) &&
@@ -119,7 +120,8 @@ export class BookingMockRepository implements IBookingRepository {
     const ofBranch = this.db.bookings.filter(
       (b) =>
         (q.branchId === undefined || b.branchId === q.branchId) &&
-        (q.customerId === undefined || b.customerId === q.customerId),
+        (q.customerId === undefined || b.customerId === q.customerId) &&
+        (q.couponId === undefined || b.couponId === q.couponId),
     );
 
     return mockReplyWithMeta(
@@ -388,6 +390,8 @@ export class BookingMockRepository implements IBookingRepository {
       payment: {
         method: b.paymentMethod,
         subtotal: bookingSubtotal(b),
+        couponCode: b.couponCode,
+        couponDiscount: b.couponDiscount,
         pointsUsed: b.pointsUsed,
         pointsDiscount: b.pointsDiscount,
         totalPrice: bookingTotal(b),

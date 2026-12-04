@@ -163,7 +163,8 @@
       "BOOKINGS": "Bookings",
       "PAYMENT_REVIEWS": "Payment reviews",
       "CUSTOMERS": "Customers",
-      "SETTINGS": "Settings"
+      "SETTINGS": "Settings",
+      "COUPONS": "Coupons"
     }
   },
   "BOOKING_STATUS": {
@@ -221,7 +222,8 @@
       "Report": "Reports",
       "Setting": "Settings",
       "User": "Users",
-      "Role": "Roles"
+      "Role": "Roles",
+      "Coupon": "Coupons"
     },
     "ACTIONS": {
       "View": "View",
@@ -1076,7 +1078,15 @@
     "Token": "Reset token",
     "Reason": "Reason",
     "DateTo": "To date",
-    "BarberId": "Barber"
+    "BarberId": "Barber",
+    "CouponIds": "Coupons",
+    "DiscountType": "Discount type",
+    "DiscountValue": "Discount",
+    "MaxDiscountAmount": "Maximum discount",
+    "MinOrderAmount": "Minimum order",
+    "UsageLimit": "Total uses",
+    "PerCustomerLimit": "Uses per customer",
+    "BookingTypes": "Booking types"
   },
   "BOOKINGS": {
     "TITLE": "Bookings",
@@ -1275,7 +1285,8 @@
       "POINTS_COUNT": "{{count}} points",
       "POINTS_USED_HINT": "Used {{points}}",
       "POINTS_RETURNED": "{{points}} were returned to the customer automatically.",
-      "POINTS_KEPT": "{{points}} stay with the salon: a missed booking keeps the points used."
+      "POINTS_KEPT": "{{points}} stay with the salon: a missed booking keeps the points used.",
+      "COUPON_DISCOUNT": "Coupon discount"
     },
     "MARKED_NO_SHOW": "Booking marked as missed.",
     "CANCELLED": "Booking cancelled.",
@@ -1290,7 +1301,8 @@
       "UNKNOWN": "Unknown"
     },
     "REFUND_MARKED": "Refund recorded as sent.",
-    "PAID_WITH_POINTS": "Paid with points"
+    "PAID_WITH_POINTS": "Paid with points",
+    "COUPON_FILTER": "Showing bookings made with coupon {{code}}"
   },
   "PAYMENT_REVIEWS": {
     "TITLE": "Payment reviews",
@@ -1614,6 +1626,191 @@
         "EXPIRED": "Expired",
         "UNKNOWN": "Unknown"
       }
+    }
+  },
+  "COUPONS": {
+    "TITLE": "Coupons",
+    "SUBTITLE": "Discount codes customers type when they book.",
+    "NEW": "New coupon",
+    "BACK": "Back to coupons",
+    "SEARCH": "Search by code or name…",
+    "EMPTY_TITLE": "No coupons yet",
+    "EMPTY_TEXT": "Coupons you add will appear here.",
+    "NO_RESULTS_TITLE": "No matching coupons",
+    "NO_RESULTS_TEXT": "Try a different code or another tab.",
+    "FILTER": {
+      "BRANCH": "Branch",
+      "ALL_BRANCHES": "All branches"
+    },
+    "TABS": {
+      "LABEL": "Coupon status",
+      "ALL": "All",
+      "ACTIVE": "Active",
+      "SCHEDULED": "Scheduled",
+      "ENDED": "Ended",
+      "STOPPED": "Stopped"
+    },
+    "COL": {
+      "COUPON": "Coupon",
+      "DISCOUNT": "Discount",
+      "VALIDITY": "Validity",
+      "USAGE": "Used",
+      "STATUS": "Status"
+    },
+    "STATUS": {
+      "ACTIVE": "Active",
+      "SCHEDULED": "Scheduled",
+      "ENDED": "Ended",
+      "LIMIT_REACHED": "Limit reached",
+      "STOPPED": "Stopped"
+    },
+    "BOOKING_TYPE": {
+      "REGULAR": "Regular",
+      "VIP": "VIP",
+      "HOME": "Home visit"
+    },
+    "UP_TO": "Up to {{amount}}",
+    "NO_END": "No end",
+    "NO_LIMIT": "No limit",
+    "STOP": "Stop coupon",
+    "RESUME": "Resume",
+    "STOP_LABEL": "Stop coupon {{code}}",
+    "RESUME_LABEL": "Resume coupon {{code}}",
+    "EDIT_LABEL": "Edit coupon {{code}}",
+    "DELETE_LABEL": "Delete coupon {{code}}",
+    "DELETE_USED_LABEL": "{{code}} can’t be deleted: it was used in {{count}} booking(s). Stop it instead",
+    "DELETE": {
+      "TITLE_ONE": "Delete this coupon?",
+      "TITLE_MANY": "Delete these coupons?",
+      "MESSAGE_ONE": "{{code}} will be permanently deleted. This can’t be undone.",
+      "MESSAGE_MANY": "{{count}} coupons will be permanently deleted. This can’t be undone."
+    },
+    "CREATED": "Coupon added.",
+    "UPDATED": "Coupon updated.",
+    "STOPPED": "Coupon stopped. Customers can’t use it any more.",
+    "RESUMED": "Coupon resumed.",
+    "DELETED": "Coupons deleted.",
+    "FORM": {
+      "CREATE_TITLE": "New coupon",
+      "CREATE_SUBTITLE": "Set the code, the discount and when and where it works.",
+      "EDIT_TITLE": "Edit coupon",
+      "EDIT_SUBTITLE": "Changes apply to new bookings only. Existing bookings keep their discount.",
+      "CREATE": "Add coupon",
+      "BASICS": "Basics",
+      "BASICS_HINT": "The code customers type. The names are shown in the admin only.",
+      "CODE": "Code",
+      "CODE_HINT": "3–20 English letters or digits. Saved in capitals.",
+      "CODE_LOCKED": "The code can’t be changed after a booking used it.",
+      "NAME_AR": "Name (Arabic)",
+      "NAME_EN": "Name (English)",
+      "DISCOUNT": "Discount",
+      "DISCOUNT_HINT": "A percentage of the booking, or a fixed amount.",
+      "DISCOUNT_TYPE": "Discount type",
+      "TYPE_PERCENT": "Percentage",
+      "TYPE_FIXED": "Fixed amount",
+      "PERCENT": "Percentage",
+      "AMOUNT": "Amount",
+      "SUFFIX_PERCENT": "%",
+      "SUFFIX_EGP": "EGP",
+      "MAX_DISCOUNT": "Maximum discount",
+      "MAX_DISCOUNT_HINT": "The most it can take off. Leave empty for no cap.",
+      "CONDITIONS": "Conditions",
+      "CONDITIONS_HINT": "What a booking needs to use the coupon.",
+      "MIN_ORDER": "Minimum order",
+      "MIN_ORDER_HINT": "The booking total must reach it. Optional.",
+      "BOOKING_TYPES": "Booking types",
+      "FIRST_BOOKING": "First booking only",
+      "FIRST_BOOKING_HINT": "Only customers who have no booking yet.",
+      "VALIDITY": "Validity",
+      "VALIDITY_HINT": "Both dates are included.",
+      "START_DATE": "Start date",
+      "END_DATE": "End date",
+      "END_DATE_HINT": "Leave empty for no end.",
+      "LIMITS": "Limits",
+      "LIMITS_HINT": "How many times the coupon can be used.",
+      "USAGE_LIMIT": "Total uses",
+      "USAGE_LIMIT_HINT": "Leave empty for no limit.",
+      "PER_CUSTOMER": "Uses per customer",
+      "PER_CUSTOMER_HINT": "Leave empty for no limit.",
+      "BRANCHES": "Branches",
+      "BRANCHES_HINT": "Where the coupon can be used.",
+      "ALL_BRANCHES": "All branches",
+      "PICK_BRANCHES": "Choose the branches",
+      "PREVIEW": "How it reads",
+      "PREVIEW_CODE_EMPTY": "CODE"
+    },
+    "VALIDATION": {
+      "CODE_REQUIRED": "Enter the code.",
+      "CODE_FORMAT": "Use 3–20 English letters or digits.",
+      "NAME_AR_REQUIRED": "Enter the Arabic name.",
+      "NAME_EN_REQUIRED": "Enter the English name.",
+      "NAME_MAX": "Use at most 100 characters.",
+      "VALUE_REQUIRED": "Enter the discount.",
+      "PERCENT_RANGE": "Enter a percentage from 1 to 99.",
+      "AMOUNT_RANGE": "Enter an amount above 0 (up to 100,000, 2 decimals).",
+      "MIN_ORDER_FIXED": "It must be higher than the discount amount.",
+      "START_REQUIRED": "Pick the start date.",
+      "DATE_INVALID": "Enter a valid date.",
+      "START_PAST": "The start date can’t be in the past.",
+      "END_BEFORE_START": "The end date is before the start date.",
+      "LIMIT_RANGE": "Enter a whole number from 1 to 100,000.",
+      "LIMIT_BELOW_USED": "It can’t be lower than the uses so far.",
+      "BRANCHES_REQUIRED": "Choose at least one branch.",
+      "TYPES_REQUIRED": "Choose at least one booking type."
+    },
+    "RULE": {
+      "OFF": "{{value}} off the booking.",
+      "PERCENT_CAPPED": "{{value}} off, up to {{cap}}.",
+      "MIN_ORDER": "Bookings of {{amount}} or more.",
+      "BETWEEN": "From {{from}} to {{to}}.",
+      "FROM": "From {{from}}, no end date.",
+      "FIRST_BOOKING": "Only for a customer’s first booking.",
+      "PER_CUSTOMER": "{{count}} use(s) per customer.",
+      "USAGE_LIMIT": "{{count}} uses in total.",
+      "ALL_BRANCHES": "All branches.",
+      "BRANCHES": "{{count}} branch(es).",
+      "TYPES": "For: {{types}}."
+    },
+    "DETAILS": {
+      "BREADCRUMB": "Coupon details",
+      "STATS": "Coupon figures",
+      "USED": "Used",
+      "REMAINING": "Remaining",
+      "TOTAL_DISCOUNT": "Total discount",
+      "VIEW_BOOKINGS": "View bookings",
+      "RULE": "The rule",
+      "INFO": "Details",
+      "BOOKING_TYPES": "Booking types",
+      "BRANCHES": "Branches",
+      "CREATED": "Added",
+      "UPDATED": "Last edited",
+      "STOPPED_AT": "Stopped on"
+    },
+    "ERRORS": {
+      "NOT_FOUND": "Coupon not found.",
+      "IDS_REQUIRED": "Choose at least one coupon.",
+      "CODE_REQUIRED": "Enter the code.",
+      "CODE_FORMAT": "Use 3–20 English letters or digits.",
+      "CODE_TAKEN": "Value already exists.",
+      "NAME_REQUIRED": "Enter the name.",
+      "NAME_TOO_LONG": "Use at most 100 characters.",
+      "TYPE_INVALID": "Choose a discount type.",
+      "PERCENT_RANGE": "Enter a percentage from 1 to 99.",
+      "AMOUNT_RANGE": "Enter an amount above 0 (up to 100,000, 2 decimals).",
+      "CAP_RANGE": "Enter an amount above 0 (up to 100,000, 2 decimals).",
+      "MIN_ORDER_RANGE": "Enter an amount above 0 (up to 100,000, 2 decimals).",
+      "MIN_ORDER_FIXED": "It must be higher than the discount amount.",
+      "START_INVALID": "Enter a valid date.",
+      "START_PAST": "The start date can’t be in the past.",
+      "END_INVALID": "Enter a valid date.",
+      "END_BEFORE_START": "The end date is before the start date.",
+      "LIMIT_RANGE": "Enter a whole number from 1 to 100,000.",
+      "BRANCHES_REQUIRED": "Choose at least one branch.",
+      "BRANCH_NOT_FOUND": "Resource not found.",
+      "TYPES_REQUIRED": "Choose at least one booking type.",
+      "CODE_LOCKED": "The code can’t be changed after it has been used.",
+      "LIMIT_BELOW_USED": "The usage limit can’t be lower than the {{count}} time(s) it was already used.",
+      "DELETE_USED": "{{code}} can’t be deleted because it was used in {{count}} booking(s). Stop it instead."
     }
   }
 }

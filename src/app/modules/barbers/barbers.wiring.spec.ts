@@ -47,6 +47,7 @@ describe("Barbers wiring", () => {
       "services",
       "packages",
       "offers",
+      "coupons",
     ]);
   });
 

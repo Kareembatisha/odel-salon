@@ -1,0 +1,200 @@
+<div class="odl-page">
+  <a class="back" routerLink="/main/coupons">
+    <i class="pi pi-arrow-left" aria-hidden="true"></i>{{ 'COUPONS.BACK' | translate }}
+  </a>
+
+  <app-page-header [title]="titleKey() | translate" [subtitle]="subtitleKey() | translate" />
+
+  @if (failed()) {
+    <div class="odl-card"><app-failed-state (retry)="load()" /></div>
+  } @else if (loading()) {
+    <div class="skeletons" aria-busy="true">
+      @for (n of [1, 2, 3]; track n) {
+        <div class="odl-card sk-card"><app-skeleton width="30%" height="22px" /><app-skeleton height="56px" /></div>
+      }
+    </div>
+  } @else {
+    <form class="coupon-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="layout">
+        <div class="sections">
+          <!-- Basics -->
+          <section class="odl-card form-section" aria-labelledby="sec-basics">
+            <header class="section-header">
+              <span class="section-icon" aria-hidden="true"><i class="pi pi-ticket"></i></span>
+              <div class="section-heading">
+                <h2 id="sec-basics">{{ 'COUPONS.FORM.BASICS' | translate }}</h2>
+                <p>{{ 'COUPONS.FORM.BASICS_HINT' | translate }}</p>
+              </div>
+            </header>
+            <div class="form-grid">
+              <app-float-label-input label="COUPONS.FORM.CODE" iconLeft="pi pi-hashtag" [ltr]="true"
+                [hint]="codeLocked() ? 'COUPONS.FORM.CODE_LOCKED' : 'COUPONS.FORM.CODE_HINT'"
+                [errorMessage]="error('code')" formControlName="code" />
+              <span class="grid-gap" aria-hidden="true"></span>
+              <app-float-label-input label="COUPONS.FORM.NAME_AR" iconLeft="pi pi-tag"
+                [errorMessage]="error('nameAr')" formControlName="nameAr" />
+              <app-float-label-input label="COUPONS.FORM.NAME_EN" iconLeft="pi pi-tag"
+                [errorMessage]="error('nameEn')" formControlName="nameEn" />
+            </div>
+          </section>
+
+          <!-- Discount -->
+          <section class="odl-card form-section" aria-labelledby="sec-discount">
+            <header class="section-header">
+              <span class="section-icon" aria-hidden="true"><i class="pi pi-percentage"></i></span>
+              <div class="section-heading">
+                <h2 id="sec-discount">{{ 'COUPONS.FORM.DISCOUNT' | translate }}</h2>
+                <p>{{ 'COUPONS.FORM.DISCOUNT_HINT' | translate }}</p>
+              </div>
+            </header>
+            <app-segmented [options]="typeOptions()" [value]="discountType()"
+              [ariaLabel]="'COUPONS.FORM.DISCOUNT_TYPE' | translate" (changed)="setType($event)" />
+            <div class="form-grid form-grid--spaced">
+              <app-float-label-input
+                [label]="isPercent() ? 'COUPONS.FORM.PERCENT' : 'COUPONS.FORM.AMOUNT'" type="number"
+                iconLeft="pi pi-percentage" [ltr]="true"
+                [suffix]="(isPercent() ? 'COUPONS.FORM.SUFFIX_PERCENT' : 'COUPONS.FORM.SUFFIX_EGP') | translate"
+                [errorMessage]="error('discountValue')" formControlName="discountValue" />
+              @if (isPercent()) {
+                <app-float-label-input label="COUPONS.FORM.MAX_DISCOUNT" type="number" iconLeft="pi pi-wallet" [ltr]="true"
+                  [suffix]="'COUPONS.FORM.SUFFIX_EGP' | translate" hint="COUPONS.FORM.MAX_DISCOUNT_HINT"
+                  [errorMessage]="error('maxDiscountAmount')" formControlName="maxDiscountAmount" />
+              }
+            </div>
+          </section>
+
+          <!-- Conditions -->
+          <section class="odl-card form-section" aria-labelledby="sec-conditions">
+            <header class="section-header">
+              <span class="section-icon" aria-hidden="true"><i class="pi pi-sliders-h"></i></span>
+              <div class="section-heading">
+                <h2 id="sec-conditions">{{ 'COUPONS.FORM.CONDITIONS' | translate }}</h2>
+                <p>{{ 'COUPONS.FORM.CONDITIONS_HINT' | translate }}</p>
+              </div>
+            </header>
+            <div class="form-grid">
+              <app-float-label-input label="COUPONS.FORM.MIN_ORDER" type="number" iconLeft="pi pi-wallet" [ltr]="true"
+                [suffix]="'COUPONS.FORM.SUFFIX_EGP' | translate" hint="COUPONS.FORM.MIN_ORDER_HINT"
+                [errorMessage]="error('minOrderAmount')" formControlName="minOrderAmount" />
+            </div>
+
+            <fieldset class="group" [class.group--error]="groupInvalid('bookingTypes')">
+              <legend>{{ 'COUPONS.FORM.BOOKING_TYPES' | translate }}</legend>
+              <div class="checks">
+                @for (type of bookingTypes; track type) {
+                  <label class="check">
+                    <input type="checkbox" class="odl-check" [checked]="hasType(type)"
+                      (change)="toggleType(type, $any($event.target).checked)" />
+                    <span>{{ typeKey(type) | translate }}</span>
+                  </label>
+                }
+              </div>
+              @if (groupInvalid('bookingTypes')) {
+                <p class="group__error" role="alert">{{ 'COUPONS.VALIDATION.TYPES_REQUIRED' | translate }}</p>
+              }
+            </fieldset>
+
+            <div class="switch-row">
+              <app-switch [checked]="firstBookingOnly()" [label]="'COUPONS.FORM.FIRST_BOOKING' | translate"
+                (toggled)="setSwitch('firstBookingOnly', $event)" />
+              <span class="switch-row__text">
+                <strong>{{ 'COUPONS.FORM.FIRST_BOOKING' | translate }}</strong>
+                <small>{{ 'COUPONS.FORM.FIRST_BOOKING_HINT' | translate }}</small>
+              </span>
+            </div>
+          </section>
+
+          <!-- Validity -->
+          <section class="odl-card form-section" aria-labelledby="sec-validity">
+            <header class="section-header">
+              <span class="section-icon" aria-hidden="true"><i class="pi pi-calendar"></i></span>
+              <div class="section-heading">
+                <h2 id="sec-validity">{{ 'COUPONS.FORM.VALIDITY' | translate }}</h2>
+                <p>{{ 'COUPONS.FORM.VALIDITY_HINT' | translate }}</p>
+              </div>
+            </header>
+            <div class="form-grid">
+              <app-float-label-input label="COUPONS.FORM.START_DATE" type="date" iconLeft="pi pi-calendar" [ltr]="true"
+                [min]="isEditMode() ? '' : today" [errorMessage]="error('startDate')" formControlName="startDate" />
+              <app-float-label-input label="COUPONS.FORM.END_DATE" type="date" iconLeft="pi pi-calendar-times" [ltr]="true"
+                [min]="startDate()" hint="COUPONS.FORM.END_DATE_HINT"
+                [errorMessage]="error('endDate')" formControlName="endDate" />
+            </div>
+          </section>
+
+          <!-- Limits -->
+          <section class="odl-card form-section" aria-labelledby="sec-limits">
+            <header class="section-header">
+              <span class="section-icon" aria-hidden="true"><i class="pi pi-users"></i></span>
+              <div class="section-heading">
+                <h2 id="sec-limits">{{ 'COUPONS.FORM.LIMITS' | translate }}</h2>
+                <p>{{ 'COUPONS.FORM.LIMITS_HINT' | translate }}</p>
+              </div>
+            </header>
+            <div class="form-grid">
+              <app-float-label-input label="COUPONS.FORM.USAGE_LIMIT" type="number" iconLeft="pi pi-chart-bar" [ltr]="true"
+                hint="COUPONS.FORM.USAGE_LIMIT_HINT" [errorMessage]="error('usageLimit')" formControlName="usageLimit" />
+              <app-float-label-input label="COUPONS.FORM.PER_CUSTOMER" type="number" iconLeft="pi pi-user" [ltr]="true"
+                hint="COUPONS.FORM.PER_CUSTOMER_HINT" [errorMessage]="error('perCustomerLimit')" formControlName="perCustomerLimit" />
+            </div>
+          </section>
+
+          <!-- Branches -->
+          <section class="odl-card form-section" aria-labelledby="sec-branches">
+            <header class="section-header">
+              <span class="section-icon" aria-hidden="true"><i class="pi pi-building"></i></span>
+              <div class="section-heading">
+                <h2 id="sec-branches">{{ 'COUPONS.FORM.BRANCHES' | translate }}</h2>
+                <p>{{ 'COUPONS.FORM.BRANCHES_HINT' | translate }}</p>
+              </div>
+            </header>
+            <div class="switch-row">
+              <app-switch [checked]="allBranches()" [label]="'COUPONS.FORM.ALL_BRANCHES' | translate"
+                (toggled)="setSwitch('allBranches', $event)" />
+              <span class="switch-row__text"><strong>{{ 'COUPONS.FORM.ALL_BRANCHES' | translate }}</strong></span>
+            </div>
+
+            @if (!allBranches()) {
+              <fieldset class="group" [class.group--error]="groupInvalid('branchIds')">
+                <legend>{{ 'COUPONS.FORM.PICK_BRANCHES' | translate }}</legend>
+                <div class="checks checks--grid">
+                  @for (branch of branches(); track branch.id) {
+                    <label class="check">
+                      <input type="checkbox" class="odl-check" [checked]="hasBranch(branch.id)"
+                        (change)="toggleBranch(branch.id, $any($event.target).checked)" />
+                      <span>{{ branchName(branch) }}</span>
+                    </label>
+                  }
+                </div>
+                @if (groupInvalid('branchIds')) {
+                  <p class="group__error" role="alert">{{ 'COUPONS.VALIDATION.BRANCHES_REQUIRED' | translate }}</p>
+                }
+              </fieldset>
+            }
+          </section>
+        </div>
+
+        <!-- The rule, read back as sentences -->
+        <aside class="preview odl-card" [attr.aria-label]="'COUPONS.FORM.PREVIEW' | translate">
+          <h2 class="preview__title">{{ 'COUPONS.FORM.PREVIEW' | translate }}</h2>
+          <div class="preview__ticket">
+            <span class="preview__code" dir="ltr">{{ preview().code }}</span>
+            <span class="preview__discount">{{ preview().discount }}</span>
+          </div>
+          <ul class="preview__lines">
+            @for (line of preview().lines; track line) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+        </aside>
+      </div>
+
+      <footer class="form-actions">
+        <app-button variant="secondary" [disabled]="saving()" (clicked)="cancel()">{{ 'COMMON.CANCEL' | translate }}</app-button>
+        <app-button type="submit" variant="primary" [loading]="saving()">
+          {{ (isEditMode() ? 'COMMON.SAVE' : 'COUPONS.FORM.CREATE') | translate }}
+        </app-button>
+      </footer>
+    </form>
+  }
+</div>

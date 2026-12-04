@@ -9,7 +9,10 @@ import {
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
+import { PERMISSIONS } from "@core/auth/permissions";
 import { LanguageService } from "@core/services/language.service";
+import { CouponsService } from "@modules/coupons/service/coupons.service";
+import { AuthService } from "../../../auth/service/auth.service";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
 import {
   DataTableColumnDirective,
@@ -137,6 +140,8 @@ export class BookingsList implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
+  private readonly auth = inject(AuthService);
+  private readonly coupons = inject(CouponsService);
 
   protected readonly panelId = PANEL_ID;
 
@@ -150,6 +155,19 @@ export class BookingsList implements OnInit {
   protected readonly noBranches = this.service.noBranches;
   protected readonly counters = this.service.counters;
   protected readonly customerId = this.service.customerId;
+  protected readonly couponId = this.service.couponId;
+
+  /** One customer's or one coupon's bookings (every branch): no branch / barber filter then. */
+  protected readonly scoped = computed(
+    () => this.customerId() !== undefined || this.couponId() !== undefined,
+  );
+
+  /** The coupon's code for the chip; `#id` until it is known, or when the user can't view coupons. */
+  private readonly couponCode = signal<string | null>(null);
+  protected readonly couponLabel = computed(() => {
+    const id = this.couponId();
+    return id === undefined ? "" : (this.couponCode() ?? `#${id}`);
+  });
 
   /** The customer being shown: the name on the first row, or `#id` until a row arrives. */
   protected readonly customerLabel = computed(() => {
@@ -265,10 +283,22 @@ export class BookingsList implements OnInit {
   ngOnInit(): void {
     this.rangeError.set(false);
 
-    const customerId = Number(this.route.snapshot.queryParamMap.get("customerId"));
-    this.service.initialize(
-      Number.isInteger(customerId) && customerId > 0 ? customerId : undefined,
-    );
+    const positive = (key: string): number | undefined => {
+      const n = Number(this.route.snapshot.queryParamMap.get(key));
+      return Number.isInteger(n) && n > 0 ? n : undefined;
+    };
+    const couponId = positive("couponId");
+    this.service.initialize(positive("customerId"), couponId);
+    this.loadCouponCode(couponId);
+  }
+
+  /** The chip names the coupon (needs `Coupon.View`); without it, or on a failure, it shows `#id`. */
+  private loadCouponCode(couponId: number | undefined): void {
+    this.couponCode.set(null);
+    if (couponId === undefined || !this.auth.hasPermission(PERMISSIONS.Coupon.View)) return;
+    this.coupons.getCoupon(couponId).subscribe((coupon) => {
+      if (this.couponId() === couponId) this.couponCode.set(coupon?.code ?? null);
+    });
   }
 
   // ── Filtering / paging ───────────────────────────────
@@ -331,6 +361,17 @@ export class BookingsList implements OnInit {
   protected clearFilters(): void {
     this.rangeError.set(false);
     this.service.clearFilters();
+  }
+
+  /** Leave one coupon's bookings: drop `?couponId=` and go back to the branch's list. */
+  protected clearCoupon(): void {
+    this.rangeError.set(false);
+    this.router.navigate([], {
+      queryParams: { couponId: null },
+      queryParamsHandling: "merge",
+      replaceUrl: true,
+    });
+    this.service.clearCoupon();
   }
 
   /** Leave one customer's bookings: drop `?customerId=` and go back to the branch's list. */

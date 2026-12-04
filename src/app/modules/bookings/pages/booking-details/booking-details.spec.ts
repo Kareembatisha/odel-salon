@@ -48,6 +48,8 @@ function details(over: Partial<BookingDetails> = {}): BookingDetails {
       method: PaymentMethod.InstaPay,
       totalPrice: 340,
       subtotal: 340,
+      couponCode: null,
+      couponDiscount: 0,
       pointsUsed: 0,
       pointsDiscount: 0,
     },
@@ -537,6 +539,8 @@ describe("BookingDetailsPage", () => {
           method: PaymentMethod.MobileWallet,
           totalPrice: 200,
           subtotal: 200,
+          couponCode: null,
+          couponDiscount: 0,
           pointsUsed: 0,
           pointsDiscount: 0,
         },
@@ -555,6 +559,8 @@ describe("BookingDetailsPage", () => {
           method: PaymentMethod.InstaPay,
           totalPrice: 300,
           subtotal: 340,
+          couponCode: null,
+          couponDiscount: 0,
           pointsUsed: 400,
           pointsDiscount: 40,
         },
@@ -569,12 +575,68 @@ describe("BookingDetailsPage", () => {
       ]);
     });
 
+    it("shows the coupon discount (with its code) above the points discount, and the total after both", async () => {
+      read({
+        items: [{ nameAr: "قص شعر", nameEn: "Haircut", durationMinutes: 30, price: 340 }],
+        payment: {
+          method: PaymentMethod.InstaPay,
+          totalPrice: 250,
+          subtotal: 340,
+          couponCode: "SUMMER20",
+          couponDiscount: 50,
+          pointsUsed: 400,
+          pointsDiscount: 40,
+        },
+      });
+      await open();
+
+      expect(summary()).toEqual([
+        "Subtotal EGP 340",
+        "Coupon discount SUMMER20 −EGP 50",
+        "Points discount 400 points −EGP 40",
+        "Payment method InstaPay",
+        "Total EGP 250",
+      ]);
+    });
+
+    it("shows the subtotal row for a single service when only a coupon took something off", async () => {
+      read({
+        items: [{ nameAr: "قص شعر", nameEn: "Haircut", durationMinutes: 30, price: 200 }],
+        payment: {
+          method: PaymentMethod.InstaPay,
+          totalPrice: 150,
+          subtotal: 200,
+          couponCode: "WELCOME50",
+          couponDiscount: 50,
+          pointsUsed: 0,
+          pointsDiscount: 0,
+        },
+      });
+      await open();
+
+      expect(summary()).toEqual([
+        "Subtotal EGP 200",
+        "Coupon discount WELCOME50 −EGP 50",
+        "Payment method InstaPay",
+        "Total EGP 150",
+      ]);
+    });
+
+    it("has no coupon row when no coupon was used", async () => {
+      read({});
+      await open();
+
+      expect(summary().join(" ")).not.toContain("Coupon discount");
+    });
+
     it("a booking paid fully with points: method Points and 'Paid with points' as the total", async () => {
       read({
         payment: {
           method: PaymentMethod.Points,
           totalPrice: 0,
           subtotal: 340,
+          couponCode: null,
+          couponDiscount: 0,
           pointsUsed: 3400,
           pointsDiscount: 340,
         },
@@ -593,6 +655,8 @@ describe("BookingDetailsPage", () => {
           method: PaymentMethod.InstaPay,
           totalPrice: 300,
           subtotal: 340,
+          couponCode: null,
+          couponDiscount: 0,
           pointsUsed: 400,
           pointsDiscount: 40,
         },
@@ -611,6 +675,8 @@ describe("BookingDetailsPage", () => {
           method: PaymentMethod.InstaPay,
           totalPrice: 300,
           subtotal: 340,
+          couponCode: null,
+          couponDiscount: 0,
           pointsUsed: 400,
           pointsDiscount: 40,
         },

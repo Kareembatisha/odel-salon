@@ -10,6 +10,8 @@ import en from "../../../../../assets/i18n/en.json";
 import { LanguageService } from "@core/services/language.service";
 import { ApiResponse, PaginationMeta } from "@shared/model/api_response.model";
 import { BARBER_REPOSITORY } from "../../../barbers/repository/barber.repository";
+import { CouponsService } from "@modules/coupons/service/coupons.service";
+import { AuthService } from "../../../auth/service/auth.service";
 import { BranchesService } from "../../../branches/service/branches.service";
 import {
   BookingListItem,
@@ -85,6 +87,7 @@ class FakeBookingRepo {
 }
 
 describe("BookingsList", () => {
+  let canViewCoupons = true;
   let repo: FakeBookingRepo;
   let fixture: ComponentFixture<BookingsList>;
   let branches: Array<{ id: number; nameAr: string; nameEn: string }>;
@@ -165,6 +168,11 @@ describe("BookingsList", () => {
           },
         },
         { provide: BranchesService, useValue: { loadOptions: () => of(branches) } },
+        { provide: AuthService, useValue: { hasPermission: () => canViewCoupons } },
+        {
+          provide: CouponsService,
+          useValue: { getCoupon: (id: number) => of(id === 14 ? { code: "SUMMER20" } : null) },
+        },
       ],
     });
     const translate = TestBed.inject(TranslateService);
@@ -178,6 +186,64 @@ describe("BookingsList", () => {
     localStorage.removeItem("odl_lang");
     document.documentElement.removeAttribute("lang");
     document.documentElement.removeAttribute("dir");
+  });
+
+  describe("one coupon's bookings (?couponId=)", () => {
+    const withCoupon = (value: string) => (query = { couponId: value });
+
+    it("lists the bookings made with that coupon in every branch and names the coupon", async () => {
+      withCoupon("14");
+      await open(envelope([booking(1)]));
+
+      expect(repo.last).toMatchObject({ couponId: 14, branchId: undefined });
+      expect(plain(el().querySelector(".customer-filter")?.textContent)).toContain(
+        "Showing bookings made with coupon SUMMER20",
+      );
+    });
+
+    it("gives way: the branch and barber filters are hidden", async () => {
+      withCoupon("14");
+      await open(envelope([booking(1)]));
+
+      expect(select("Branch")).toBeNull();
+      expect(select("Barber")).toBeNull();
+    });
+
+    it("falls back to #id when the user can't view coupons or the coupon can't be read", async () => {
+      canViewCoupons = false;
+      withCoupon("14");
+      await open(envelope([booking(1)]));
+      expect(plain(el().querySelector(".customer-filter")?.textContent)).toContain("#14");
+
+      canViewCoupons = true;
+      withCoupon("99");
+      await open(envelope([booking(1)]));
+      expect(plain(el().querySelector(".customer-filter")?.textContent)).toContain("#99");
+    });
+
+    it("'Show all' drops ?couponId= and goes back to the selected branch's list", async () => {
+      withCoupon("14");
+      await open(envelope([booking(1)]));
+      const navigate = vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+
+      el().querySelector<HTMLButtonElement>(".customer-filter button")!.click();
+      await settle();
+
+      expect(navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { couponId: null } }),
+      );
+      expect(repo.last).toMatchObject({ couponId: undefined, branchId: 1 });
+      expect(el().querySelector(".customer-filter")).toBeNull();
+    });
+
+    it("ignores a couponId that isn't a positive whole number", async () => {
+      withCoupon("abc");
+      await open(envelope([booking(1)]));
+
+      expect(repo.last.couponId).toBeUndefined();
+      expect(el().querySelector(".customer-filter")).toBeNull();
+    });
   });
 
   describe("one customer's bookings (?customerId=)", () => {

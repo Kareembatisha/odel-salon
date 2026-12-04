@@ -1,0 +1,150 @@
+<div class="odl-page">
+  <app-page-header [title]="'COUPONS.TITLE' | translate" [subtitle]="'COUPONS.SUBTITLE' | translate">
+    @if (canCreate()) {
+      <app-button variant="primary" iconClass="pi pi-plus" [link]="['/main/coupons/new']">
+        {{ 'COUPONS.NEW' | translate }}
+      </app-button>
+    }
+  </app-page-header>
+
+  <!-- Status tabs: counts follow the branch filter, ignore search. -->
+  <app-tabs
+    [tabs]="tabs()"
+    [value]="tab()"
+    [ariaLabel]="'COUPONS.TABS.LABEL' | translate"
+    idPrefix="coupons-tab"
+    [panelId]="panelId"
+    (changed)="onTab($event)"
+  />
+
+  <div class="toolbar">
+    <app-search-input [placeholder]="'COUPONS.SEARCH' | translate" [clearLabel]="'COMMON.CLEAR' | translate" (search)="onSearch($event)" />
+    <app-filter-select [label]="'COUPONS.FILTER.BRANCH' | translate" [options]="branchFilterOptions()"
+      [value]="query().branchId !== undefined ? '' + query().branchId : ''" (changed)="onBranchFilter($event)" />
+
+    @if (selection().length) {
+      <div class="bulk" role="status">
+        <span class="bulk__count">{{ 'COMMON.SELECTED' | translate: { count: selection().length } }}</span>
+        <app-button variant="ghost" size="sm" (clicked)="selection.set([])">{{ 'COMMON.CLEAR_SELECTION' | translate }}</app-button>
+        <app-button variant="danger" size="sm" iconClass="pi pi-trash" (clicked)="askBulkDelete()">{{ 'COMMON.DELETE' | translate }}</app-button>
+      </div>
+    }
+  </div>
+
+  <div [id]="panelId" role="tabpanel" tabindex="-1" [attr.aria-labelledby]="'coupons-tab-' + tab()">
+    @if (hasError() && !rows().length) {
+      <div class="odl-card"><app-failed-state (retry)="reload()" /></div>
+    } @else {
+      <app-data-table
+        [data]="rows()"
+        [totalRecords]="meta()?.totalCount ?? 0"
+        [page]="meta()?.currentPage ?? 1"
+        [pageSize]="meta()?.pageSize ?? 10"
+        [loading]="loading()"
+        [caption]="'COUPONS.TITLE' | translate"
+        [selectable]="canDelete()"
+        [lockedIds]="lockedIds()"
+        [(selection)]="selection"
+        [selectAllLabel]="'COMMON.SELECT_ALL' | translate"
+        [selectRowLabel]="'COMMON.SELECT_ROW' | translate"
+        [emptyTitle]="(isFiltered() ? 'COUPONS.NO_RESULTS_TITLE' : 'COUPONS.EMPTY_TITLE') | translate"
+        [emptyDescription]="(isFiltered() ? 'COUPONS.NO_RESULTS_TEXT' : 'COUPONS.EMPTY_TEXT') | translate"
+        emptyIcon="pi pi-ticket"
+        (pageChange)="onPage($event)"
+        (rowClick)="openDetails($event)"
+      >
+        <ng-template odlCol="code" [label]="'COUPONS.COL.COUPON' | translate" width="26%" let-row>
+          <span class="who">
+            <span class="code" dir="ltr">{{ row.code }}</span>
+            <span class="cell-text sub" [attr.title]="row.name">{{ row.name }}</span>
+          </span>
+        </ng-template>
+        <ng-template odlCol="discount" [label]="'COUPONS.COL.DISCOUNT' | translate" width="15%" let-row>
+          <span class="strong u-num">{{ row.discount }}</span>
+          @if (row.cap) { <span class="sub">{{ row.cap }}</span> }
+        </ng-template>
+        <ng-template odlCol="dates" [label]="'COUPONS.COL.VALIDITY' | translate" width="20%" let-row>
+          <span class="cell-text" [attr.title]="row.dates">{{ row.dates }}</span>
+        </ng-template>
+        <ng-template odlCol="usage" [label]="'COUPONS.COL.USAGE' | translate" width="15%" let-row>
+          <span class="u-num">{{ row.usage }}</span>
+          @if (row.hasLimit) {
+            <span class="bar" aria-hidden="true"><span class="bar__fill" [style.width.%]="row.usagePercent"></span></span>
+          }
+        </ng-template>
+        <ng-template odlCol="status" [label]="'COUPONS.COL.STATUS' | translate" width="120px" let-row>
+          <app-status-badge [variant]="row.statusVariant">{{ row.statusLabel }}</app-status-badge>
+        </ng-template>
+        <ng-template odlCol="actions" label="" align="end" width="150px" let-row>
+          <span class="row-actions" (click)="$event.stopPropagation()">
+            @if (canEdit() && row.canToggle) {
+              <app-button variant="ghost" size="sm" [iconClass]="row.stopped ? 'pi pi-play' : 'pi pi-pause'"
+                [disabled]="saving()"
+                [ariaLabel]="(row.stopped ? 'COUPONS.RESUME_LABEL' : 'COUPONS.STOP_LABEL') | translate: { code: row.code }"
+                (clicked)="toggle(row)" />
+            }
+            @if (canEdit()) {
+              <app-button variant="ghost" size="sm" iconClass="pi pi-pencil" [link]="['/main/coupons', row.id, 'edit']"
+                [ariaLabel]="'COUPONS.EDIT_LABEL' | translate: { code: row.code }" />
+            }
+            @if (canDelete()) {
+              <app-button variant="ghost" size="sm" iconClass="pi pi-trash" [disabled]="!row.canDelete"
+                [ariaLabel]="(row.canDelete ? 'COUPONS.DELETE_LABEL' : 'COUPONS.DELETE_USED_LABEL') | translate: { code: row.code, count: row.usedCount }"
+                (clicked)="askDelete(row)" />
+            }
+          </span>
+        </ng-template>
+
+        <!-- Narrow viewport (< 768px): same data and actions, laid out as a card. -->
+        <ng-template odlCard let-row let-selected="selected" let-toggleSelected="toggleSelected">
+          <div class="card__top">
+            @if (canDelete() && row.canDelete) {
+              <input type="checkbox" class="odl-check" [checked]="selected"
+                [attr.aria-label]="'COMMON.SELECT_ROW' | translate" (click)="$event.stopPropagation()" (change)="toggleSelected()" />
+            }
+            <span class="card__who">
+              <span class="code" dir="ltr">{{ row.code }}</span>
+              <span class="card__sub">{{ row.name }}</span>
+            </span>
+            <app-status-badge [variant]="row.statusVariant">{{ row.statusLabel }}</app-status-badge>
+          </div>
+          <div class="card__meta">
+            <span class="strong u-num">{{ row.discount }}</span>
+            @if (row.cap) { <span class="sub">{{ row.cap }}</span> }
+          </div>
+          <div class="card__meta">
+            <span class="sub">{{ row.dates }}</span>
+            <span class="u-num">{{ row.usage }}</span>
+          </div>
+          <div class="card__actions" (click)="$event.stopPropagation()">
+            <span class="card__spacer"></span>
+            @if (canEdit() && row.canToggle) {
+              <app-button variant="secondary" size="sm" [iconClass]="row.stopped ? 'pi pi-play' : 'pi pi-pause'" [disabled]="saving()"
+                [ariaLabel]="(row.stopped ? 'COUPONS.RESUME_LABEL' : 'COUPONS.STOP_LABEL') | translate: { code: row.code }" (clicked)="toggle(row)" />
+            }
+            @if (canEdit()) {
+              <app-button variant="secondary" size="sm" iconClass="pi pi-pencil" [link]="['/main/coupons', row.id, 'edit']"
+                [ariaLabel]="'COUPONS.EDIT_LABEL' | translate: { code: row.code }" />
+            }
+            @if (canDelete()) {
+              <app-button variant="secondary" size="sm" iconClass="pi pi-trash" [disabled]="!row.canDelete"
+                [ariaLabel]="(row.canDelete ? 'COUPONS.DELETE_LABEL' : 'COUPONS.DELETE_USED_LABEL') | translate: { code: row.code, count: row.usedCount }"
+                (clicked)="askDelete(row)" />
+            }
+          </div>
+        </ng-template>
+      </app-data-table>
+    }
+  </div>
+</div>
+
+<app-confirm-modal
+  [isOpen]="pendingDelete().length > 0"
+  [title]="(pendingDelete().length > 1 ? 'COUPONS.DELETE.TITLE_MANY' : 'COUPONS.DELETE.TITLE_ONE') | translate"
+  [message]="deleteMessage()"
+  [confirmLabel]="'COMMON.DELETE' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [busy]="saving()"
+  (confirm)="confirmDelete()"
+  (cancel)="pendingDelete.set([])"
+/>

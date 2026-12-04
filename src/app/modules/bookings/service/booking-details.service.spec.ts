@@ -28,6 +28,8 @@ const details = (): BookingDetails => ({
     method: PaymentMethod.InstaPay,
     totalPrice: 340,
     subtotal: 340,
+    couponCode: null,
+    couponDiscount: 0,
     pointsUsed: 0,
     pointsDiscount: 0,
   },

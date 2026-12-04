@@ -945,13 +945,15 @@ describe("BookingMockRepository", () => {
   });
 
   describe("points", () => {
-    it("details: subtotal, points used, points discount and the transferred total (411)", async () => {
+    it("details: subtotal, coupon, points and the transferred total (411)", async () => {
       const res = await settle(repo.getBookingById(411));
       const p = res.data!.payment;
 
+      expect(p.couponCode).toBe("SUMMER20");
+      expect(p.couponDiscount).toBeGreaterThan(0);
       expect(p.pointsUsed).toBe(400);
       expect(p.pointsDiscount).toBe(40);
-      expect(p.totalPrice).toBe(p.subtotal - 40);
+      expect(p.totalPrice).toBe(Math.round((p.subtotal - p.couponDiscount - 40) * 100) / 100);
       expect(p.method).toBe(PaymentMethod.InstaPay);
     });
 

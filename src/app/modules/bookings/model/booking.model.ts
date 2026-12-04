@@ -86,7 +86,7 @@ export interface BookingRefund {
 
 export interface BookingListPayment {
   method: PaymentMethod;
-  /** What the customer TRANSFERRED (after any points discount). 0 = paid fully with points. */
+  /** What the customer TRANSFERRED (after any coupon and points discount). 0 = paid fully with points. */
   totalPrice: number;
 }
 
@@ -142,6 +142,8 @@ export interface BookingsQuery {
    * `meta.additionalData` to that customer.
    */
   customerId?: number;
+  /** Only the bookings made with this coupon (the coupon details' "View bookings" link). */
+  couponId?: number;
 }
 
 export interface BookingDetailsItem extends BookingItemName {
@@ -152,8 +154,15 @@ export interface BookingDetailsItem extends BookingItemName {
 }
 
 export interface BookingDetailsPayment extends BookingListPayment {
-  /** The services' total, before any points discount. `totalPrice` = `subtotal` - `pointsDiscount`. */
+  /**
+   * The services' total, before any discount.
+   * `totalPrice` = `subtotal` - `couponDiscount` - `pointsDiscount`.
+   */
   subtotal: number;
+  /** The code of the coupon the customer used; null when none. */
+  couponCode: string | null;
+  /** The discount that coupon gave, in EGP (0 when none). */
+  couponDiscount: number;
   /** Points the customer used on this booking (0 when none). */
   pointsUsed: number;
   /** The discount those points gave, in EGP (0 when none). */

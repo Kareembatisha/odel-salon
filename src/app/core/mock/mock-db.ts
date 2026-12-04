@@ -6,6 +6,7 @@ import {
   BranchListItem,
   BranchWorkingHour,
 } from "@modules/branches/model/branch.model";
+import { DiscountType } from "@modules/coupons/model/coupon.model";
 import { ChairDetails, ChairType } from "@modules/chairs/model/chair.model";
 import { BarberDetails } from "@modules/barbers/model/barber.model";
 import {
@@ -16,6 +17,7 @@ import {
   PaymentMethod,
 } from "@modules/bookings/model/booking.model";
 import { SettingsData, SettingsPolicies } from "@modules/settings/model/settings.model";
+import { buildCouponSeed } from "./mock-coupons";
 import { buildPoliciesSeed, buildSettingsSeed } from "./mock-settings";
 import { buildMockBookingSeed, settleBookings, upcomingBookingsCount } from "./mock-bookings";
 import { ServiceBranchPayload } from "@modules/services/model/service.model";
@@ -113,6 +115,37 @@ export interface MockOffer {
   updatedAt: string | null;
 }
 
+/**
+ * A coupon. Only the rules are stored; its status, `usedCount`, `remainingCount` and
+ * `totalDiscount` are derived on every read (see `mock-coupons.ts`) from the stop button, today's
+ * date and the bookings that used it — plus an "opening" use count / discount, standing for the
+ * bookings of earlier months the mock doesn't hold.
+ */
+export interface MockCoupon {
+  id: number;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  discountType: DiscountType;
+  discountValue: number;
+  maxDiscountAmount: number | null;
+  minOrderAmount: number | null;
+  startDate: string;
+  endDate: string | null;
+  usageLimit: number | null;
+  perCustomerLimit: number | null;
+  firstBookingOnly: boolean;
+  allBranches: boolean;
+  /** Empty when `allBranches`. */
+  branchIds: number[];
+  bookingTypes: BookingType[];
+  stoppedAt: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+  openingUsedCount: number;
+  openingDiscount: number;
+}
+
 /** One service of a booking, snapshotted at booking time (later price edits don't change it). */
 export interface MockBookingItem {
   serviceId: number;
@@ -153,6 +186,11 @@ export interface MockBooking {
   startAt: string;
   items: MockBookingItem[];
   paymentMethod: PaymentMethod;
+  /** The coupon the customer used (null = none); the code and the discount are snapshotted. */
+  couponId: number | null;
+  couponCode: string | null;
+  /** The EGP that coupon took off — fixed when the booking was made (0 = none). */
+  couponDiscount: number;
   /** Points the customer used on this booking (0 = none). */
   pointsUsed: number;
   /** The discount those points gave, in EGP — fixed when the booking was made (0 = none). */
@@ -257,6 +295,7 @@ export class MockDb {
   nextServiceId = 1;
   nextPackageId = 1;
   nextOfferId = 1;
+  nextCouponId = 7;
   /** Cancel reasons 1–4 are seeded. */
   nextCancelReasonId = 5;
 
@@ -507,6 +546,13 @@ export class MockDb {
    * relative to today (Cairo), so every status shows up: Active, Scheduled, Ended and Stopped.
    */
   offers: MockOffer[] = this.seedOffers();
+
+  // ----------------------------------------------------------
+  // Coupons
+  // ----------------------------------------------------------
+
+  /** One coupon per status (Active ×2, Scheduled, Ended, LimitReached, Stopped); dates relative to today (Cairo). */
+  coupons: MockCoupon[] = buildCouponSeed();
 
   // ----------------------------------------------------------
   // Customers and bookings

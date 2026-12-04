@@ -31,8 +31,19 @@
       </div>
     }
 
+    <!-- The bookings made with one coupon (every branch). -->
+    @if (couponId() !== undefined) {
+      <div class="customer-filter" role="status">
+        <i class="pi pi-ticket" aria-hidden="true"></i>
+        <span>{{ 'BOOKINGS.COUPON_FILTER' | translate: { code: couponLabel() } }}</span>
+        <app-button variant="ghost" size="sm" iconClass="pi pi-times" (clicked)="clearCoupon()">
+          {{ 'BOOKINGS.CUSTOMER_FILTER_CLEAR' | translate }}
+        </app-button>
+      </div>
+    }
+
     <div class="toolbar">
-      @if (customerId() === undefined) {
+      @if (!scoped()) {
         <app-filter-select
           [label]="'BOOKINGS.FILTER.BRANCH' | translate"
           [options]="branchOptions()"
@@ -45,7 +56,7 @@
         [clearLabel]="'COMMON.CLEAR' | translate"
         (search)="onSearch($event)"
       />
-      @if (customerId() === undefined) {
+      @if (!scoped()) {
         <app-filter-select
           [label]="'BOOKINGS.FILTER.BARBER' | translate"
           [options]="barberOptions()"

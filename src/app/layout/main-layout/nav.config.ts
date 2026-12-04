@@ -103,6 +103,13 @@ export const NAV_SECTIONS: NavSection[] = [
         route: "/main/offers",
         permission: PERMISSIONS.Offer.View,
       },
+      {
+        id: "coupons",
+        labelKey: "LAYOUT.NAV.COUPONS",
+        icon: "pi pi-ticket",
+        route: "/main/coupons",
+        permission: PERMISSIONS.Coupon.View,
+      },
     ],
   },
   {

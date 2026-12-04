@@ -13,6 +13,7 @@ import {
   cairoStartAt,
 } from "@modules/bookings/utils/booking-dates.util";
 import { addDays, cairoToday } from "../../modules/offers/utils/offer-dates.util";
+import { SEED_COUPON_SUMMER20, buildCouponSeed, couponDiscountFor } from "./mock-coupons";
 import type {
   MockBarber,
   MockBooking,
@@ -50,9 +51,12 @@ export function bookingSubtotal(b: MockBooking): number {
   return round2(b.items.reduce((sum, item) => sum + item.price, 0));
 }
 
-/** What the customer TRANSFERS: the subtotal minus the points discount (0 = paid with points). */
+/**
+ * What the customer TRANSFERS: the subtotal minus the coupon and the points discount (0 = paid
+ * fully with points).
+ */
 export function bookingTotal(b: MockBooking): number {
-  return round2(bookingSubtotal(b) - b.pointsDiscount);
+  return round2(bookingSubtotal(b) - b.couponDiscount - b.pointsDiscount);
 }
 
 /**
@@ -314,6 +318,8 @@ interface SeedRow {
   byBranch?: string;
   /** Points the customer used (a Points booking uses enough for the whole price). */
   points?: number;
+  /** The seed coupon the customer used (its discount is worked out from the booking's subtotal). */
+  coupon?: number;
 }
 
 const R = BookingType.Regular;
@@ -370,7 +376,7 @@ const BRANCH_CANCEL_NOTE = "The barber is sick and no other barber is available"
  * - 408 Cancelled by the customer — refund already sent;
  * - 409 Cancelled by the branch (VIP) — a full refund is owed;
  * - 410 PendingReview, paid fully with points — no screenshot, no money to give back;
- * - 411 Confirmed, EGP 40 off with 400 points — the transfer is for the rest;
+ * - 411 Confirmed, with the SUMMER20 coupon and EGP 40 off with 400 points — the transfer is the rest;
  * - 412 Cancelled by the customer, paid fully with points — the points came back, no refund.
  *
  * (The three points bookings are the only ones beyond "one per status".)
@@ -396,7 +402,11 @@ const SEED: ReadonlyArray<[number, SeedRow[]]> = [
       row("-1@15:00", 1, R, CN, [1], INSTA, 7, { refund: SENT }),
       row("-3@12:30", 1, V, CN, [1, 3], WALLET, 8, { refund: WAITING, byBranch: "Mona Ibrahim" }),
       row(30, 0, R, PR, [1], POINTS, 4, { waiting: 5 }),
-      row(240, 0, R, CF, [1, 2], INSTA, 1, { approvedAgo: 40, points: 400 }),
+      row(240, 0, R, CF, [1, 2], INSTA, 1, {
+        approvedAgo: 40,
+        points: 400,
+        coupon: SEED_COUPON_SUMMER20,
+      }),
       row("-1@17:00", 1, R, CN, [1], POINTS, 4),
     ],
   ],
@@ -418,6 +428,7 @@ export function buildMockBookingSeed(
   db: BookingSeedSource,
   now: Date,
 ): { customers: MockCustomer[]; bookings: MockBooking[] } {
+  const couponSeed = buildCouponSeed(now);
   const customers: MockCustomer[] = CUSTOMERS.map(([fullName, phoneNumber], index) => ({
     id: FIRST_CUSTOMER_ID + index,
     fullName,
@@ -473,11 +484,15 @@ export function buildMockBookingSeed(
 
       const id = nextId++;
       const subtotal = items.reduce((sum, item) => sum + item.price, 0);
+      const coupon = seedRow.coupon ? couponSeed.find((c) => c.id === seedRow.coupon) : undefined;
+      const couponDiscount = coupon ? couponDiscountFor(coupon, subtotal) : 0;
       const pointsUsed =
-        seedRow.method === POINTS ? Math.round(subtotal * POINTS_PER_EGP) : (seedRow.points ?? 0);
+        seedRow.method === POINTS
+          ? Math.round((subtotal - couponDiscount) * POINTS_PER_EGP)
+          : (seedRow.points ?? 0);
       const pointsDiscount = round2(pointsUsed / POINTS_PER_EGP);
-      // what the customer transferred — a refund never gives back points money
-      const total = round2(subtotal - pointsDiscount);
+      // what the customer transferred — a refund never gives back coupon or points money
+      const total = round2(subtotal - couponDiscount - pointsDiscount);
       const ago = (minutes: number): string =>
         new Date(now.getTime() - minutes * MINUTE).toISOString();
 
@@ -508,6 +523,9 @@ export function buildMockBookingSeed(
         startAt: startAtOf(seedRow.when, now),
         items,
         paymentMethod: seedRow.method,
+        couponId: coupon?.id ?? null,
+        couponCode: coupon?.code ?? null,
+        couponDiscount,
         pointsUsed,
         pointsDiscount,
         proofShortfall: seedRow.short ?? 0,
@@ -564,6 +582,9 @@ export function upcomingBookingsFor(barberId: number, count: number, branchId = 
     startAt: cairoStartAt(60 * (i + 1), now),
     items: [{ serviceId: 1, nameAr: "قص شعر", nameEn: "Haircut", durationMinutes: 30, price: 100 }],
     paymentMethod: PaymentMethod.InstaPay,
+    couponId: null,
+    couponCode: null,
+    couponDiscount: 0,
     pointsUsed: 0,
     pointsDiscount: 0,
     proofShortfall: 0,

@@ -206,6 +206,14 @@
   font-weight: v.$fw-regular;
 }
 
+// The coupon code under "Coupon discount": a code, so left-to-right and monospaced.
+.summary__code {
+  direction: ltr;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.04em;
+  unicode-bidi: isolate;
+}
+
 // What happened to the points of a booking that ended without a visit.
 .points-note {
   display: flex;

@@ -118,6 +118,17 @@
                 <dd class="u-num">{{ view()!.subtotal }}</dd>
               </div>
             }
+            @if (view()!.couponDiscount; as discount) {
+              <div class="summary__row summary__row--points">
+                <dt>
+                  {{ 'BOOKINGS.DETAILS.COUPON_DISCOUNT' | translate }}
+                  @if (view()!.couponCode) {
+                    <span class="summary__sub summary__code">{{ view()!.couponCode }}</span>
+                  }
+                </dt>
+                <dd class="u-num">{{ discount }}</dd>
+              </div>
+            }
             @if (view()!.pointsDiscount; as discount) {
               <div class="summary__row summary__row--points">
                 <dt>

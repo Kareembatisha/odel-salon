@@ -1,0 +1,79 @@
+<div class="odl-page">
+  @if (state() === 'failed') {
+    <a class="back" routerLink="/main/coupons">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>{{ 'COUPONS.BACK' | translate }}
+    </a>
+    <div class="odl-card"><app-failed-state (retry)="load()" /></div>
+  } @else if (state() === 'loading' || !view()) {
+    <div class="skeletons" aria-busy="true">
+      <app-skeleton width="30%" height="16px" />
+      <div class="odl-card sk-card"><app-skeleton height="64px" /></div>
+      <app-skeleton height="68px" />
+      <div class="layout">
+        <div class="odl-card sk-card"><app-skeleton height="160px" /></div>
+        <div class="odl-card sk-card"><app-skeleton height="160px" /></div>
+      </div>
+    </div>
+  } @else {
+    <app-details-hero
+      [title]="view()!.code"
+      [subtitle]="view()!.name"
+      backLink="/main/coupons"
+      [backLabel]="'COUPONS.BACK' | translate"
+    >
+      <app-status-badge dhBadges [variant]="view()!.statusVariant">{{ view()!.statusLabel }}</app-status-badge>
+      <div dhActions class="actions">
+        @if (canViewBookings() && view()!.usedCount > 0) {
+          <app-button variant="primary" iconClass="pi pi-calendar" [link]="['/main/bookings']" [queryParams]="{ couponId: id }">
+            {{ 'COUPONS.DETAILS.VIEW_BOOKINGS' | translate }}
+          </app-button>
+        }
+        @if (canEdit()) {
+          <app-button variant="secondary" iconClass="pi pi-pencil" [link]="['/main/coupons', id, 'edit']">
+            {{ 'COMMON.EDIT' | translate }}
+          </app-button>
+          @if (view()!.canToggle) {
+            <app-button variant="secondary" [iconClass]="view()!.stopped ? 'pi pi-play' : 'pi pi-pause'" [disabled]="saving()" (clicked)="toggle()">
+              {{ (view()!.stopped ? 'COUPONS.RESUME' : 'COUPONS.STOP') | translate }}
+            </app-button>
+          }
+        }
+        @if (canDelete()) {
+          <app-button variant="ghost" iconClass="pi pi-trash" [disabled]="!view()!.canDelete"
+            [ariaLabel]="(view()!.canDelete ? 'COUPONS.DELETE_LABEL' : 'COUPONS.DELETE_USED_LABEL') | translate: { code: view()!.code, count: view()!.usedCount }"
+            (clicked)="askDelete()">
+            {{ 'COMMON.DELETE' | translate }}
+          </app-button>
+        }
+      </div>
+    </app-details-hero>
+
+    <app-key-facts [items]="view()!.facts" [label]="'COUPONS.DETAILS.STATS' | translate" />
+
+    <div class="layout">
+      <app-details-section [title]="'COUPONS.DETAILS.RULE' | translate">
+        <p class="discount">{{ view()!.discount }}</p>
+        <ul class="rule">
+          @for (line of view()!.rule; track line) {
+            <li>{{ line }}</li>
+          }
+        </ul>
+      </app-details-section>
+
+      <app-details-section [title]="'COUPONS.DETAILS.INFO' | translate">
+        <app-info-list [items]="view()!.info" />
+      </app-details-section>
+    </div>
+  }
+</div>
+
+<app-confirm-modal
+  [isOpen]="confirmingDelete()"
+  [title]="'COUPONS.DELETE.TITLE_ONE' | translate"
+  [message]="deleteMessage()"
+  [confirmLabel]="'COMMON.DELETE' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [busy]="saving()"
+  (confirm)="confirmDelete()"
+  (cancel)="confirmingDelete.set(false)"
+/>

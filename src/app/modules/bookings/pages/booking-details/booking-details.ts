@@ -127,6 +127,10 @@ export interface BookingView {
   paidWithPoints: boolean;
   /** The subtotal row shows when there are several services OR points took something off. */
   showSubtotal: boolean;
+  /** "−EGP 50" — the coupon discount; null when no coupon was used. */
+  couponDiscount: string | null;
+  /** The code of that coupon ("SUMMER20"). */
+  couponCode: string | null;
   /** "−EGP 40" — the points discount; null when no points were used. */
   pointsDiscount: string | null;
   /** "400 points" — what the discount cost; null when no points were used. */
@@ -535,6 +539,7 @@ export class BookingDetailsPage implements OnInit {
       : formatBookingTime(b.startAt, lang);
     const branch = localizedName(b.branch, lang);
     const usedPoints = b.payment.pointsUsed > 0;
+    const usedCoupon = b.payment.couponCode !== null || b.payment.couponDiscount > 0;
     const paidWithPoints = b.payment.method === PaymentMethod.Points;
     const pointsText = usedPoints
       ? t("BOOKINGS.DETAILS.POINTS_COUNT", { count: number(b.payment.pointsUsed) })
@@ -705,7 +710,9 @@ export class BookingDetailsPage implements OnInit {
       subtotal: price(b.payment.subtotal),
       total: paidWithPoints ? t("BOOKINGS.PAID_WITH_POINTS") : price(b.payment.totalPrice),
       paidWithPoints,
-      showSubtotal: b.items.length > 1 || usedPoints,
+      showSubtotal: b.items.length > 1 || usedPoints || usedCoupon,
+      couponDiscount: usedCoupon ? `−${price(b.payment.couponDiscount)}` : null,
+      couponCode: b.payment.couponCode,
       pointsDiscount: usedPoints ? `−${price(b.payment.pointsDiscount)}` : null,
       pointsUsed: pointsText,
       pointsNote,

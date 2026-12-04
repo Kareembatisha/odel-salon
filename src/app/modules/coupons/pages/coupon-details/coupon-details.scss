@@ -1,0 +1,83 @@
+@use "styles/variables" as v;
+
+:host {
+  display: block;
+  width: 100%;
+  color: v.$text;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  align-self: flex-start;
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
+  font-weight: v.$fw-semibold;
+  text-decoration: none;
+
+  &:hover {
+    color: v.$text;
+  }
+  i {
+    font-size: v.$text-xs;
+  }
+}
+:host-context([dir="rtl"]) .back i {
+  transform: scaleX(-1);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: v.$space-5;
+  align-items: start;
+}
+
+.discount {
+  margin: 0 0 v.$space-3;
+  color: v.$primary-text;
+  font-size: v.$text-xl;
+  font-weight: v.$fw-bold;
+}
+
+.rule {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
+  line-height: 1.6;
+
+  li::before {
+    content: "•";
+    margin-inline-end: v.$space-2;
+    color: v.$primary-text;
+  }
+}
+
+.skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+}
+.sk-card {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+}
+
+@media (max-width: 1023px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

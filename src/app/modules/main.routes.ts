@@ -223,6 +223,46 @@ export const MAIN_ROUTES: Routes = [
   },
 
   {
+    path: "coupons",
+    canActivate: [permissionGuard],
+    data: {
+      permission: PERMISSIONS.Coupon.View,
+      breadcrumb: "LAYOUT.NAV.COUPONS",
+    },
+    loadComponent: () =>
+      import("./coupons/pages/coupons-list/coupons-list").then((m) => m.CouponsList),
+  },
+  {
+    path: "coupons/new",
+    canActivate: [permissionGuard],
+    data: {
+      permission: PERMISSIONS.Coupon.Create,
+      breadcrumb: ["LAYOUT.NAV.COUPONS", "COUPONS.FORM.CREATE_TITLE"],
+    },
+    loadComponent: () =>
+      import("./coupons/pages/coupon-form/coupon-form").then((m) => m.CouponForm),
+  },
+  {
+    path: "coupons/:id/edit",
+    canActivate: [permissionGuard],
+    data: {
+      permission: PERMISSIONS.Coupon.Edit,
+      breadcrumb: ["LAYOUT.NAV.COUPONS", "COUPONS.FORM.EDIT_TITLE"],
+    },
+    loadComponent: () =>
+      import("./coupons/pages/coupon-form/coupon-form").then((m) => m.CouponForm),
+  },
+  {
+    path: "coupons/:id",
+    canActivate: [permissionGuard],
+    data: {
+      permission: PERMISSIONS.Coupon.View,
+      breadcrumb: ["LAYOUT.NAV.COUPONS", "COUPONS.DETAILS.BREADCRUMB"],
+    },
+    loadComponent: () =>
+      import("./coupons/pages/coupon-details/coupon-details").then((m) => m.CouponDetailsPage),
+  },
+  {
     path: "services/new",
     canActivate: [permissionGuard],
     data: {
