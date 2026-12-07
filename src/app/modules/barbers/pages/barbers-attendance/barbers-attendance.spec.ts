@@ -52,8 +52,10 @@ describe("BarbersAttendance", () => {
 
   const el = () => fixture.nativeElement as HTMLElement;
   const text = () => el().textContent ?? "";
-  const items = () => Array.from(el().querySelectorAll<HTMLElement>("ul.sheet li.row"));
-  const toggleOf = (li: HTMLElement) => li.querySelector<HTMLButtonElement>("app-switch button")!;
+  const items = () => Array.from(el().querySelectorAll<HTMLElement>("ul.grid li.card"));
+  const present = (li: HTMLElement) =>
+    li.querySelector<HTMLButtonElement>(".choice__btn--present")!;
+  const absent = (li: HTMLElement) => li.querySelector<HTMLButtonElement>(".choice__btn--absent")!;
   const select = () => el().querySelector<HTMLSelectElement>("app-filter-select select")!;
 
   async function open() {
@@ -105,7 +107,7 @@ describe("BarbersAttendance", () => {
       "Branch A",
       "Branch B",
     ]);
-    expect(items().map((li) => li.querySelector(".row__name")?.textContent?.trim())).toEqual([
+    expect(items().map((li) => li.querySelector(".card__name")?.textContent?.trim())).toEqual([
       "Barber 10",
       "Barber 11",
       "Barber 12",
@@ -120,14 +122,36 @@ describe("BarbersAttendance", () => {
     expect(el().querySelector(".today")?.textContent).toContain(year);
   });
 
-  it("shows the Present / Absent state with the switch on for present barbers", async () => {
+  it("shows the Present / Absent state with the matching button pressed", async () => {
     await open();
-    const [present, absent] = items();
+    const [here, away] = items();
 
-    expect(present.textContent).toContain("Present");
-    expect(toggleOf(present).getAttribute("aria-checked")).toBe("true");
-    expect(absent.textContent).toContain("Absent");
-    expect(toggleOf(absent).getAttribute("aria-checked")).toBe("false");
+    expect(here.textContent).toContain("Present");
+    expect(present(here).getAttribute("aria-pressed")).toBe("true");
+    expect(absent(here).getAttribute("aria-pressed")).toBe("false");
+    expect(away.textContent).toContain("Absent");
+    expect(absent(away).getAttribute("aria-pressed")).toBe("true");
+    expect(present(away).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("explains the screen, and filters the cards with the All / Present / Absent tabs", async () => {
+    await open();
+
+    expect(el().querySelector("details.guide")).not.toBeNull();
+    const tabs = Array.from(el().querySelectorAll<HTMLElement>("app-tabs [role=tab]"));
+    expect(tabs).toHaveLength(3);
+
+    tabs[1].click(); // Present
+    fixture.detectChanges();
+    expect(items()).toHaveLength(1);
+
+    tabs[2].click(); // Absent
+    fixture.detectChanges();
+    expect(items()).toHaveLength(2);
+
+    tabs[0].click();
+    fixture.detectChanges();
+    expect(items()).toHaveLength(3);
   });
 
   it("shows the upcoming bookings count, singular and plural", async () => {
@@ -140,16 +164,16 @@ describe("BarbersAttendance", () => {
     expect(one.textContent).not.toContain("1 upcoming bookings");
   });
 
-  it("disables the switch of a present barber with bookings and says why", async () => {
+  it("disables Absent for a present barber with bookings and says why", async () => {
     await open();
     const [locked, free, absentWithBooking] = items();
 
-    expect(toggleOf(locked).disabled).toBe(true);
+    expect(absent(locked).disabled).toBe(true);
     expect(locked.textContent).toContain("Can’t be marked absent");
-    expect(toggleOf(locked).getAttribute("aria-label")).toContain("Barber 10");
+    expect(absent(locked).getAttribute("aria-label")).toContain("Barber 10");
     // Absent barbers can be marked present even when they have bookings; free ones too.
-    expect(toggleOf(free).disabled).toBe(false);
-    expect(toggleOf(absentWithBooking).disabled).toBe(false);
+    expect(present(free).disabled).toBe(false);
+    expect(present(absentWithBooking).disabled).toBe(false);
     expect(absentWithBooking.textContent).not.toContain("Can’t be marked absent");
   });
 
@@ -161,13 +185,13 @@ describe("BarbersAttendance", () => {
       row(12, { upcomingBookingsCount: 1 }),
     ]);
 
-    toggleOf(items()[1]).click();
+    present(items()[1]).click();
     await settle();
 
     expect(repo.puts).toEqual([{ barbers: [{ barberId: 11, isPresent: true }] }]);
     expect(repo.sheetCalls).toEqual([1, 1]); // opened + reloaded after the save
     expect(text()).toContain("2 of 3 present");
-    expect(toggleOf(items()[1]).getAttribute("aria-checked")).toBe("true");
+    expect(present(items()[1]).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("marks a present barber without bookings absent", async () => {
@@ -175,7 +199,7 @@ describe("BarbersAttendance", () => {
     await open();
     repo.sheets.set(1, [row(11, { isPresent: false })]);
 
-    toggleOf(items()[0]).click();
+    absent(items()[0]).click();
     await settle();
 
     expect(repo.puts).toEqual([{ barbers: [{ barberId: 11, isPresent: false }] }]);
@@ -186,7 +210,7 @@ describe("BarbersAttendance", () => {
     await open();
     const success = vi.spyOn(TestBed.inject(NotificationService), "success");
 
-    toggleOf(items()[1]).click();
+    present(items()[1]).click();
     await settle();
 
     expect(success).not.toHaveBeenCalled();
@@ -200,11 +224,12 @@ describe("BarbersAttendance", () => {
     const hold = new Subject<ApiResponse<null>>();
     repo.putResult = () => hold;
 
-    toggleOf(items()[1]).click();
+    present(items()[1]).click();
     fixture.detectChanges();
 
-    expect(toggleOf(items()[1]).disabled).toBe(true);
-    expect(toggleOf(items()[2]).disabled).toBe(false);
+    expect(present(items()[1]).disabled).toBe(true);
+    expect(absent(items()[1]).disabled).toBe(true);
+    expect(present(items()[2]).disabled).toBe(false);
 
     hold.next(ok(null));
     hold.complete();
@@ -216,12 +241,12 @@ describe("BarbersAttendance", () => {
     await open();
     repo.putResult = () => throwError(() => ({ status: 500 }));
 
-    toggleOf(items()[1]).click();
+    present(items()[1]).click();
     await settle();
 
-    expect(toggleOf(items()[1]).getAttribute("aria-checked")).toBe("false");
+    expect(present(items()[1]).getAttribute("aria-pressed")).toBe("false");
     expect(el().querySelector('[role="status"]')?.textContent?.trim()).toBe("");
-    expect(toggleOf(items()[1]).disabled).toBe(false);
+    expect(present(items()[1]).disabled).toBe(false);
   });
 
   it("a 409 (bookings appeared after the sheet loaded) refreshes the sheet with the new count", async () => {
@@ -231,12 +256,12 @@ describe("BarbersAttendance", () => {
 
     repo.sheets.set(1, [row(11, { isPresent: true, upcomingBookingsCount: 3 })]);
     repo.putResult = () => throwError(() => ({ status: 409 }));
-    toggleOf(items()[0]).click();
+    absent(items()[0]).click();
     await settle();
 
     expect(items()[0].textContent).toContain("3 upcoming bookings");
-    expect(toggleOf(items()[0]).disabled).toBe(true);
-    expect(toggleOf(items()[0]).getAttribute("aria-checked")).toBe("true");
+    expect(absent(items()[0]).disabled).toBe(true);
+    expect(present(items()[0]).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("switching branch shows the other branch's sheet", async () => {
@@ -247,7 +272,7 @@ describe("BarbersAttendance", () => {
     await settle();
 
     expect(repo.sheetCalls).toEqual([1, 2]);
-    expect(items().map((li) => li.querySelector(".row__name")?.textContent?.trim())).toEqual([
+    expect(items().map((li) => li.querySelector(".card__name")?.textContent?.trim())).toEqual([
       "Barber 20",
     ]);
     expect(text()).toContain("0 of 1 present");
@@ -255,7 +280,7 @@ describe("BarbersAttendance", () => {
 
   it("clears the announcement when the branch changes", async () => {
     await open();
-    toggleOf(items()[1]).click();
+    present(items()[1]).click();
     await settle();
     expect(el().querySelector('[role="status"]')?.textContent).toContain("marked present");
 
@@ -266,12 +291,12 @@ describe("BarbersAttendance", () => {
     expect(el().querySelector('[role="status"]')?.textContent?.trim()).toBe("");
   });
 
-  it("hides the switches when the user cannot mark attendance (the route guard is the boundary)", async () => {
+  it("hides the buttons when the user cannot mark attendance (the route guard is the boundary)", async () => {
     granted = [];
     await open();
 
     expect(items()).toHaveLength(3);
-    expect(el().querySelectorAll("app-switch")).toHaveLength(0);
+    expect(el().querySelectorAll(".choice")).toHaveLength(0);
   });
 
   it("does not send anything if toggled without the permission", async () => {
@@ -323,7 +348,7 @@ describe("BarbersAttendance", () => {
   it("keeps the rows on screen when a later reload fails", async () => {
     await open();
     repo.getAttendance = () => throwError(() => ({ status: 500 }));
-    toggleOf(items()[1]).click(); // save OK → reload fails
+    present(items()[1]).click(); // save OK → reload fails
     await settle();
 
     expect(items()).toHaveLength(3);

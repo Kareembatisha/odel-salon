@@ -1,0 +1,179 @@
+<div class="odl-page">
+  <app-page-header [title]="'REPORTS.TITLE' | translate" [subtitle]="'REPORTS.SUBTITLE' | translate">
+    <div class="exports">
+      <app-button variant="secondary" iconClass="pi pi-file-excel" [loading]="exporting() === excelFormat"
+        [disabled]="exporting() !== null || !!rangeError()" (clicked)="exportAs(excelFormat)">
+        {{ 'REPORTS.EXPORT_EXCEL' | translate }}
+      </app-button>
+      <app-button variant="secondary" iconClass="pi pi-file-pdf" [loading]="exporting() === pdfFormat"
+        [disabled]="exporting() !== null || !!rangeError()" (clicked)="exportAs(pdfFormat)">
+        {{ 'REPORTS.EXPORT_PDF' | translate }}
+      </app-button>
+    </div>
+  </app-page-header>
+
+  <!-- The filters -->
+  <section class="odl-card filters" [attr.aria-label]="'REPORTS.FILTER.LABEL' | translate">
+    <div class="filters__row">
+      <app-segmented [options]="periodOptions()" [value]="filters().period"
+        [ariaLabel]="'REPORTS.FILTER.PERIOD' | translate" (changed)="onPeriod($event)" />
+      <app-filter-select [label]="'REPORTS.FILTER.BRANCH' | translate" [options]="branchOptions()"
+        [value]="filters().branchId !== undefined ? '' + filters().branchId : ''" (changed)="onBranch($event)" />
+      <app-filter-select [label]="'REPORTS.FILTER.TYPE' | translate" [options]="typeOptions()"
+        [value]="filters().type !== undefined ? '' + filters().type : ''" (changed)="onType($event)" />
+    </div>
+
+    @if (isCustom()) {
+      <div class="filters__range">
+        <app-float-label-input label="REPORTS.FILTER.FROM" type="date" iconLeft="pi pi-calendar" [ltr]="true"
+          [max]="today" [errorMessage]="rangeError()" [formControl]="fromControl" />
+        <app-float-label-input label="REPORTS.FILTER.TO" type="date" iconLeft="pi pi-calendar" [ltr]="true"
+          [min]="fromControl.value" [max]="today" [formControl]="toControl" />
+      </div>
+    }
+
+    @if (periodCaption(); as caption) {
+      <p class="filters__caption"><i class="pi pi-info-circle" aria-hidden="true"></i>{{ caption }}</p>
+    }
+  </section>
+
+  @if (hasError() && !report()) {
+    <div class="odl-card"><app-failed-state (retry)="reload()" /></div>
+  } @else if (!report()) {
+    <div class="skeletons" aria-busy="true">
+      <div class="kpis">
+        @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+          <div class="odl-card sk-card"><app-skeleton width="50%" height="14px" /><app-skeleton width="70%" height="26px" /></div>
+        }
+      </div>
+      <div class="odl-card"><app-skeleton height="240px" /></div>
+    </div>
+  } @else {
+    <div class="content" [class.content--busy]="loading()" [attr.aria-busy]="loading()">
+      <!-- The key figures -->
+      <ul class="kpis">
+        @for (kpi of kpis(); track kpi.id) {
+          <li class="odl-card kpi">
+            <span class="kpi__label"><i [class]="kpi.icon" aria-hidden="true"></i>{{ kpi.label }}</span>
+            <span class="kpi__value u-num">{{ kpi.value }}</span>
+            @if (kpi.detail) { <span class="kpi__detail">{{ kpi.detail }}</span> }
+            @if (kpi.change) {
+              <span class="kpi__change" [class.kpi__change--good]="kpi.good === true" [class.kpi__change--bad]="kpi.good === false">
+                @if (kpi.good === true) { <i class="pi pi-arrow-up-right" aria-hidden="true"></i> }
+                @if (kpi.good === false) { <i class="pi pi-arrow-down-right" aria-hidden="true"></i> }
+                {{ kpi.change }}
+              </span>
+            }
+          </li>
+        }
+      </ul>
+
+      <!-- Revenue -->
+      <app-details-section [title]="chartTitleKey() | translate">
+        <app-revenue-chart [revenue]="report()!.revenue" />
+      </app-details-section>
+
+      <div class="pair">
+        <app-details-section [title]="'REPORTS.TYPES.TITLE' | translate">
+          <ul class="shares">
+            @for (row of typeRows(); track row.key) {
+              <li class="share">
+                <span class="share__head"><span>{{ row.label }}</span><span class="u-num">{{ row.value }}</span></span>
+                <span class="share__bar" aria-hidden="true"><span class="share__fill" [style.width.%]="row.width"></span></span>
+              </li>
+            }
+          </ul>
+        </app-details-section>
+
+        <app-details-section [title]="'REPORTS.MOST_BOOKED.TITLE' | translate">
+          @if (!mostBookedRows().length) {
+            <p class="muted">{{ 'REPORTS.MOST_BOOKED.EMPTY' | translate }}</p>
+          } @else {
+            <ul class="shares">
+              @for (row of mostBookedRows(); track row.key) {
+                <li class="share">
+                  <span class="share__head">
+                    <span class="share__name">{{ row.label }} @if (row.badge) { <app-status-badge variant="neutral">{{ row.badge }}</app-status-badge> }</span>
+                    <span class="u-num">{{ row.value }}</span>
+                  </span>
+                  <span class="share__bar" aria-hidden="true"><span class="share__fill" [style.width.%]="row.width"></span></span>
+                </li>
+              }
+            </ul>
+          }
+        </app-details-section>
+      </div>
+
+      <!-- Peak hours -->
+      <app-details-section [title]="'REPORTS.PEAK.TITLE' | translate">
+        <app-peak-hours [peakHours]="report()!.peakHours" />
+      </app-details-section>
+
+      <!-- Branch comparison -->
+      <app-details-section [title]="'REPORTS.BRANCHES.TITLE' | translate">
+        <app-data-table [data]="branchRows()" [totalRecords]="branchRows().length" [page]="1"
+          [pageSize]="branchRows().length || 1" [caption]="'REPORTS.BRANCHES.TITLE' | translate"
+          [emptyTitle]="'REPORTS.BRANCHES.EMPTY' | translate" emptyIcon="pi pi-building">
+          <ng-template odlCol="name" [label]="'REPORTS.BRANCHES.COL_BRANCH' | translate" width="30%" let-row>
+            <span class="strong" [class.picked]="row.selected">{{ row.name }}</span>
+          </ng-template>
+          <ng-template odlCol="revenue" [label]="'REPORTS.BRANCHES.COL_REVENUE' | translate" align="end" let-row><span class="u-num">{{ row.revenue }}</span></ng-template>
+          <ng-template odlCol="bookings" [label]="'REPORTS.BRANCHES.COL_BOOKINGS' | translate" align="end" let-row><span class="u-num">{{ row.bookings }}</span></ng-template>
+          <ng-template odlCol="missed" [label]="'REPORTS.BRANCHES.COL_MISSED' | translate" align="end" let-row><span class="u-num">{{ row.missedRate }}</span></ng-template>
+          <ng-template odlCol="rating" [label]="'REPORTS.BRANCHES.COL_RATING' | translate" align="end" let-row><span class="u-num">{{ row.rating }}</span></ng-template>
+
+          <ng-template odlCard let-row>
+            <div class="card__top"><span class="strong" [class.picked]="row.selected">{{ row.name }}</span><span class="u-num strong">{{ row.revenue }}</span></div>
+            <div class="card__meta">
+              <span>{{ 'REPORTS.BRANCHES.COL_BOOKINGS' | translate }}: <span class="u-num">{{ row.bookings }}</span></span>
+              <span>{{ 'REPORTS.BRANCHES.COL_MISSED' | translate }}: <span class="u-num">{{ row.missedRate }}</span></span>
+              <span>{{ 'REPORTS.BRANCHES.COL_RATING' | translate }}: <span class="u-num">{{ row.rating }}</span></span>
+            </div>
+          </ng-template>
+        </app-data-table>
+      </app-details-section>
+
+      <!-- Barber performance: its own branch picker and its own call -->
+      <app-details-section [title]="'REPORTS.BARBERS.TITLE' | translate">
+        <div class="barber-filter">
+          <app-filter-select [label]="'REPORTS.BARBERS.BRANCH' | translate" [options]="branchOptions()"
+            [value]="barberBranchValue()" (changed)="onBarberBranch($event)" />
+        </div>
+
+        @if (barbersError() && !barbersLoaded()) {
+          <app-failed-state [compact]="true" (retry)="reloadBarbers()" />
+        } @else {
+          <app-data-table [data]="barberRows()" [totalRecords]="barberRows().length" [page]="1"
+            [pageSize]="barberRows().length || 1" [loading]="barbersLoading()" [caption]="'REPORTS.BARBERS.TITLE' | translate"
+            [emptyTitle]="'REPORTS.BARBERS.EMPTY' | translate" emptyIcon="pi pi-users">
+            <ng-template odlCol="name" [label]="'REPORTS.BARBERS.COL_BARBER' | translate" width="28%" let-row>
+              <span class="who">
+                <app-avatar size="sm" [name]="row.name" [src]="row.imageUrl" />
+                <span class="cell-text">{{ row.name }}</span>
+                @if (!row.isActive) { <app-status-badge variant="neutral">{{ 'REPORTS.BARBERS.SUSPENDED' | translate }}</app-status-badge> }
+              </span>
+            </ng-template>
+            <ng-template odlCol="sessions" [label]="'REPORTS.BARBERS.COL_SESSIONS' | translate" align="end" let-row><span class="u-num">{{ row.sessions }}</span></ng-template>
+            <ng-template odlCol="revenue" [label]="'REPORTS.BARBERS.COL_REVENUE' | translate" align="end" let-row><span class="u-num">{{ row.revenue }}</span></ng-template>
+            <ng-template odlCol="rating" [label]="'REPORTS.BARBERS.COL_RATING' | translate" align="end" let-row><span class="u-num">{{ row.rating }} <span class="muted">({{ row.reviews }})</span></span></ng-template>
+            <ng-template odlCol="noShows" [label]="'REPORTS.BARBERS.COL_NO_SHOWS' | translate" align="end" let-row><span class="u-num">{{ row.noShows }}</span></ng-template>
+            <ng-template odlCol="home" [label]="'REPORTS.BARBERS.COL_HOME' | translate" align="end" let-row><span class="u-num">{{ row.homeVisits }}</span></ng-template>
+
+            <ng-template odlCard let-row>
+              <div class="card__top">
+                <span class="who"><app-avatar size="sm" [name]="row.name" [src]="row.imageUrl" /><span class="strong">{{ row.name }}</span></span>
+                <span class="u-num strong">{{ row.revenue }}</span>
+              </div>
+              <div class="card__meta">
+                <span>{{ 'REPORTS.BARBERS.COL_SESSIONS' | translate }}: <span class="u-num">{{ row.sessions }}</span></span>
+                <span>{{ 'REPORTS.BARBERS.COL_RATING' | translate }}: <span class="u-num">{{ row.rating }}</span></span>
+                <span>{{ 'REPORTS.BARBERS.COL_NO_SHOWS' | translate }}: <span class="u-num">{{ row.noShows }}</span></span>
+                <span>{{ 'REPORTS.BARBERS.COL_HOME' | translate }}: <span class="u-num">{{ row.homeVisits }}</span></span>
+              </div>
+            </ng-template>
+          </app-data-table>
+        }
+      </app-details-section>
+    </div>
+  }
+</div>

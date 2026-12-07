@@ -1,0 +1,21 @@
+<div class="chart" role="list" [attr.aria-label]="'REPORTS.REVENUE.CHART_LABEL' | translate">
+  @for (bar of bars(); track $index) {
+    <div class="bar" role="listitem" [attr.aria-label]="bar.title" [attr.title]="bar.title"
+      [class.bar--closed]="bar.closed" [class.bar--best]="bar.best">
+      <span class="bar__track">
+        <span class="bar__fill" [style.height.%]="bar.closed ? 6 : bar.height"></span>
+      </span>
+      <span class="bar__label" [class.bar__label--hidden]="!bar.showLabel" aria-hidden="true">{{ bar.label }}</span>
+    </div>
+  }
+</div>
+
+@if (!hasRevenue()) {
+  <p class="note note--empty">{{ 'REPORTS.REVENUE.EMPTY' | translate }}</p>
+}
+
+<ul class="notes">
+  @if (notes().best; as note) { <li><i class="pi pi-star-fill" aria-hidden="true"></i>{{ note }}</li> }
+  @if (notes().busiest; as note) { <li><i class="pi pi-bolt" aria-hidden="true"></i>{{ note }}</li> }
+  @if (notes().closed; as note) { <li><i class="pi pi-lock" aria-hidden="true"></i>{{ note }}</li> }
+</ul>

@@ -64,6 +64,33 @@
     &:last-child td {
       border-bottom: 0;
     }
+
+    // A row that opens something: say so (pointer, a hover you can actually see, an accent bar at the
+    // start edge, the first cell turns accent) and make it reachable by keyboard.
+    &--clickable {
+      cursor: pointer;
+
+      &:hover:not(.dt__row--selected) {
+        background: v.tint(v.$primary, 7%);
+      }
+      &:hover td:first-child,
+      &:focus-visible td:first-child {
+        box-shadow: inset 3px 0 0 v.$primary;
+      }
+      &:hover td:not(.dt__check):first-of-type,
+      &:hover td.dt__check + td {
+        color: v.$primary-text;
+      }
+      &:focus-visible {
+        outline: 0;
+        background: v.tint(v.$primary, 7%);
+      }
+      // An RTL page puts the accent bar on the right edge, where the row starts.
+      :host-context([dir="rtl"]) &:hover td:first-child,
+      :host-context([dir="rtl"]) &:focus-visible td:first-child {
+        box-shadow: inset -3px 0 0 v.$primary;
+      }
+    }
   }
 
   &__footer {
@@ -169,6 +196,14 @@
       &--selected {
         background: v.$primary-soft;
         border-color: v.$primary-soft-border;
+      }
+      &--clickable:hover {
+        border-color: v.$primary-soft-border;
+        background: v.tint(v.$primary, 5%);
+      }
+      &--clickable:focus-visible {
+        outline: 2px solid v.$primary;
+        outline-offset: 2px;
       }
       &--skeleton {
         flex-direction: row;

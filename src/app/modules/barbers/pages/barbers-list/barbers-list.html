@@ -41,6 +41,7 @@
       [emptyDescription]="(isFiltered() ? 'BARBERS.NO_RESULTS_TEXT' : 'BARBERS.EMPTY_TEXT') | translate"
       emptyIcon="pi pi-user"
       (pageChange)="onPage($event)"
+      [clickable]="true"
       (rowClick)="openEdit($event)"
     >
       <ng-template odlCol="barber" [label]="'BARBERS.COL.BARBER' | translate" width="34%" let-row>

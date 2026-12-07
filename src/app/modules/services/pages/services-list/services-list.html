@@ -83,6 +83,7 @@
         [emptyDescription]="(isFiltered() ? 'SERVICES.NO_RESULTS_TEXT' : 'SERVICES.EMPTY_TEXT') | translate"
         emptyIcon="pi pi-list"
         (pageChange)="onPage($event)"
+        [clickable]="true"
         (rowClick)="openEdit($event)"
       >
         <ng-template odlCol="service" [label]="'SERVICES.COL.SERVICE' | translate" width="26%" let-row>

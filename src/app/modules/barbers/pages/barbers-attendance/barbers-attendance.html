@@ -17,28 +17,54 @@
         [value]="branchId() !== null ? '' + branchId() : ''"
         (changed)="onBranch($event)"
       />
-
-      <div class="toolbar__info">
-        <span class="today"><i class="pi pi-calendar" aria-hidden="true"></i>{{ dateLabel() }}</span>
-        @if (rows().length) {
-          <app-status-badge variant="info" [dot]="false">
-            <span class="u-num">{{ 'BARBERS.ATTENDANCE.SUMMARY' | translate: { present: presentCount(), total: totalCount() } }}</span>
-          </app-status-badge>
-        }
-      </div>
+      <span class="today"><i class="pi pi-calendar" aria-hidden="true"></i>{{ dateLabel() }}</span>
     </div>
+
+    <!-- What this screen is for, in three steps. Open by default; collapse it once you know it. -->
+    <details class="odl-card guide" open>
+      <summary class="guide__head">
+        <i class="pi pi-info-circle guide__icon" aria-hidden="true"></i>
+        <span class="guide__title">{{ 'BARBERS.ATTENDANCE.GUIDE.TITLE' | translate }}</span>
+        <i class="pi pi-chevron-down guide__caret" aria-hidden="true"></i>
+      </summary>
+      <ol class="guide__steps">
+        <li class="guide__step">
+          <span class="guide__num u-num" aria-hidden="true">1</span>
+          <span>
+            <strong>{{ 'BARBERS.ATTENDANCE.GUIDE.STEP1_TITLE' | translate }}</strong>
+            {{ 'BARBERS.ATTENDANCE.GUIDE.STEP1_TEXT' | translate }}
+          </span>
+        </li>
+        <li class="guide__step">
+          <span class="guide__num u-num" aria-hidden="true">2</span>
+          <span>
+            <strong>{{ 'BARBERS.ATTENDANCE.GUIDE.STEP2_TITLE' | translate }}</strong>
+            {{ 'BARBERS.ATTENDANCE.GUIDE.STEP2_TEXT' | translate }}
+          </span>
+        </li>
+        <li class="guide__step">
+          <span class="guide__num u-num" aria-hidden="true">3</span>
+          <span>
+            <strong>{{ 'BARBERS.ATTENDANCE.GUIDE.STEP3_TITLE' | translate }}</strong>
+            {{ 'BARBERS.ATTENDANCE.GUIDE.STEP3_TEXT' | translate }}
+          </span>
+        </li>
+      </ol>
+      <p class="guide__note"><i class="pi pi-lock" aria-hidden="true"></i>{{ 'BARBERS.ATTENDANCE.GUIDE.LOCKED' | translate }}</p>
+    </details>
 
     <!-- Polite live region: there is no success toast, so this says what the last switch saved. -->
     <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement() }}</p>
 
     @if (showSkeleton()) {
-      <div class="odl-card sheet" aria-busy="true">
+      <div class="grid" aria-busy="true">
         @for (n of skeletons; track n) {
-          <div class="row row--skeleton">
-            <app-skeleton shape="circle" width="40px" height="40px" />
-            <span class="row__who"><app-skeleton width="45%" height="16px" /></span>
-            <app-skeleton width="72px" height="24px" />
-            <app-skeleton width="44px" height="24px" />
+          <div class="odl-card card card--skeleton">
+            <div class="card__head">
+              <app-skeleton shape="circle" width="56px" height="56px" />
+              <span class="card__who"><app-skeleton width="60%" height="16px" /></span>
+            </div>
+            <app-skeleton height="44px" />
           </div>
         }
       </div>
@@ -58,42 +84,100 @@
         <div class="odl-card stale"><app-failed-state [compact]="true" (retry)="reload()" /></div>
       }
 
-      <ul class="odl-card sheet" [attr.aria-label]="'BARBERS.ATTENDANCE.LIST_LABEL' | translate" [attr.aria-busy]="loading()">
-        @for (row of rows(); track row.barberId) {
-          <li class="row" [class.row--present]="row.isPresent">
-            <app-avatar size="md" [name]="row.fullName" [src]="row.imageUrl" />
+      <!-- Today at a glance: how many are in, as a number and a bar. -->
+      <section class="odl-card summary" [attr.aria-label]="'BARBERS.ATTENDANCE.LIST_LABEL' | translate">
+        <div class="summary__text">
+          <span class="summary__count u-num">{{ presentCount() }}<small>/{{ totalCount() }}</small></span>
+          <span class="summary__label">{{ 'BARBERS.ATTENDANCE.SUMMARY' | translate: { present: presentCount(), total: totalCount() } }}</span>
+        </div>
+        <div
+          class="summary__bar"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="percent()"
+          [attr.aria-label]="'BARBERS.ATTENDANCE.SUMMARY' | translate: { present: presentCount(), total: totalCount() }"
+        >
+          <span class="summary__fill" [style.width.%]="percent()"></span>
+        </div>
+      </section>
 
-            <span class="row__who">
-              <span class="row__name" [attr.title]="row.fullName">{{ row.fullName }}</span>
-              @if (row.upcomingBookingsCount > 0) {
-                <span class="row__note">
-                  <i class="pi pi-clock" aria-hidden="true"></i>
-                  {{ (row.upcomingBookingsCount === 1 ? 'BARBERS.ATTENDANCE.UPCOMING_ONE' : 'BARBERS.ATTENDANCE.UPCOMING_MANY') | translate: { count: row.upcomingBookingsCount } }}
-                </span>
-              }
-              @if (isLocked(row)) {
-                <span class="row__note row__note--lock">
-                  <i class="pi pi-lock" aria-hidden="true"></i>
-                  {{ 'BARBERS.ATTENDANCE.LOCKED_HINT' | translate }}
-                </span>
-              }
-            </span>
+      <app-tabs
+        [tabs]="tabs()"
+        [value]="filter()"
+        [ariaLabel]="'BARBERS.ATTENDANCE.TABS.LABEL' | translate"
+        idPrefix="attendance-tab"
+        panelId="attendance-panel"
+        (changed)="onFilter($event)"
+      />
 
-            <app-status-badge [variant]="row.isPresent ? 'success' : 'neutral'">
-              {{ (row.isPresent ? 'BARBERS.ATTENDANCE.PRESENT' : 'BARBERS.ATTENDANCE.ABSENT') | translate }}
-            </app-status-badge>
+      <div id="attendance-panel" role="tabpanel" tabindex="-1" [attr.aria-labelledby]="'attendance-tab-' + filter()" class="panel">
+        @if (!visibleRows().length) {
+          <div class="odl-card">
+            <app-empty-state
+              [compact]="true"
+              [title]="(filter() === 'absent' ? 'BARBERS.ATTENDANCE.ALL_PRESENT_TITLE' : 'BARBERS.ATTENDANCE.NONE_PRESENT_TITLE') | translate"
+              [description]="(filter() === 'absent' ? 'BARBERS.ATTENDANCE.ALL_PRESENT_TEXT' : 'BARBERS.ATTENDANCE.NONE_PRESENT_TEXT') | translate"
+              icon="pi pi-users"
+            />
+          </div>
+        } @else {
+          <ul class="grid" [attr.aria-label]="'BARBERS.ATTENDANCE.LIST_LABEL' | translate" [attr.aria-busy]="loading()">
+            @for (row of visibleRows(); track row.barberId) {
+              <li class="odl-card card" [class.card--present]="row.isPresent" [class.card--locked]="isLocked(row)">
+                <div class="card__head">
+                  <app-avatar size="lg" [name]="row.fullName" [src]="row.imageUrl" />
+                  <span class="card__who">
+                    <span class="card__name" [attr.title]="row.fullName">{{ row.fullName }}</span>
+                    <app-status-badge [variant]="row.isPresent ? 'success' : 'neutral'">
+                      {{ (row.isPresent ? 'BARBERS.ATTENDANCE.PRESENT' : 'BARBERS.ATTENDANCE.ABSENT') | translate }}
+                    </app-status-badge>
+                  </span>
+                </div>
 
-            @if (canMark()) {
-              <app-switch
-                [checked]="row.isPresent"
-                [disabled]="isPending(row) || isLocked(row)"
-                [label]="switchLabel(row)"
-                (toggled)="toggle(row, $event)"
-              />
+                @if (row.upcomingBookingsCount > 0) {
+                  <span class="card__chip">
+                    <i class="pi pi-clock" aria-hidden="true"></i>
+                    {{ (row.upcomingBookingsCount === 1 ? 'BARBERS.ATTENDANCE.UPCOMING_ONE' : 'BARBERS.ATTENDANCE.UPCOMING_MANY') | translate: { count: row.upcomingBookingsCount } }}
+                  </span>
+                }
+
+                @if (isLocked(row)) {
+                  <p class="card__lock"><i class="pi pi-lock" aria-hidden="true"></i>{{ 'BARBERS.ATTENDANCE.LOCKED_HINT' | translate }}</p>
+                }
+
+                @if (canMark()) {
+                  <!-- One tap, saved at once: the state you want is the button you press. -->
+                  <div class="choice" role="group" [attr.aria-label]="row.fullName">
+                    <button
+                      type="button"
+                      class="choice__btn choice__btn--present"
+                      [class.choice__btn--on]="row.isPresent"
+                      [attr.aria-pressed]="row.isPresent"
+                      [attr.aria-label]="markLabel(row, true)"
+                      [disabled]="isPending(row)"
+                      (click)="setStatus(row, true)"
+                    >
+                      <i class="pi pi-check" aria-hidden="true"></i>{{ 'BARBERS.ATTENDANCE.PRESENT' | translate }}
+                    </button>
+                    <button
+                      type="button"
+                      class="choice__btn choice__btn--absent"
+                      [class.choice__btn--on]="!row.isPresent"
+                      [attr.aria-pressed]="!row.isPresent"
+                      [attr.aria-label]="markLabel(row, false)"
+                      [disabled]="isPending(row) || isLocked(row)"
+                      (click)="setStatus(row, false)"
+                    >
+                      <i class="pi pi-times" aria-hidden="true"></i>{{ 'BARBERS.ATTENDANCE.ABSENT' | translate }}
+                    </button>
+                  </div>
+                }
+              </li>
             }
-          </li>
+          </ul>
         }
-      </ul>
+      </div>
     }
   }
 </div>

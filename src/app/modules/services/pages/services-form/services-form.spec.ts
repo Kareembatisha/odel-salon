@@ -56,11 +56,11 @@ describe("ServicesForm (rendered against the mock backend)", () => {
     input.dispatchEvent(new Event("input"));
   }
 
-  it("create: shows a price card for every branch and blocks an empty submit with inline errors", async () => {
+  it("create: shows a price row for every branch and blocks an empty submit with inline errors", async () => {
     const fixture = setup();
     const el = await settle(fixture);
     const db = TestBed.inject(MockDb);
-    expect(el.querySelectorAll(".branch-card")).toHaveLength(db.branches.length);
+    expect(el.querySelectorAll("tr.row:not(.row--fill)")).toHaveLength(db.branches.length);
 
     el.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     fixture.detectChanges();
@@ -70,23 +70,27 @@ describe("ServicesForm (rendered against the mock backend)", () => {
     expect(db.services.some((s) => s.nameEn === "Beard sculpt")).toBe(false);
   });
 
-  it('create: "copy to all branches" fills every card, then a valid form creates the service and returns to the list', async () => {
+  it('create: the "All branches" row fills every branch, then a valid form creates the service and returns to the list', async () => {
     const fixture = setup();
     const el = await settle(fixture);
     const db = TestBed.inject(MockDb);
     const navigate = vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
 
-    const inputs = "app-float-label-input input";
-    type(el, inputs, "نحت اللحية", 0);
-    type(el, inputs, "Beard sculpt", 1);
-    // First card: duration, regular, vip.
-    type(el, inputs, "30", 2);
-    type(el, inputs, "120", 3);
-    type(el, inputs, "160", 4);
+    type(el, "app-float-label-input input", "نحت اللحية", 0);
+    type(el, "app-float-label-input input", "Beard sculpt", 1);
+    // The quick-fill row: duration, regular, VIP.
+    const fill = ".row--fill .cell-input";
+    type(el, fill, "30", 0);
+    type(el, fill, "120", 1);
+    type(el, fill, "160", 2);
     fixture.detectChanges();
 
-    el.querySelector<HTMLButtonElement>(".branch-card__foot button")!.click();
+    el.querySelector<HTMLButtonElement>(".row--fill app-button button")!.click();
     fixture.detectChanges();
+    // Every branch row now holds the values.
+    const first = el.querySelectorAll<HTMLInputElement>("tr.row:not(.row--fill) .cell-input");
+    expect([first[0].value, first[1].value, first[2].value]).toEqual(["30", "120", "160"]);
+
     el.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await vi.advanceTimersByTimeAsync(2000);
     fixture.detectChanges();
@@ -99,6 +103,26 @@ describe("ServicesForm (rendered against the mock backend)", () => {
       ),
     ).toBe(true);
     expect(navigate).toHaveBeenCalledWith(["/main/services"]);
+  });
+
+  it("create: a row's copy button puts its values on every other branch", async () => {
+    const fixture = setup();
+    const el = await settle(fixture);
+
+    const rowInputs = "tr.row:not(.row--fill) .cell-input";
+    type(el, rowInputs, "45", 0);
+    type(el, rowInputs, "200", 1);
+    type(el, rowInputs, "260", 2);
+    fixture.detectChanges();
+
+    el.querySelector<HTMLButtonElement>("tr.row:not(.row--fill) .cell--action button")!.click();
+    fixture.detectChanges();
+
+    const rows = Array.from(el.querySelectorAll("tr.row:not(.row--fill)"));
+    for (const row of rows) {
+      const inputs = row.querySelectorAll<HTMLInputElement>(".cell-input");
+      expect([inputs[0].value, inputs[1].value, inputs[2].value]).toEqual(["45", "200", "260"]);
+    }
   });
 
   it('edit: loads the service, shows the "set prices" state for an unpriced branch and highlights unused booking types', async () => {
@@ -114,10 +138,12 @@ describe("ServicesForm (rendered against the mock backend)", () => {
     expect(el.querySelector<HTMLInputElement>("app-float-label-input input")!.value).toBe(
       haircut.nameAr,
     );
-    expect(el.querySelectorAll(".branch-card")).toHaveLength(db.branches.length);
-    expect(el.textContent).toContain("SERVICES.FORM.UNPRICED_NOTE");
+    expect(el.querySelectorAll("tr.row:not(.row--fill)")).toHaveLength(db.branches.length);
+    expect(el.querySelector(".row--unpriced")?.textContent).toContain(
+      "SERVICES.FORM.SET_PRICES_STATE",
+    );
     const idleByBranch = db.branches.some((b) => !b.allowsVip || !b.allowsRegular);
-    expect(el.querySelector(".field--idle") !== null).toBe(idleByBranch);
+    expect(el.querySelector(".cell--idle") !== null).toBe(idleByBranch);
   });
 
   it("edit: an unknown service shows the failed state with a retry", async () => {

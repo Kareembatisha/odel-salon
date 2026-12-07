@@ -38,6 +38,7 @@ import { CouponsService } from "../../service/coupons.service";
 import {
   canDeleteCoupon,
   canToggleCoupon,
+  couponDateHint,
   couponStatusKey,
   couponStatusVariant,
   couponUsagePercent,
@@ -56,8 +57,10 @@ export interface CouponRow {
   discount: string;
   /** "Up to EGP 50" for a capped percent coupon. */
   cap: string | null;
-  /** "Dec 1, 2026 – Dec 31, 2026" or "… – No end". */
+  /** "Dec 1, 2026 – Dec 31, 2026" or "… – No end" (the card on a narrow screen). */
   dates: string;
+  /** "Ends Dec 31, 2026" / "Starts Dec 20, 2026" — shown under the status badge. */
+  dateHint: string;
   usage: string;
   usagePercent: number;
   hasLimit: boolean;
@@ -255,6 +258,7 @@ export class CouponsList implements OnInit {
       discount: discountText(c, lang, currency),
       cap: discountCapText(c, lang, currency, t),
       dates: formatOfferDateRange(c.startDate, c.endDate, lang, t("COUPONS.NO_END")),
+      dateHint: couponDateHint(c, lang, t),
       usage: couponUsageText(c, lang, t("COUPONS.NO_LIMIT")),
       usagePercent: couponUsagePercent(c),
       hasLimit: c.usageLimit !== null,

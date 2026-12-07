@@ -1,0 +1,214 @@
+@use "styles/variables" as v;
+
+.exports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2;
+}
+
+// ── Filters ──────────────────────────────────────────────
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-3;
+  }
+  &__range {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 220px));
+    gap: v.$space-4;
+    align-items: start;
+  }
+  &__caption {
+    display: flex;
+    align-items: center;
+    gap: v.$space-2;
+    margin: 0;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+  }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-5;
+  transition: opacity 0.15s;
+
+  &--busy {
+    opacity: 0.6;
+  }
+}
+.skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-5;
+}
+.sk-card {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+}
+
+// ── The key figures ──────────────────────────────────────
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: v.$space-4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+  min-width: 0;
+
+  &__label {
+    display: flex;
+    align-items: center;
+    gap: v.$space-2;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-medium;
+
+    i {
+      color: v.$primary-text;
+    }
+  }
+  &__value {
+    font-family: v.$font-display;
+    font-size: v.$text-3xl;
+    font-weight: v.$fw-bold;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  &__detail {
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+  }
+  &__change {
+    display: inline-flex;
+    align-items: center;
+    gap: v.$space-1;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-medium;
+
+    &--good {
+      color: v.$success-text;
+    }
+    &--bad {
+      color: v.$danger-text;
+    }
+  }
+}
+
+// ── Share lists (types, most booked) ─────────────────────
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: v.$space-5;
+  align-items: start;
+}
+.shares {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.share {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: v.$space-3;
+    font-size: v.$text-sm;
+  }
+  &__name {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-2;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  &__bar {
+    display: block;
+    height: 8px;
+    background: v.$surface-sunken;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  &__fill {
+    display: block;
+    height: 100%;
+    background: v.$primary;
+    border-radius: 4px;
+  }
+}
+
+.muted {
+  color: v.$text-muted;
+  font-size: v.$text-sm;
+}
+.strong {
+  font-weight: v.$fw-semibold;
+}
+.picked {
+  color: v.$primary-text;
+}
+
+.barber-filter {
+  margin-bottom: v.$space-4;
+}
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  min-width: 0;
+}
+
+// ── Mobile card content (structure lives in data-table.component.scss) ──
+.card {
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: v.$space-3;
+  }
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: v.$space-2 v.$space-4;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+  }
+}
+
+@media (max-width: 1023px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 599px) {
+  .kpis,
+  .filters__range {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

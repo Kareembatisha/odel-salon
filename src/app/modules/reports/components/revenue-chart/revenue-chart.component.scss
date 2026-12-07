@@ -1,0 +1,94 @@
+@use "styles/variables" as v;
+
+:host {
+  display: block;
+}
+
+.chart {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  height: 220px;
+  padding-top: v.$space-3;
+  // the bars keep their order in both directions: the timeline reads left to right
+  direction: ltr;
+}
+
+.bar {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  cursor: default;
+
+  &__track {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+  }
+  &__fill {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    background: v.$primary;
+    border-radius: 3px 3px 0 0;
+    opacity: 0.75;
+    transition: opacity 0.15s;
+  }
+  &:hover &__fill {
+    opacity: 1;
+  }
+
+  // The best day stands out.
+  &--best &__fill {
+    background: v.$primary-text;
+    opacity: 1;
+  }
+
+  // A closed day: a short grey stub, not a missing bar.
+  &--closed &__fill {
+    background: v.$border-strong;
+    opacity: 1;
+  }
+
+  &__label {
+    height: 20px;
+    margin-top: v.$space-1;
+    overflow: hidden;
+    color: v.$text-secondary;
+    font-size: v.$text-xs;
+    line-height: 20px;
+    text-align: center;
+    white-space: nowrap;
+
+    &--hidden {
+      visibility: hidden;
+    }
+  }
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  margin: v.$space-4 0 0;
+  padding: 0;
+  list-style: none;
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: v.$space-2;
+  }
+  i {
+    color: v.$primary-text;
+  }
+}
+
+.note--empty {
+  margin: v.$space-3 0 0;
+  color: v.$text-muted;
+  font-size: v.$text-sm;
+}

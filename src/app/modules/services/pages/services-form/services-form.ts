@@ -35,6 +35,9 @@ import { localizedName } from "../../utils/service-labels.util";
 
 const LIST_ROUTE = "/main/services";
 
+/** The boxes of the "All branches" quick-fill row. */
+type FillField = "duration" | "regular" | "vip" | "home";
+
 /** Name field → validation error → translation key. */
 const NAME_ERRORS: Record<string, Record<string, string>> = {
   nameAr: {
@@ -70,11 +73,12 @@ const PRICE_ERRORS: Record<string, Record<string, string>> = {
 /**
  * Create / edit service page (`/services/new`, `/services/:id/edit`).
  *
- * One form for both modes: the Arabic and English names plus a price card for EVERY branch
- * (the contract wants each branch exactly once). Edit mode loads the service first; a branch
- * with no price yet shows a "set prices" state. Each card highlights the prices the branch
- * actually uses (`branchAllows*`) — the others are still required by the API, so they stay
- * editable, just visually secondary.
+ * One form for both modes: the Arabic and English names plus ONE pricing table with a row for EVERY
+ * branch (the contract wants each branch exactly once). The top "All branches" row fills every
+ * branch at once; a row can then be adjusted, or copied to the rest. Edit mode loads the service
+ * first; a branch with no price yet shows a "set prices" state. A price the branch doesn't use
+ * (`branchAllows*`) is still required by the API, so it stays editable, just visually secondary.
+ * On a narrow screen each row becomes a card.
  *
  * Validation mirrors the contract inline; the backend's 400 / 409 messages (duplicate name,
  * last-active lock…) arrive as interceptor toasts. A successful save is announced by
@@ -251,7 +255,46 @@ export class ServicesForm {
     return this.form.invalid ? this.branchGroups.controls.filter((g) => g.invalid).length : 0;
   });
 
-  // ── Card actions ─────────────────────────────────────
+  // ── Quick fill ("All branches" row) ──────────────────
+  /** What is typed in the "All branches" row — held apart from the form until Apply is pressed. */
+  protected readonly fill = signal<Record<FillField, string>>({
+    duration: "",
+    regular: "",
+    vip: "",
+    home: "",
+  });
+  protected readonly canApplyFill = computed(() =>
+    Object.values(this.fill()).some((value) => value.trim() !== ""),
+  );
+
+  protected setFill(field: FillField, value: string): void {
+    this.fill.update((current) => ({ ...current, [field]: value }));
+  }
+
+  /**
+   * Put the typed duration / prices on EVERY branch (a blank box leaves that value alone). A home
+   * price also turns home visits on, since a price makes no sense without it. Each row stays editable.
+   */
+  protected applyFill(): void {
+    const f = this.fill();
+    const patch: Record<string, string | boolean> = {};
+    if (f.duration.trim()) patch["durationMinutes"] = f.duration.trim();
+    if (f.regular.trim()) patch["regularPrice"] = f.regular.trim();
+    if (f.vip.trim()) patch["vipPrice"] = f.vip.trim();
+    if (f.home.trim()) {
+      patch["isHomeAvailable"] = true;
+      patch["homePrice"] = f.home.trim();
+    }
+    if (Object.keys(patch).length === 0) return;
+
+    this.branchGroups.controls.forEach((group) => {
+      group.patchValue(patch);
+      group.get("homePrice")?.updateValueAndValidity();
+      group.markAsDirty();
+    });
+  }
+
+  // ── Row actions ──────────────────────────────────────
   protected setHome(index: number, on: boolean): void {
     const group = this.branchGroups.at(index);
     group.patchValue(on ? { isHomeAvailable: true } : { isHomeAvailable: false, homePrice: "" });
@@ -265,7 +308,7 @@ export class ServicesForm {
     group.markAsDirty();
   }
 
-  /** Copy one card's duration, prices, home and status onto every other branch. */
+  /** Copy one row's duration, prices, home and status onto every other branch. */
   protected copyToAll(index: number): void {
     const source = this.branchGroups.at(index).getRawValue();
     this.branchGroups.controls.forEach((group, i) => {
@@ -311,7 +354,10 @@ export class ServicesForm {
   /** After the errors render, move focus to the first invalid field so keyboard / screen-reader users land on it. */
   private focusFirstError(): void {
     afterNextRender(
-      () => this.host.nativeElement.querySelector<HTMLInputElement>(".fli--error input")?.focus(),
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLInputElement>(".fli--error input, .cell-input--error")
+          ?.focus(),
       { injector: this.injector },
     );
   }

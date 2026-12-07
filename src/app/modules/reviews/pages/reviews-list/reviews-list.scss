@@ -1,0 +1,319 @@
+@use "styles/variables" as v;
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-3;
+}
+
+.low-only {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
+  font-weight: v.$fw-medium;
+  cursor: pointer;
+}
+
+// "Select this page" and the actions on the selection.
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-3;
+  min-height: 40px;
+
+  &__all {
+    display: inline-flex;
+    align-items: center;
+    gap: v.$space-2;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+    cursor: pointer;
+  }
+  &__actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-2;
+    padding: v.$space-1 v.$space-2 v.$space-1 v.$space-4;
+    background: v.$primary-soft;
+    border: 1px solid v.$primary-soft-border;
+    border-radius: v.$radius-md;
+  }
+  &__count {
+    color: v.$primary-text;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-semibold;
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &--busy {
+    opacity: 0.6;
+    transition: opacity 0.15s;
+  }
+}
+.sk-card {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+}
+
+// ── Review card: scores on the left, the words on the right ──
+.review {
+  display: grid;
+  grid-template-columns: minmax(220px, 270px) minmax(0, 1fr);
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+
+  // A low rating is the thing to find while scanning: a warning edge at the start of the card.
+  &--low {
+    border-inline-start: 4px solid v.$warning;
+  }
+  // A hidden review stays readable, just calmer.
+  &--hidden {
+    background: v.$surface-sunken;
+  }
+
+  &__side {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-4;
+    padding: v.$space-5;
+    background: v.$surface-sunken;
+    border-inline-end: 1px solid v.$border;
+  }
+  &--hidden &__side {
+    background: transparent;
+  }
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-3;
+    min-width: 0;
+    padding: v.$space-5;
+  }
+
+  &__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: v.$space-2;
+  }
+  &__badges {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: v.$space-2;
+  }
+
+  // The words: the main content of the card.
+  &__comment {
+    margin: 0;
+    padding-inline-start: v.$space-4;
+    border-inline-start: 3px solid v.$border-strong;
+    font-size: v.$text-md;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+
+    &--none {
+      border-inline-start-color: v.$border;
+      color: v.$text-muted;
+      font-size: v.$text-sm;
+      font-style: italic;
+    }
+  }
+
+  // Who hid it, when, and the internal note.
+  &__hidden {
+    display: flex;
+    align-items: flex-start;
+    gap: v.$space-2;
+    padding: v.$space-3;
+    background: v.$surface;
+    border: 1px dashed v.$border-strong;
+    border-radius: v.$radius-md;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+
+    i {
+      margin-top: 2px;
+    }
+  }
+  &__note {
+    display: block;
+    margin-top: v.$space-1;
+    color: v.$text;
+    overflow-wrap: anywhere;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: auto;
+    padding-top: v.$space-3;
+    border-top: 1px solid v.$border;
+  }
+}
+
+// Customer: checkbox, avatar, name and date.
+.who {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  min-width: 0;
+
+  input.odl-check {
+    flex-shrink: 0;
+  }
+  &__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: v.$lh-snug;
+  }
+  &__name {
+    color: v.$text;
+    font-weight: v.$fw-semibold;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  a.who__name:hover {
+    color: v.$primary-text;
+    text-decoration: underline;
+  }
+  &__date {
+    color: v.$text-secondary;
+    font-size: v.$text-xs;
+  }
+}
+
+// The two scores: a big number, the stars, and whose they are.
+.scores {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  margin: 0;
+}
+.score {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+  padding: v.$space-3;
+  background: v.$surface;
+  border: 1px solid v.$border;
+  border-radius: v.$radius-md;
+
+  dt {
+    display: flex;
+    flex-direction: column;
+    color: v.$text-secondary;
+    font-size: v.$text-xs;
+    font-weight: v.$fw-medium;
+  }
+  &__who {
+    color: v.$text;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-semibold;
+    overflow-wrap: anywhere;
+  }
+  dd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: v.$space-2;
+    margin: 0;
+  }
+  &__num {
+    font-family: v.$font-display;
+    font-size: v.$text-xl;
+    font-weight: v.$fw-bold;
+
+    small {
+      color: v.$text-muted;
+      font-size: v.$text-xs;
+      font-weight: v.$fw-medium;
+    }
+  }
+  &--low {
+    border-color: v.$warning;
+    .score__num {
+      color: v.$warning-text;
+    }
+  }
+}
+
+// The booking this review belongs to.
+.booking {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  color: v.$text-muted;
+  font-size: v.$text-sm;
+
+  &__number {
+    color: v.$primary-text;
+    font-weight: v.$fw-semibold;
+    text-decoration: none;
+    unicode-bidi: isolate;
+  }
+  a.booking__number:hover {
+    text-decoration: underline;
+  }
+}
+
+// What was booked.
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__chip {
+    padding: 2px v.$space-3;
+    background: v.$surface-sunken;
+    border: 1px solid v.$border;
+    border-radius: v.$radius-full;
+    color: v.$text-secondary;
+    font-size: v.$text-xs;
+    font-weight: v.$fw-medium;
+  }
+}
+
+// On a narrow screen the rail goes on top, with the two scores side by side.
+@media (max-width: v.$bp-md) {
+  .review {
+    grid-template-columns: minmax(0, 1fr);
+
+    &__side {
+      border-inline-end: 0;
+      border-bottom: 1px solid v.$border;
+      padding: v.$space-4;
+    }
+    &__main {
+      padding: v.$space-4;
+    }
+  }
+  .scores {
+    flex-direction: row;
+  }
+  .score {
+    flex: 1;
+    min-width: 0;
+  }
+}

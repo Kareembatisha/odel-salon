@@ -20,7 +20,7 @@ const SPEC = {
   Offer: ["View", "Create", "Edit", "Delete"],
   Coupon: ["View", "Create", "Edit", "Delete"],
   Points: ["View", "Manage"],
-  Review: ["View", "Moderate"],
+  Review: ["View", "Edit"],
   Report: ["View", "Export"],
   Setting: ["View", "Edit"],
   User: ["View", "Create", "Edit", "Delete"],

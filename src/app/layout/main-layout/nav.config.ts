@@ -131,11 +131,30 @@ export const NAV_SECTIONS: NavSection[] = [
         permission: PERMISSIONS.Booking.View,
       },
       {
+        id: "reviews",
+        labelKey: "LAYOUT.NAV.REVIEWS",
+        icon: "pi pi-star",
+        route: "/main/reviews",
+        permission: PERMISSIONS.Review.View,
+      },
+      {
         id: "customers",
         labelKey: "LAYOUT.NAV.CUSTOMERS",
         icon: "pi pi-users",
         route: "/main/customers",
         permission: PERMISSIONS.Customer.View,
+      },
+    ],
+  },
+  {
+    id: "reports",
+    items: [
+      {
+        id: "reports",
+        labelKey: "LAYOUT.NAV.REPORTS",
+        icon: "pi pi-chart-bar",
+        route: "/main/reports",
+        permission: PERMISSIONS.Report.View,
       },
     ],
   },

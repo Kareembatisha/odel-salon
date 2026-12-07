@@ -10,6 +10,10 @@ import { ServiceApiRepository } from "@modules/services/repository/service-api.r
 import { SERVICE_REPOSITORY } from "@modules/services/repository/service.repository";
 import { PackageApiRepository } from "@modules/packages/repository/package-api.repository";
 import { PACKAGE_REPOSITORY } from "@modules/packages/repository/package.repository";
+import { ReportApiRepository } from "@modules/reports/repository/report-api.repository";
+import { REPORT_REPOSITORY } from "@modules/reports/repository/report.repository";
+import { ReviewApiRepository } from "@modules/reviews/repository/review-api.repository";
+import { REVIEW_REPOSITORY } from "@modules/reviews/repository/review.repository";
 import { CouponApiRepository } from "@modules/coupons/repository/coupon-api.repository";
 import { COUPON_REPOSITORY } from "@modules/coupons/repository/coupon.repository";
 import { OfferApiRepository } from "@modules/offers/repository/offer-api.repository";
@@ -46,6 +50,8 @@ export const DATA_PROVIDERS: Provider[] = [
   { provide: SERVICE_REPOSITORY, useClass: ServiceApiRepository },
   { provide: PACKAGE_REPOSITORY, useClass: PackageApiRepository },
   { provide: OFFER_REPOSITORY, useClass: OfferApiRepository },
+  { provide: REPORT_REPOSITORY, useClass: ReportApiRepository },
+  { provide: REVIEW_REPOSITORY, useClass: ReviewApiRepository },
   { provide: COUPON_REPOSITORY, useClass: CouponApiRepository },
   { provide: BOOKING_REPOSITORY, useClass: BookingApiRepository },
   { provide: CUSTOMER_REPOSITORY, useClass: CustomerApiRepository },

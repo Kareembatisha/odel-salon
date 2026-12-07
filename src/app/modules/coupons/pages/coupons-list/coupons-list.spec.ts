@@ -307,10 +307,11 @@ describe("CouponsList", () => {
       expect(el().querySelector("app-page-header app-button")).not.toBeNull();
     });
 
-    it("shows edit and stop with Coupon.Edit, but no delete", async () => {
+    it("shows only the quick stop / resume with Coupon.Edit (edit and delete live on the details page)", async () => {
       await setupWithRows(["Coupon.View", "Coupon.Edit"]);
 
       expect(rowButton(rows()[0], "COUPONS.STOP_LABEL")).not.toBeNull();
+      expect(rowButton(rows()[0], "COUPONS.EDIT_LABEL")).toBeNull();
       expect(rowButton(rows()[0], "COUPONS.DELETE_LABEL")).toBeNull();
     });
   });
@@ -338,19 +339,19 @@ describe("CouponsList", () => {
   });
 
   describe("delete", () => {
-    it("can't delete a coupon that was used: its button is disabled and its row can't be selected", async () => {
+    it("can't select a coupon that was used, so it can't be bulk-deleted", async () => {
       await setupWithRows(ALL_PERMS, [coupon(1, { usedCount: 37 }), coupon(2)]);
 
-      expect(rowButton(rows()[0], "COUPONS.DELETE_USED_LABEL")!.disabled).toBe(true);
       expect(rowCheck(rows()[0])!.disabled).toBe(true);
-      expect(rowButton(rows()[1], "COUPONS.DELETE_LABEL")!.disabled).toBe(false);
       expect(rowCheck(rows()[1])!.disabled).toBe(false);
     });
 
-    it("asks first, then deletes the coupon and reloads", async () => {
+    it("asks first, then deletes the selected coupon and reloads", async () => {
       await setupWithRows(ALL_PERMS);
 
-      rowButton(rows()[1], "COUPONS.DELETE_LABEL")!.click();
+      rowCheck(rows()[1])!.click();
+      await settle();
+      el().querySelector<HTMLButtonElement>(".bulk app-button:last-child button")!.click();
       await settle();
       expect(dialog()).not.toBeNull();
       expect(repo.deleted).toEqual([]);
@@ -367,7 +368,9 @@ describe("CouponsList", () => {
       await setupWithRows(ALL_PERMS);
       repo.next = () => throwError(() => new Error("409"));
 
-      rowButton(rows()[0], "COUPONS.DELETE_LABEL")!.click();
+      rowCheck(rows()[1])!.click();
+      await settle();
+      el().querySelector<HTMLButtonElement>(".bulk app-button:last-child button")!.click();
       await settle();
       confirmButton().click();
       await settle();

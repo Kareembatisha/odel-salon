@@ -1,177 +1,153 @@
 <div class="odl-page">
-  <a class="back" routerLink="/main/branches">
-    <i class="pi pi-arrow-left" aria-hidden="true"></i>{{ 'BRANCHES.BACK' | translate }}
-  </a>
-
   @if (failed()) {
+    <a class="back" routerLink="/main/branches">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>{{ 'BRANCHES.BACK' | translate }}
+    </a>
     <div class="odl-card"><app-failed-state (retry)="load()" /></div>
   } @else if (loading() || !branch()) {
     <div class="skeletons" aria-busy="true">
-      <app-skeleton width="40%" height="36px" />
-      <app-skeleton width="25%" height="16px" />
+      <app-skeleton width="30%" height="16px" />
+      <div class="odl-card sk-card"><app-skeleton height="72px" /></div>
+      <app-skeleton height="76px" />
       <div class="layout">
-        <div class="odl-card sk-card"><app-skeleton height="160px" /></div>
-        <div class="odl-card sk-card"><app-skeleton height="160px" /></div>
+        <div class="odl-card sk-card"><app-skeleton height="220px" /></div>
+        <div class="odl-card sk-card"><app-skeleton height="220px" /></div>
       </div>
     </div>
   } @else {
-    <app-page-header [title]="primaryName()" [subtitle]="secondaryName()">
-      @if (canEdit()) {
-        <app-button variant="secondary" iconClass="pi pi-pencil" (clicked)="edit()">
-          {{ 'COMMON.EDIT' | translate }}
-        </app-button>
-      }
-      @if (canDelete()) {
-        <app-button variant="danger" iconClass="pi pi-trash" (clicked)="confirmDeleteOpen.set(true)">
-          {{ 'COMMON.DELETE' | translate }}
-        </app-button>
-      }
-    </app-page-header>
-
-    <div class="summary">
-      <app-status-badge [variant]="visibilityVariant()">
+    <!-- Who: names, state (visible, open now), where, and what you can do. -->
+    <app-details-hero
+      [title]="primaryName()"
+      [subtitle]="secondaryName()"
+      backLink="/main/branches"
+      [backLabel]="'BRANCHES.BACK' | translate"
+    >
+      <app-status-badge dhBadges [variant]="visibilityVariant()">
         {{ (branch()!.isVisible ? 'BRANCHES.STATUS.VISIBLE' : 'BRANCHES.STATUS.HIDDEN') | translate }}
       </app-status-badge>
+      <app-status-badge dhBadges [variant]="openVariant()">{{ openLabel() }}</app-status-badge>
 
-      @if (canEdit()) {
-        <span class="summary__switch">
-          <app-switch
-            [checked]="branch()!.isVisible"
-            [disabled]="saving()"
-            [label]="'BRANCHES.SHOWN_IN_APP' | translate"
-            (toggled)="toggleStatus()"
-          />
-          <span>{{ 'BRANCHES.SHOWN_IN_APP' | translate }}</span>
-        </span>
-      }
-    </div>
-
-    <div class="layout">
-      <div class="stack">
-        <!-- Branch information -->
-        <section class="odl-card panel" aria-labelledby="sec-info">
-          <h2 class="panel__title" id="sec-info">{{ 'BRANCHES.DETAILS.INFO' | translate }}</h2>
-
-          <dl class="facts">
-            <div class="fact">
-              <dt><i class="pi pi-map-marker" aria-hidden="true"></i>{{ 'BRANCHES.ADDRESS' | translate }}</dt>
-              <dd dir="auto">{{ branch()!.address }}</dd>
-            </div>
-
-            <div class="fact">
-              <dt><i class="pi pi-phone" aria-hidden="true"></i>{{ 'BRANCHES.PHONE' | translate }}</dt>
-              <dd class="u-num" dir="ltr">{{ branch()!.phone }}</dd>
-            </div>
-
-            <div class="fact">
-              <dt><i class="pi pi-link" aria-hidden="true"></i>{{ 'BRANCHES.FORM.MAP_URL' | translate }}</dt>
-              <dd>
-                @if (branch()!.mapUrl) {
-                  <a class="link" [href]="branch()!.mapUrl" target="_blank" rel="noopener noreferrer">
-                    {{ 'BRANCHES.DETAILS.MAP' | translate }}
-                    <i class="pi pi-external-link" aria-hidden="true"></i>
-                  </a>
-                } @else {
-                  <span class="muted">{{ 'BRANCHES.DETAILS.NO_MAP' | translate }}</span>
-                }
-              </dd>
-            </div>
-          </dl>
-        </section>
-
-        <!-- Booking types -->
-        <section class="odl-card panel" aria-labelledby="sec-booking">
-          <h2 class="panel__title" id="sec-booking">{{ 'BRANCHES.BOOKING_TYPES' | translate }}</h2>
-          <p class="panel__hint">{{ 'BRANCHES.DETAILS.BOOKING_TYPES_HINT' | translate }}</p>
-
-          <div class="badges">
-            @if (branch()!.allowsRegular) {
-              <app-status-badge variant="neutral" [dot]="false">{{ 'BRANCHES.TYPE.REGULAR' | translate }}</app-status-badge>
-            }
-            @if (branch()!.allowsVip) {
-              <app-status-badge variant="vip" [dot]="false">{{ 'BRANCHES.TYPE.VIP' | translate }}</app-status-badge>
-            }
-            @if (branch()!.allowsHome) {
-              <app-status-badge variant="info" [dot]="false">{{ 'BRANCHES.TYPE.HOME' | translate }}</app-status-badge>
-            }
-            @if (!hasBookingTypes()) {
-              <span class="muted">{{ 'BRANCHES.DETAILS.NO_BOOKING_TYPES' | translate }}</span>
-            }
-          </div>
-        </section>
-
-        <!-- Payment methods -->
-        <section class="odl-card panel" aria-labelledby="sec-payment">
-          <h2 class="panel__title" id="sec-payment">{{ 'BRANCHES.FORM.PAYMENT' | translate }}</h2>
-          <p class="panel__hint">{{ 'BRANCHES.DETAILS.PAYMENT_HINT' | translate }}</p>
-
-          <dl class="facts">
-            <div>
-              <dt><i class="pi pi-at" aria-hidden="true"></i>{{ 'BRANCHES.FORM.INSTAPAY_ACCOUNT' | translate }}</dt>
-              <dd>
-                @if (branch()!.instaPayAccount) {
-                  <span class="u-num" dir="ltr">{{ branch()!.instaPayAccount }}</span>
-                } @else {
-                  <span class="muted">{{ 'BRANCHES.DETAILS.PAYMENT_OFF' | translate }}</span>
-                }
-              </dd>
-            </div>
-            <div>
-              <dt><i class="pi pi-mobile" aria-hidden="true"></i>{{ 'BRANCHES.FORM.WALLET_NUMBER' | translate }}</dt>
-              <dd>
-                @if (branch()!.walletNumber) {
-                  <span class="u-num" dir="ltr">{{ branch()!.walletNumber }}</span>
-                } @else {
-                  <span class="muted">{{ 'BRANCHES.DETAILS.PAYMENT_OFF' | translate }}</span>
-                }
-              </dd>
-            </div>
-          </dl>
-        </section>
-
-        <!-- Record -->
-        <section class="odl-card panel" aria-labelledby="sec-record">
-          <h2 class="panel__title" id="sec-record">{{ 'BRANCHES.DETAILS.RECORD' | translate }}</h2>
-
-          <dl class="facts facts--inline">
-            <div class="fact">
-              <dt>{{ 'BRANCHES.DETAILS.CREATED_AT' | translate }}</dt>
-              <dd>{{ createdAt() }}</dd>
-            </div>
-            <div class="fact">
-              <dt>{{ 'BRANCHES.DETAILS.UPDATED_AT' | translate }}</dt>
-              <dd>
-                @if (updatedAt()) { {{ updatedAt() }} } @else {
-                  <span class="muted">{{ 'BRANCHES.DETAILS.NOT_UPDATED' | translate }}</span>
-                }
-              </dd>
-            </div>
-          </dl>
-        </section>
+      <div class="hero-extra">
+        <p class="hero-extra__address" dir="auto">
+          <i class="pi pi-map-marker" aria-hidden="true"></i>{{ branch()!.address }}
+        </p>
+        @if (canEdit()) {
+          <span class="hero-extra__switch">
+            <app-switch
+              [checked]="branch()!.isVisible"
+              [disabled]="saving()"
+              [label]="'BRANCHES.SHOWN_IN_APP' | translate"
+              (toggled)="toggleStatus()"
+            />
+            <span>{{ 'BRANCHES.SHOWN_IN_APP' | translate }}</span>
+          </span>
+        }
       </div>
 
-      <!-- Working hours -->
-      <section class="odl-card panel" aria-labelledby="sec-hours">
-        <h2 class="panel__title" id="sec-hours">{{ 'BRANCHES.FORM.WORKING_HOURS' | translate }}</h2>
-        <p class="panel__hint">{{ 'BRANCHES.DETAILS.WORKING_HOURS_HINT' | translate }}</p>
+      <div dhActions class="actions">
+        @if (canEdit()) {
+          <app-button variant="secondary" iconClass="pi pi-pencil" (clicked)="edit()">
+            {{ 'COMMON.EDIT' | translate }}
+          </app-button>
+        }
+        @if (canDelete()) {
+          <app-button variant="ghost" iconClass="pi pi-trash" (clicked)="confirmDeleteOpen.set(true)">
+            {{ 'COMMON.DELETE' | translate }}
+          </app-button>
+        }
+      </div>
+    </app-details-hero>
 
-        <ul class="hours">
-          @for (h of hours(); track h.dayOfWeek) {
-            <li class="hours__row" [class.hours__row--closed]="!h.isOpen">
-              <span class="hours__day">{{ dayKey(h.dayOfWeek) | translate }}</span>
+    <app-key-facts [items]="facts()" [label]="'BRANCHES.DETAILS.SUMMARY' | translate" />
 
-              @if (h.isOpen) {
-                <span class="hours__time u-num" dir="ltr">{{ time(h.openTime) }} – {{ time(h.closeTime) }}</span>
-                @if (overnight(h)) {
-                  <app-status-badge variant="info" [dot]="false">{{ 'BRANCHES.DETAILS.OVERNIGHT' | translate }}</app-status-badge>
+    <div class="layout">
+      <!-- Left: when it is open, and how to reach it. -->
+      <div class="stack">
+        <app-details-section [title]="'BRANCHES.FORM.WORKING_HOURS' | translate">
+          <p class="hint">{{ 'BRANCHES.DETAILS.WORKING_HOURS_HINT' | translate }}</p>
+
+          <ul class="hours">
+            @for (h of hours(); track h.dayOfWeek) {
+              <li
+                class="hours__row"
+                [class.hours__row--today]="h.dayOfWeek === today()"
+                [class.hours__row--closed]="!h.isOpen"
+                [attr.aria-current]="h.dayOfWeek === today() ? 'date' : null"
+              >
+                <span class="hours__day">
+                  {{ dayKey(h.dayOfWeek) | translate }}
+                  @if (h.dayOfWeek === today()) {
+                    <span class="hours__today">{{ 'BRANCHES.DETAILS.TODAY' | translate }}</span>
+                  }
+                </span>
+
+                @if (h.isOpen) {
+                  <span class="hours__time u-num" dir="ltr">{{ time(h.openTime) }} – {{ time(h.closeTime) }}</span>
+                  @if (overnight(h)) {
+                    <app-status-badge variant="info" [dot]="false">{{ 'BRANCHES.DETAILS.OVERNIGHT' | translate }}</app-status-badge>
+                  }
+                } @else {
+                  <span class="hours__off"><i class="pi pi-moon" aria-hidden="true"></i>{{ 'BRANCHES.FORM.DAY_OFF' | translate }}</span>
                 }
-              } @else {
-                <span class="hours__off"><i class="pi pi-moon" aria-hidden="true"></i>{{ 'BRANCHES.FORM.DAY_OFF' | translate }}</span>
-              }
-            </li>
-          }
-        </ul>
-      </section>
+              </li>
+            }
+          </ul>
+        </app-details-section>
+
+        <app-details-section [title]="'BRANCHES.DETAILS.CONTACT' | translate">
+          <app-info-list [items]="contact()" />
+
+          <div class="map">
+            @if (branch()!.mapUrl) {
+              <a class="map__link" [href]="branch()!.mapUrl" target="_blank" rel="noopener noreferrer">
+                <i class="pi pi-map" aria-hidden="true"></i>
+                {{ 'BRANCHES.DETAILS.MAP' | translate }}
+                <i class="pi pi-external-link map__out" aria-hidden="true"></i>
+              </a>
+            } @else {
+              <span class="muted"><i class="pi pi-map" aria-hidden="true"></i>{{ 'BRANCHES.DETAILS.NO_MAP' | translate }}</span>
+            }
+          </div>
+        </app-details-section>
+      </div>
+
+      <!-- Right: what customers can book and pay to, then the record. -->
+      <div class="stack">
+        <app-details-section [title]="'BRANCHES.BOOKING_TYPES' | translate">
+          <p class="hint">{{ 'BRANCHES.DETAILS.BOOKING_TYPES_HINT' | translate }}</p>
+          <ul class="types">
+            @for (type of bookingTypes(); track type.key) {
+              <li class="types__item" [class.types__item--off]="!type.on">
+                <i [class]="type.icon" aria-hidden="true"></i>
+                <span class="types__name">{{ type.key | translate }}</span>
+                <app-status-badge [variant]="type.on ? 'success' : 'neutral'" [dot]="false">
+                  {{ (type.on ? 'BRANCHES.DETAILS.ENABLED' : 'BRANCHES.DETAILS.DISABLED') | translate }}
+                </app-status-badge>
+              </li>
+            }
+          </ul>
+        </app-details-section>
+
+        <app-details-section [title]="'BRANCHES.FORM.PAYMENT' | translate">
+          <p class="hint">{{ 'BRANCHES.DETAILS.PAYMENT_HINT' | translate }}</p>
+          <ul class="pay">
+            @for (method of payments(); track method.key) {
+              <li class="pay__item">
+                <span class="pay__label"><i [class]="method.icon" aria-hidden="true"></i>{{ method.key | translate }}</span>
+                @if (method.value) {
+                  <span class="pay__value u-num" dir="ltr">{{ method.value }}</span>
+                } @else {
+                  <app-status-badge variant="neutral" [dot]="false">{{ 'BRANCHES.DETAILS.PAYMENT_OFF' | translate }}</app-status-badge>
+                }
+              </li>
+            }
+          </ul>
+        </app-details-section>
+
+        <app-details-section [title]="'BRANCHES.DETAILS.RECORD' | translate">
+          <app-info-list [items]="record()" />
+        </app-details-section>
+      </div>
     </div>
   }
 </div>

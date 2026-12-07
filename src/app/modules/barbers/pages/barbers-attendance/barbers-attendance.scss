@@ -6,20 +6,13 @@
   align-items: center;
   gap: v.$space-3;
   min-height: 42px;
-
-  &__info {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: v.$space-3;
-    margin-inline-start: auto;
-  }
 }
 
 .today {
   display: inline-flex;
   align-items: center;
   gap: v.$space-2;
+  margin-inline-start: auto;
   color: v.$text-secondary;
   font-size: v.$text-base;
   font-weight: v.$fw-medium;
@@ -29,60 +22,283 @@
   }
 }
 
-.sheet {
-  list-style: none;
-  margin: 0;
+// ── Guide: what this screen does, in three steps ─────────
+.guide {
   padding: 0;
-  overflow: hidden;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: v.$space-3;
+    padding: v.$space-4 v.$space-5;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &:focus-visible {
+      outline: 2px solid v.$primary;
+      outline-offset: -2px;
+      border-radius: v.$radius-lg;
+    }
+  }
+  &__icon {
+    color: v.$primary-text;
+  }
+  &__title {
+    flex: 1;
+    font-weight: v.$fw-semibold;
+  }
+  &__caret {
+    color: v.$text-muted;
+    font-size: v.$text-xs;
+    transition: transform v.$transition-fast;
+  }
+  &[open] &__caret {
+    transform: rotate(180deg);
+  }
+
+  &__steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: v.$space-4;
+    margin: 0;
+    padding: 0 v.$space-5 v.$space-4;
+    list-style: none;
+  }
+  &__step {
+    display: flex;
+    align-items: flex-start;
+    gap: v.$space-3;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+    line-height: 1.6;
+
+    strong {
+      display: block;
+      color: v.$text;
+      font-weight: v.$fw-semibold;
+    }
+  }
+  &__num {
+    display: grid;
+    place-items: center;
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: v.$primary-soft;
+    color: v.$primary-text;
+    font-size: v.$text-xs;
+    font-weight: v.$fw-bold;
+  }
+  &__note {
+    display: flex;
+    align-items: center;
+    gap: v.$space-2;
+    margin: 0;
+    padding: v.$space-3 v.$space-5;
+    border-top: 1px solid v.$border;
+    color: v.$warning-text;
+    font-size: v.$text-sm;
+  }
 }
 
-.row {
+// ── Today at a glance ────────────────────────────────────
+.summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: v.$space-3;
-  padding: v.$space-3 v.$space-5;
-  border-bottom: 1px solid v.$border;
-  transition: background v.$transition-fast;
+  gap: v.$space-3 v.$space-6;
 
-  &:last-child {
-    border-bottom: 0;
+  &__text {
+    display: flex;
+    align-items: baseline;
+    gap: v.$space-3;
   }
+  &__count {
+    font-family: v.$font-display;
+    font-size: v.$text-3xl;
+    font-weight: v.$fw-bold;
+    line-height: 1;
+
+    small {
+      color: v.$text-muted;
+      font-size: v.$text-lg;
+      font-weight: v.$fw-medium;
+    }
+  }
+  &__label {
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+  }
+  &__bar {
+    flex: 1 1 200px;
+    height: 10px;
+    background: v.$border;
+    border-radius: v.$radius-full;
+    overflow: hidden;
+  }
+  &__fill {
+    display: block;
+    height: 100%;
+    background: v.$success;
+    border-radius: v.$radius-full;
+    transition: width v.$transition-normal;
+  }
+}
+
+.panel {
+  outline: 0;
+}
+
+// ── Barber cards ─────────────────────────────────────────
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: v.$space-4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  min-width: 0;
+  padding: v.$space-4;
+  transition:
+    border-color v.$transition-fast,
+    background v.$transition-fast;
+
+  // Present barbers read as "in": a soft green edge, so the absent ones stand out at a glance.
   &--present {
     background: v.tint(v.$success, 6%);
+    border-color: v.tint(v.$success, 35%);
   }
 
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: v.$space-3;
+    min-width: 0;
+  }
   &__who {
     display: flex;
     flex-direction: column;
-    flex: 1 1 0;
+    align-items: flex-start;
+    gap: v.$space-1;
     min-width: 0;
-    gap: 2px;
-    line-height: v.$lh-snug;
   }
   &__name {
+    max-width: 100%;
     font-weight: v.$fw-semibold;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  &__note {
+  &__chip {
     display: inline-flex;
     align-items: center;
-    gap: v.$space-1;
+    gap: v.$space-2;
+    align-self: flex-start;
+    padding: 2px v.$space-3;
+    background: v.$surface-sunken;
+    border: 1px solid v.$border;
+    border-radius: v.$radius-full;
     color: v.$text-secondary;
-    font-size: v.$text-sm;
+    font-size: v.$text-xs;
+    font-weight: v.$fw-medium;
+  }
+  &__lock {
+    display: flex;
+    align-items: flex-start;
+    gap: v.$space-2;
+    margin: 0;
+    padding: v.$space-2 v.$space-3;
+    background: v.$warning-bg;
+    border-radius: v.$radius-md;
+    color: v.$warning-text;
+    font-size: v.$text-xs;
+    line-height: 1.5;
 
-    &--lock {
-      color: v.$warning-text;
+    i {
+      margin-top: 2px;
     }
   }
+}
 
-  @media (max-width: v.$bp-sm) {
-    padding-inline: v.$space-4;
+// Present | Absent — two big buttons, the pressed one is the barber's state.
+.choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: v.$space-2;
+  margin-top: auto;
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     gap: v.$space-2;
+    min-height: 44px;
+    padding: 0 v.$space-3;
+    background: v.$surface;
+    border: 1px solid v.$border-strong;
+    border-radius: v.$radius-md;
+    color: v.$text-secondary;
+    font: inherit;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-semibold;
+    cursor: pointer;
+    transition:
+      background v.$transition-fast,
+      border-color v.$transition-fast,
+      color v.$transition-fast;
+
+    &:hover:not(:disabled):not(.choice__btn--on) {
+      background: v.$surface-hover;
+      color: v.$text;
+    }
+    &:focus-visible {
+      outline: 2px solid v.$primary;
+      outline-offset: 2px;
+    }
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    &--on.choice__btn--present {
+      background: v.$success;
+      border-color: v.$success;
+      color: v.$on-primary;
+    }
+    &--on.choice__btn--absent {
+      background: v.$surface-sunken;
+      border-color: v.$text-muted;
+      color: v.$text;
+    }
   }
 }
 
 .stale {
   padding: 0;
+}
+
+@media (max-width: v.$bp-lg) {
+  .guide__steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: v.$space-3;
+  }
+}
+
+@media (max-width: v.$bp-sm) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .today {
+    margin-inline-start: 0;
+  }
 }

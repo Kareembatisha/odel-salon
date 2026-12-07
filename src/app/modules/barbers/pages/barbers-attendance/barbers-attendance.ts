@@ -21,7 +21,7 @@ import {
 import { PageHeaderComponent } from "@shared/components/page-header/page-header.component";
 import { SkeletonComponent } from "@shared/components/skeleton/skeleton.component";
 import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
-import { SwitchComponent } from "@shared/components/switch/switch.component";
+import { TabItem, TabsComponent } from "@shared/components/tabs/tabs.component";
 import { AuthService } from "../../../auth/service/auth.service";
 import { cairoToday } from "../../../offers/utils/offer-dates.util";
 import { BarberAttendanceRow } from "../../model/barber.model";
@@ -29,16 +29,22 @@ import { BarberAttendanceService } from "../../service/barber-attendance.service
 import { formatAttendanceDate } from "../../utils/barber-attendance-date.util";
 import { localizedName } from "../../utils/barber-labels.util";
 
-/** Skeleton rows shown while the first sheet loads. */
-const SKELETON_ROWS = [1, 2, 3, 4, 5];
+/** Skeleton cards shown while the first sheet loads. */
+const SKELETON_ROWS = [1, 2, 3, 4, 5, 6];
+
+/** The tabs over the sheet — a client-side filter, the sheet is one small page. */
+export type AttendanceFilter = "all" | "present" | "absent";
+const FILTERS: readonly AttendanceFilter[] = ["all", "present", "absent"];
 
 /**
  * Barber attendance — today's sheet (Cairo date) for ONE branch (the first by default).
  *
- * Each row has an Absent / Present switch that saves immediately (no "Save" button): the service
- * sends a single-item PUT and reloads the sheet. A present barber with upcoming bookings can't be
- * marked absent, so that switch is disabled and the row says why. There is no success toast — the
- * switch is the feedback, and a polite live region tells screen-reader users what was saved.
+ * Each barber is a card with Present / Absent buttons that save immediately (no "Save" button): the
+ * service sends a single-item PUT and reloads the sheet. A present barber with upcoming bookings
+ * can't be marked absent, so that button is disabled and the card says why. There is no success
+ * toast — the pressed button is the feedback, and a polite live region tells screen-reader users
+ * what was saved. A short guide explains the screen, a summary shows how many are in, and tabs
+ * (All / Present / Absent) filter the cards.
  *
  * The date is the sheet's own date; when the tab regains focus the service reloads the sheet if the
  * Cairo day changed while the page was open.
@@ -52,7 +58,7 @@ const SKELETON_ROWS = [1, 2, 3, 4, 5];
     PageHeaderComponent,
     FilterSelectComponent,
     AvatarComponent,
-    SwitchComponent,
+    TabsComponent,
     StatusBadgeComponent,
     SkeletonComponent,
     EmptyStateComponent,
@@ -109,6 +115,35 @@ export class BarbersAttendance implements OnInit {
     () => this.branchesLoading() || (this.loading() && !this.rows().length && !this.hasError()),
   );
 
+  // ── Summary + tabs ───────────────────────────────────
+  protected readonly filter = signal<AttendanceFilter>("all");
+  protected readonly percent = computed(() =>
+    this.totalCount() ? Math.round((this.presentCount() / this.totalCount()) * 100) : 0,
+  );
+
+  protected readonly tabs = computed<TabItem[]>(() => {
+    this.language.currentLang();
+    const present = this.presentCount();
+    const total = this.totalCount();
+    const counts: Record<AttendanceFilter, number> = {
+      all: total,
+      present,
+      absent: total - present,
+    };
+    return FILTERS.map((value) => ({
+      value,
+      label: this.translate.instant(`BARBERS.ATTENDANCE.TABS.${value.toUpperCase()}`),
+      count: counts[value],
+    }));
+  });
+
+  protected readonly visibleRows = computed(() => {
+    const filter = this.filter();
+    return filter === "all"
+      ? this.rows()
+      : this.rows().filter((r) => r.isPresent === (filter === "present"));
+  });
+
   /** What the last save did, for the polite live region (the page shows no toast). */
   protected readonly announcement = signal("");
 
@@ -124,9 +159,14 @@ export class BarbersAttendance implements OnInit {
     this.attendance.refreshIfDayChanged();
   }
 
+  protected onFilter(value: string): void {
+    if (FILTERS.includes(value as AttendanceFilter)) this.filter.set(value as AttendanceFilter);
+  }
+
   protected onBranch(value: string): void {
     if (value === "") return;
     this.announcement.set("");
+    this.filter.set("all");
     this.attendance.selectBranch(Number(value));
   }
 
@@ -143,11 +183,18 @@ export class BarbersAttendance implements OnInit {
     return row.isPresent && row.upcomingBookingsCount > 0;
   }
 
-  protected switchLabel(row: BarberAttendanceRow): string {
+  /** Accessible name of a Present / Absent button ("Mark Ahmed present"). */
+  protected markLabel(row: BarberAttendanceRow, present: boolean): string {
     return this.translate.instant(
-      row.isPresent ? "BARBERS.ATTENDANCE.MARK_ABSENT" : "BARBERS.ATTENDANCE.MARK_PRESENT",
+      present ? "BARBERS.ATTENDANCE.MARK_PRESENT" : "BARBERS.ATTENDANCE.MARK_ABSENT",
       { name: row.fullName },
     );
+  }
+
+  /** Pressing the state the barber is already in does nothing. */
+  protected setStatus(row: BarberAttendanceRow, isPresent: boolean): void {
+    if (row.isPresent === isPresent) return;
+    this.toggle(row, isPresent);
   }
 
   protected toggle(row: BarberAttendanceRow, isPresent: boolean): void {

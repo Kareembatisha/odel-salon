@@ -164,7 +164,9 @@
       "PAYMENT_REVIEWS": "Payment reviews",
       "CUSTOMERS": "Customers",
       "SETTINGS": "Settings",
-      "COUPONS": "Coupons"
+      "COUPONS": "Coupons",
+      "REVIEWS": "Reviews",
+      "REPORTS": "Reports"
     }
   },
   "BOOKING_STATUS": {
@@ -232,7 +234,6 @@
       "Delete": "Delete",
       "Cancel": "Cancel",
       "Manage": "Manage",
-      "Moderate": "Moderate",
       "Export": "Export",
       "Attendance": "Attendance",
       "Review": "Review payments"
@@ -463,7 +464,23 @@
       "UPDATED_AT": "Last updated",
       "NOT_UPDATED": "Not updated yet",
       "PAYMENT_HINT": "The accounts customers see when they pay for a booking.",
-      "PAYMENT_OFF": "Not enabled"
+      "PAYMENT_OFF": "Not enabled",
+      "SUMMARY": "Branch summary",
+      "TODAY": "Today",
+      "OPEN_DAYS": "Open days",
+      "OPEN_DAYS_VALUE": "{{count}} of 7 days",
+      "DAYS_OFF": "Day off: {{days}}",
+      "OPEN_EVERY_DAY": "Open every day",
+      "ONLINE_PAYMENT": "Online payment",
+      "INSTAPAY": "InstaPay",
+      "WALLET": "Mobile wallet",
+      "OPEN_UNTIL": "Open now · until {{time}}",
+      "CLOSED_OPENS": "Closed now · opens at {{time}}",
+      "CLOSED_NOW": "Closed now",
+      "DAY_OFF_TODAY": "Day off today",
+      "CONTACT": "Location and contact",
+      "ENABLED": "On",
+      "DISABLED": "Off"
     },
     "SHOW_IN_APP": "Show in app",
     "VISIBILITY_HINT": "Hidden branches don’t appear in the customer app. Existing bookings are kept.",
@@ -573,7 +590,27 @@
       "EMPTY_TITLE": "No active barbers in this branch",
       "EMPTY_TEXT": "Add or activate a barber to take attendance here.",
       "NO_BRANCHES_TITLE": "No branches yet",
-      "NO_BRANCHES_TEXT": "Create a branch and add barbers to take attendance."
+      "NO_BRANCHES_TEXT": "Create a branch and add barbers to take attendance.",
+      "GUIDE": {
+        "TITLE": "How attendance works",
+        "STEP1_TITLE": "Pick the branch.",
+        "STEP1_TEXT": "Every branch has its own sheet for today.",
+        "STEP2_TITLE": "Mark who is in.",
+        "STEP2_TEXT": "Press Present when a barber arrives. It saves right away.",
+        "STEP3_TITLE": "Present means bookable.",
+        "STEP3_TEXT": "Customers can only book barbers marked present today.",
+        "LOCKED": "A present barber with upcoming bookings is locked. Reassign those bookings first to mark them absent."
+      },
+      "TABS": {
+        "LABEL": "Filter by attendance",
+        "ALL": "All",
+        "PRESENT": "Present",
+        "ABSENT": "Absent"
+      },
+      "NONE_PRESENT_TITLE": "No one is marked present yet",
+      "NONE_PRESENT_TEXT": "Press Present on a barber as they arrive.",
+      "ALL_PRESENT_TITLE": "Everyone is present",
+      "ALL_PRESENT_TEXT": "No barber is marked absent today."
     }
   },
   "CHAIRS": {
@@ -764,7 +801,17 @@
       "UNPRICED_NOTE": "This service has no prices in this branch yet. Fill in the numbers below to add it.",
       "COPY_TO_ALL": "Copy to all branches",
       "FIX_ERRORS": "Fix the highlighted fields in {{count}} branch(es) to continue.",
-      "CREATE": "Create service"
+      "CREATE": "Create service",
+      "COL_BRANCH": "Branch",
+      "COL_ACTIVE": "Active",
+      "COL_DURATION": "Duration (min)",
+      "COL_REGULAR": "Regular (EGP)",
+      "COL_VIP": "VIP (EGP)",
+      "COL_HOME": "Home visit (EGP)",
+      "ALL_BRANCHES": "All branches",
+      "ALL_BRANCHES_HINT": "Type the values once and apply them to every branch, then adjust any branch below.",
+      "APPLY_ALL": "Apply to all",
+      "NOT_OFFERED_SHORT": "Not offered yet"
     },
     "VALIDATION": {
       "NAME_AR_REQUIRED": "Enter the Arabic name",
@@ -1086,7 +1133,10 @@
     "MinOrderAmount": "Minimum order",
     "UsageLimit": "Total uses",
     "PerCustomerLimit": "Uses per customer",
-    "BookingTypes": "Booking types"
+    "BookingTypes": "Booking types",
+    "Note": "Note",
+    "From": "From",
+    "To": "To"
   },
   "BOOKINGS": {
     "TITLE": "Bookings",
@@ -1811,6 +1861,174 @@
       "CODE_LOCKED": "The code can’t be changed after it has been used.",
       "LIMIT_BELOW_USED": "The usage limit can’t be lower than the {{count}} time(s) it was already used.",
       "DELETE_USED": "{{code}} can’t be deleted because it was used in {{count}} booking(s). Stop it instead."
+    },
+    "DATE_HINT": {
+      "STARTS": "Starts {{date}}",
+      "ENDS": "Ends {{date}}",
+      "ENDED": "Ended {{date}}"
+    }
+  },
+  "REVIEWS": {
+    "TITLE": "Reviews",
+    "SUBTITLE": "What customers say about their barber and the branch. Every review is published at once.",
+    "SEARCH": "Search by customer or comment…",
+    "EMPTY_TITLE": "No reviews yet",
+    "EMPTY_TEXT": "Reviews appear here as customers rate their bookings.",
+    "NO_RESULTS_TITLE": "No matching reviews",
+    "NO_RESULTS_TEXT": "Try other filters or another tab.",
+    "TABS": {
+      "LABEL": "Review visibility",
+      "ALL": "All",
+      "VISIBLE": "Visible",
+      "HIDDEN": "Hidden"
+    },
+    "FILTER": {
+      "BRANCH": "Branch",
+      "ALL_BRANCHES": "All branches",
+      "BARBER": "Barber",
+      "ALL_BARBERS": "All barbers",
+      "STARS_LABEL": "Barber stars",
+      "ANY_STARS": "Any stars",
+      "STARS": "{{count}} stars",
+      "LOW_ONLY": "Low ratings only",
+      "CLEAR": "Clear filters"
+    },
+    "BARBER": "Barber",
+    "BRANCH": "Branch",
+    "STARS_LABEL": "{{rating}} out of 5 stars",
+    "LOW_RATING": "Low rating",
+    "NO_COMMENT": "Stars only, no comment.",
+    "SELECT_PAGE": "Select this page",
+    "SHOW": "Show",
+    "HIDDEN": "Review hidden. It no longer counts in the averages.",
+    "SHOWN": "Review shown again.",
+    "HIDDEN_BY": "Hidden by {{name}} · {{date}}",
+    "NOTE": "Note",
+    "HIDE": {
+      "ACTION": "Hide",
+      "TITLE_ONE": "Hide this review?",
+      "TITLE_MANY": "Hide {{count}} reviews?",
+      "HINT": "They leave the averages and counts in the app and the reports. The customer still sees their own review and is not told.",
+      "NOTE_LABEL": "Internal note (optional)",
+      "NOTE_PLACEHOLDER": "Why it is hidden. Only staff see this.",
+      "CONFIRM": "Hide"
+    },
+    "ERRORS": {
+      "NOT_FOUND": "Review not found.",
+      "IDS_REQUIRED": "Choose at least one review.",
+      "NOTE_TOO_LONG": "Use at most 500 characters."
+    }
+  },
+  "REPORTS": {
+    "TITLE": "Reports",
+    "SUBTITLE": "How the salon is doing: revenue, bookings, peak hours, branches and barbers.",
+    "EXPORT_EXCEL": "Export Excel",
+    "EXPORT_PDF": "Export PDF",
+    "PERIOD_CAPTION": "{{period}} · compared with {{previous}}",
+    "VS_PREVIOUS": "{{change}} vs previous period",
+    "POINTS_CHANGE": "{{value}} pt",
+    "FILTER": {
+      "LABEL": "Report filters",
+      "PERIOD": "Period",
+      "BRANCH": "Branch",
+      "ALL_BRANCHES": "All branches",
+      "TYPE": "Booking type",
+      "ALL_TYPES": "All types",
+      "FROM": "From",
+      "TO": "To"
+    },
+    "PERIOD": {
+      "TODAY": "Today",
+      "LAST_7_DAYS": "Last 7 days",
+      "LAST_30_DAYS": "Last 30 days",
+      "THIS_YEAR": "This year",
+      "CUSTOM": "Custom"
+    },
+    "TYPE": {
+      "REGULAR": "Regular",
+      "VIP": "VIP",
+      "HOME": "Home visit"
+    },
+    "ITEM_TYPE": {
+      "SERVICE": "Service",
+      "PACKAGE": "Package",
+      "OFFER": "Offer"
+    },
+    "KPI": {
+      "REVENUE": "Revenue",
+      "BOOKINGS": "Bookings",
+      "BOOKINGS_DETAIL": "{{completed}} completed · {{cancelled}} cancelled · {{noShow}} no-show",
+      "MISSED_RATE": "Missed rate",
+      "PENALTIES": "No-show fees",
+      "PENALTIES_DETAIL": "From {{count}} missed bookings",
+      "POINTS": "Points used",
+      "POINTS_VALUE": "{{count}} pts",
+      "POINTS_DETAIL": "EGP off: {{discount}} · Customers hold {{balance}} pts in total",
+      "RATING": "Branch rating",
+      "REVIEWS": "{{count}} reviews",
+      "NO_REVIEWS": "No reviews yet"
+    },
+    "REVENUE": {
+      "TITLE_DAILY": "Revenue by day",
+      "TITLE_MONTHLY": "Revenue by month",
+      "CHART_LABEL": "Revenue chart",
+      "CLOSED": "Closed",
+      "EMPTY": "No revenue in this period.",
+      "BEST": "Best: {{date}} · {{amount}}",
+      "BUSIEST": "Busiest days: {{days}}",
+      "CLOSED_DAYS": "Closed every {{days}}"
+    },
+    "TYPES": {
+      "TITLE": "Booking types"
+    },
+    "MOST_BOOKED": {
+      "TITLE": "Most booked",
+      "EMPTY": "No bookings in this period."
+    },
+    "PEAK": {
+      "TITLE": "Peak hours",
+      "CAPTION": "Bookings by weekday and hour",
+      "DAY": "Day",
+      "CELL": "{{day}}, {{hour}}: {{count}} bookings",
+      "LESS": "Fewer",
+      "MORE": "More",
+      "BUSIEST_DAY": "Busiest day: {{day}}",
+      "PEAK_HOURS": "Peak hours: {{from}} – {{to}}",
+      "EMPTY": "No bookings in this period."
+    },
+    "BRANCHES": {
+      "TITLE": "Branch comparison",
+      "EMPTY": "No branch had bookings in this period.",
+      "COL_BRANCH": "Branch",
+      "COL_REVENUE": "Revenue",
+      "COL_BOOKINGS": "Bookings",
+      "COL_MISSED": "Missed rate",
+      "COL_RATING": "Rating"
+    },
+    "BARBERS": {
+      "TITLE": "Barber performance",
+      "BRANCH": "Branch",
+      "EMPTY": "No barbers to show.",
+      "SUSPENDED": "Suspended",
+      "COL_BARBER": "Barber",
+      "COL_SESSIONS": "Sessions",
+      "COL_REVENUE": "Revenue",
+      "COL_RATING": "Rating",
+      "COL_NO_SHOWS": "No-shows",
+      "COL_HOME": "Home visits"
+    },
+    "VALIDATION": {
+      "RANGE_REQUIRED": "Pick both dates.",
+      "RANGE_INVALID": "Enter valid dates.",
+      "RANGE_ORDER": "The end date is before the start date.",
+      "RANGE_TOO_LONG": "The range can be at most 366 days."
+    },
+    "ERRORS": {
+      "BRANCH_NOT_FOUND": "Branch not found.",
+      "RANGE_REQUIRED": "Pick both dates.",
+      "RANGE_INVALID": "Enter valid dates.",
+      "RANGE_ORDER": "The end date is before the start date.",
+      "RANGE_TOOLONG": "The range can be at most 366 days."
     }
   }
 }

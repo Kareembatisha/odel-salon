@@ -18,6 +18,7 @@ import {
 } from "@modules/bookings/model/booking.model";
 import { SettingsData, SettingsPolicies } from "@modules/settings/model/settings.model";
 import { buildCouponSeed } from "./mock-coupons";
+import { buildReviewSeed } from "./mock-reviews";
 import { buildPoliciesSeed, buildSettingsSeed } from "./mock-settings";
 import { buildMockBookingSeed, settleBookings, upcomingBookingsCount } from "./mock-bookings";
 import { ServiceBranchPayload } from "@modules/services/model/service.model";
@@ -144,6 +145,26 @@ export interface MockCoupon {
   updatedAt: string | null;
   openingUsedCount: number;
   openingDiscount: number;
+}
+
+/**
+ * A customer's review of a booking. The customer, barber, branch and the booked items are read from
+ * the booking it belongs to; only what the review itself holds is stored here.
+ */
+export interface MockReview {
+  id: number;
+  bookingId: number;
+  /** 1 – 5. */
+  barberRating: number;
+  /** 1 – 5. */
+  branchRating: number;
+  comment: string | null;
+  /** UTC ISO. */
+  createdAt: string;
+  /** The three below are set only while the review is hidden. */
+  hiddenAt: string | null;
+  hiddenByName: string | null;
+  hideNote: string | null;
 }
 
 /** One service of a booking, snapshotted at booking time (later price edits don't change it). */
@@ -571,6 +592,14 @@ export class MockDb {
    * Confirmed ones complete 2 hours after they end — like the real backend.
    */
   bookings: MockBooking[] = this.bookingSeed.bookings;
+
+  // ----------------------------------------------------------
+  // Reviews
+  // ----------------------------------------------------------
+
+  /** Customer reviews of the seed bookings: visible, hidden, stars only and low ratings (see `mock-reviews.ts`). */
+  reviews: MockReview[] = buildReviewSeed(this.bookings);
+  nextReviewId = 51;
 
   // ----------------------------------------------------------
   // Settings (one salon-wide record) and policies

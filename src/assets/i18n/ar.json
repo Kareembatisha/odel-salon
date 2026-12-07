@@ -164,7 +164,9 @@
       "PAYMENT_REVIEWS": "مراجعة الدفع",
       "CUSTOMERS": "العملاء",
       "SETTINGS": "الإعدادات",
-      "COUPONS": "الكوبونات"
+      "COUPONS": "الكوبونات",
+      "REVIEWS": "التقييمات",
+      "REPORTS": "التقارير"
     }
   },
   "BOOKING_STATUS": {
@@ -232,7 +234,6 @@
       "Delete": "حذف",
       "Cancel": "إلغاء",
       "Manage": "إدارة",
-      "Moderate": "مراجعة",
       "Export": "تصدير",
       "Attendance": "الحضور",
       "Review": "مراجعة الدفع"
@@ -463,7 +464,23 @@
       "UPDATED_AT": "آخر تحديث",
       "NOT_UPDATED": "لم يتم التحديث بعد",
       "PAYMENT_HINT": "الحسابات التي يراها العملاء عند دفع الحجز.",
-      "PAYMENT_OFF": "غير مفعّلة"
+      "PAYMENT_OFF": "غير مفعّلة",
+      "SUMMARY": "ملخص الفرع",
+      "TODAY": "اليوم",
+      "OPEN_DAYS": "أيام العمل",
+      "OPEN_DAYS_VALUE": "{{count}} من 7 أيام",
+      "DAYS_OFF": "إجازة: {{days}}",
+      "OPEN_EVERY_DAY": "يعمل كل يوم",
+      "ONLINE_PAYMENT": "الدفع الإلكتروني",
+      "INSTAPAY": "إنستا باي",
+      "WALLET": "المحفظة",
+      "OPEN_UNTIL": "مفتوح الآن · حتى {{time}}",
+      "CLOSED_OPENS": "مغلق الآن · يفتح الساعة {{time}}",
+      "CLOSED_NOW": "مغلق الآن",
+      "DAY_OFF_TODAY": "إجازة اليوم",
+      "CONTACT": "الموقع والتواصل",
+      "ENABLED": "مفعّل",
+      "DISABLED": "غير مفعّل"
     },
     "SHOW_IN_APP": "إظهار في التطبيق",
     "VISIBILITY_HINT": "الفروع المخفية لا تظهر في تطبيق العملاء. الحجوزات الحالية تبقى كما هي.",
@@ -573,7 +590,27 @@
       "EMPTY_TITLE": "لا يوجد حلاقون نشطون في هذا الفرع",
       "EMPTY_TEXT": "أضف حلاقًا أو فعّله لتسجيل الحضور هنا.",
       "NO_BRANCHES_TITLE": "لا توجد فروع بعد",
-      "NO_BRANCHES_TEXT": "أنشئ فرعًا وأضف حلاقين لتسجيل الحضور."
+      "NO_BRANCHES_TEXT": "أنشئ فرعًا وأضف حلاقين لتسجيل الحضور.",
+      "GUIDE": {
+        "TITLE": "كيف تعمل شاشة الحضور",
+        "STEP1_TITLE": "اختر الفرع.",
+        "STEP1_TEXT": "لكل فرع كشف حضور خاص به لليوم.",
+        "STEP2_TITLE": "سجّل من حضر.",
+        "STEP2_TEXT": "اضغط «حاضر» عند وصول الحلاق، ويُحفظ التغيير فورًا.",
+        "STEP3_TITLE": "الحاضر فقط يمكن حجزه.",
+        "STEP3_TEXT": "لا يستطيع العملاء حجز إلا الحلاقين المسجّلين حاضرين اليوم.",
+        "LOCKED": "الحلاق الحاضر الذي لديه حجوزات قادمة يكون مقفلًا. أعد إسناد حجوزاته أولًا لتسجيله غائبًا."
+      },
+      "TABS": {
+        "LABEL": "تصفية الحضور",
+        "ALL": "الكل",
+        "PRESENT": "حاضر",
+        "ABSENT": "غائب"
+      },
+      "NONE_PRESENT_TITLE": "لم يُسجَّل أي حاضر بعد",
+      "NONE_PRESENT_TEXT": "اضغط «حاضر» على الحلاق عند وصوله.",
+      "ALL_PRESENT_TITLE": "الجميع حاضر",
+      "ALL_PRESENT_TEXT": "لا يوجد حلاق غائب اليوم."
     }
   },
   "CHAIRS": {
@@ -764,7 +801,17 @@
       "UNPRICED_NOTE": "لا توجد أسعار لهذه الخدمة في هذا الفرع بعد. املأ الأرقام أدناه لإضافتها.",
       "COPY_TO_ALL": "نسخ إلى كل الفروع",
       "FIX_ERRORS": "صحّح الحقول المظلَّلة في {{count}} فرع للمتابعة.",
-      "CREATE": "إنشاء الخدمة"
+      "CREATE": "إنشاء الخدمة",
+      "COL_BRANCH": "الفرع",
+      "COL_ACTIVE": "نشطة",
+      "COL_DURATION": "المدة (دقيقة)",
+      "COL_REGULAR": "عادي (ج.م)",
+      "COL_VIP": "VIP (ج.م)",
+      "COL_HOME": "زيارة منزلية (ج.م)",
+      "ALL_BRANCHES": "كل الفروع",
+      "ALL_BRANCHES_HINT": "اكتب القيم مرة واحدة وطبّقها على كل الفروع، ثم عدّل أي فرع بالأسفل.",
+      "APPLY_ALL": "تطبيق على الكل",
+      "NOT_OFFERED_SHORT": "غير متاح بعد"
     },
     "VALIDATION": {
       "NAME_AR_REQUIRED": "أدخل الاسم بالعربية",
@@ -1086,7 +1133,10 @@
     "MinOrderAmount": "الحد الأدنى للطلب",
     "UsageLimit": "إجمالي الاستخدامات",
     "PerCustomerLimit": "الاستخدامات لكل عميل",
-    "BookingTypes": "أنواع الحجز"
+    "BookingTypes": "أنواع الحجز",
+    "Note": "الملاحظة",
+    "From": "من",
+    "To": "إلى"
   },
   "BOOKINGS": {
     "TITLE": "الحجوزات",
@@ -1811,6 +1861,174 @@
       "CODE_LOCKED": "لا يمكن تغيير الكود بعد استخدامه.",
       "LIMIT_BELOW_USED": "لا يمكن أن يقل حد الاستخدام عن {{count}} مرة تم استخدامه فيها.",
       "DELETE_USED": "لا يمكن حذف {{code}} لأنه استُخدم في {{count}} حجز. أوقفه بدلًا من ذلك."
+    },
+    "DATE_HINT": {
+      "STARTS": "يبدأ {{date}}",
+      "ENDS": "ينتهي {{date}}",
+      "ENDED": "انتهى {{date}}"
+    }
+  },
+  "REVIEWS": {
+    "TITLE": "التقييمات",
+    "SUBTITLE": "ما يقوله العملاء عن الحلاق والفرع. كل تقييم يُنشر فورًا.",
+    "SEARCH": "ابحث باسم العميل أو التعليق…",
+    "EMPTY_TITLE": "لا توجد تقييمات بعد",
+    "EMPTY_TEXT": "تظهر التقييمات هنا عندما يقيّم العملاء حجوزاتهم.",
+    "NO_RESULTS_TITLE": "لا توجد تقييمات مطابقة",
+    "NO_RESULTS_TEXT": "جرّب مرشحات أخرى أو تبويبًا آخر.",
+    "TABS": {
+      "LABEL": "ظهور التقييمات",
+      "ALL": "الكل",
+      "VISIBLE": "ظاهرة",
+      "HIDDEN": "مخفية"
+    },
+    "FILTER": {
+      "BRANCH": "الفرع",
+      "ALL_BRANCHES": "كل الفروع",
+      "BARBER": "الحلاق",
+      "ALL_BARBERS": "كل الحلاقين",
+      "STARS_LABEL": "نجوم الحلاق",
+      "ANY_STARS": "أي عدد نجوم",
+      "STARS": "{{count}} نجوم",
+      "LOW_ONLY": "التقييمات المنخفضة فقط",
+      "CLEAR": "مسح المرشحات"
+    },
+    "BARBER": "الحلاق",
+    "BRANCH": "الفرع",
+    "STARS_LABEL": "{{rating}} من 5 نجوم",
+    "LOW_RATING": "تقييم منخفض",
+    "NO_COMMENT": "نجوم فقط بدون تعليق.",
+    "SELECT_PAGE": "تحديد هذه الصفحة",
+    "SHOW": "إظهار",
+    "HIDDEN": "تم إخفاء التقييم. لم يعد يدخل في المتوسطات.",
+    "SHOWN": "تم إظهار التقييم مرة أخرى.",
+    "HIDDEN_BY": "أخفاه {{name}} · {{date}}",
+    "NOTE": "ملاحظة",
+    "HIDE": {
+      "ACTION": "إخفاء",
+      "TITLE_ONE": "إخفاء هذا التقييم؟",
+      "TITLE_MANY": "إخفاء {{count}} تقييمات؟",
+      "HINT": "تخرج من المتوسطات والأعداد في التطبيق والتقارير. يظل العميل يرى تقييمه ولا يتم إبلاغه.",
+      "NOTE_LABEL": "ملاحظة داخلية (اختياري)",
+      "NOTE_PLACEHOLDER": "سبب الإخفاء. يراها الموظفون فقط.",
+      "CONFIRM": "إخفاء"
+    },
+    "ERRORS": {
+      "NOT_FOUND": "التقييم غير موجود.",
+      "IDS_REQUIRED": "اختر تقييمًا واحدًا على الأقل.",
+      "NOTE_TOO_LONG": "استخدم 500 حرف على الأكثر."
+    }
+  },
+  "REPORTS": {
+    "TITLE": "التقارير",
+    "SUBTITLE": "حال الصالون: الإيرادات والحجوزات وساعات الذروة والفروع والحلاقين.",
+    "EXPORT_EXCEL": "تصدير Excel",
+    "EXPORT_PDF": "تصدير PDF",
+    "PERIOD_CAPTION": "{{period}} · مقارنة بـ {{previous}}",
+    "VS_PREVIOUS": "{{change}} مقارنة بالفترة السابقة",
+    "POINTS_CHANGE": "{{value}} نقطة مئوية",
+    "FILTER": {
+      "LABEL": "مرشحات التقرير",
+      "PERIOD": "الفترة",
+      "BRANCH": "الفرع",
+      "ALL_BRANCHES": "كل الفروع",
+      "TYPE": "نوع الحجز",
+      "ALL_TYPES": "كل الأنواع",
+      "FROM": "من",
+      "TO": "إلى"
+    },
+    "PERIOD": {
+      "TODAY": "اليوم",
+      "LAST_7_DAYS": "آخر 7 أيام",
+      "LAST_30_DAYS": "آخر 30 يومًا",
+      "THIS_YEAR": "هذه السنة",
+      "CUSTOM": "مخصص"
+    },
+    "TYPE": {
+      "REGULAR": "عادي",
+      "VIP": "VIP",
+      "HOME": "زيارة منزلية"
+    },
+    "ITEM_TYPE": {
+      "SERVICE": "خدمة",
+      "PACKAGE": "باقة",
+      "OFFER": "عرض"
+    },
+    "KPI": {
+      "REVENUE": "الإيرادات",
+      "BOOKINGS": "الحجوزات",
+      "BOOKINGS_DETAIL": "{{completed}} مكتمل · {{cancelled}} ملغي · {{noShow}} لم يحضر",
+      "MISSED_RATE": "نسبة الغياب",
+      "PENALTIES": "رسوم عدم الحضور",
+      "PENALTIES_DETAIL": "من {{count}} حجز فائت",
+      "POINTS": "النقاط المستخدمة",
+      "POINTS_VALUE": "{{count}} نقطة",
+      "POINTS_DETAIL": "الخصم: {{discount}} · يملك العملاء {{balance}} نقطة إجمالًا",
+      "RATING": "تقييم الفرع",
+      "REVIEWS": "{{count}} تقييم",
+      "NO_REVIEWS": "لا توجد تقييمات بعد"
+    },
+    "REVENUE": {
+      "TITLE_DAILY": "الإيرادات حسب اليوم",
+      "TITLE_MONTHLY": "الإيرادات حسب الشهر",
+      "CHART_LABEL": "مخطط الإيرادات",
+      "CLOSED": "مغلق",
+      "EMPTY": "لا توجد إيرادات في هذه الفترة.",
+      "BEST": "الأفضل: {{date}} · {{amount}}",
+      "BUSIEST": "الأيام الأكثر ازدحامًا: {{days}}",
+      "CLOSED_DAYS": "مغلق كل {{days}}"
+    },
+    "TYPES": {
+      "TITLE": "أنواع الحجز"
+    },
+    "MOST_BOOKED": {
+      "TITLE": "الأكثر حجزًا",
+      "EMPTY": "لا توجد حجوزات في هذه الفترة."
+    },
+    "PEAK": {
+      "TITLE": "ساعات الذروة",
+      "CAPTION": "الحجوزات حسب اليوم والساعة",
+      "DAY": "اليوم",
+      "CELL": "{{day}}، {{hour}}: {{count}} حجز",
+      "LESS": "أقل",
+      "MORE": "أكثر",
+      "BUSIEST_DAY": "أكثر الأيام ازدحامًا: {{day}}",
+      "PEAK_HOURS": "ساعات الذروة: {{from}} – {{to}}",
+      "EMPTY": "لا توجد حجوزات في هذه الفترة."
+    },
+    "BRANCHES": {
+      "TITLE": "مقارنة الفروع",
+      "EMPTY": "لم يكن لأي فرع حجوزات في هذه الفترة.",
+      "COL_BRANCH": "الفرع",
+      "COL_REVENUE": "الإيرادات",
+      "COL_BOOKINGS": "الحجوزات",
+      "COL_MISSED": "نسبة الغياب",
+      "COL_RATING": "التقييم"
+    },
+    "BARBERS": {
+      "TITLE": "أداء الحلاقين",
+      "BRANCH": "الفرع",
+      "EMPTY": "لا يوجد حلاقون لعرضهم.",
+      "SUSPENDED": "موقوف",
+      "COL_BARBER": "الحلاق",
+      "COL_SESSIONS": "الجلسات",
+      "COL_REVENUE": "الإيرادات",
+      "COL_RATING": "التقييم",
+      "COL_NO_SHOWS": "لم يحضر",
+      "COL_HOME": "زيارات منزلية"
+    },
+    "VALIDATION": {
+      "RANGE_REQUIRED": "اختر التاريخين.",
+      "RANGE_INVALID": "أدخل تاريخين صحيحين.",
+      "RANGE_ORDER": "تاريخ النهاية قبل تاريخ البداية.",
+      "RANGE_TOO_LONG": "أقصى مدى هو 366 يومًا."
+    },
+    "ERRORS": {
+      "BRANCH_NOT_FOUND": "الفرع غير موجود.",
+      "RANGE_REQUIRED": "اختر التاريخين.",
+      "RANGE_INVALID": "أدخل تاريخين صحيحين.",
+      "RANGE_ORDER": "تاريخ النهاية قبل تاريخ البداية.",
+      "RANGE_TOOLONG": "أقصى مدى هو 366 يومًا."
     }
   }
 }

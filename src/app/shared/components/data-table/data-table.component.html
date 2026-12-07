@@ -32,7 +32,8 @@
           }
         } @else {
           @for (row of data(); track row.id; let i = $index) {
-            <tr class="dt__row" [class.dt__row--selected]="selection().includes(row.id)" (click)="rowClick.emit(row)">
+            <tr class="dt__row" [class.dt__row--selected]="selection().includes(row.id)" [class.dt__row--clickable]="clickable()"
+              [attr.tabindex]="clickable() ? 0 : null" (click)="rowClick.emit(row)" (keydown)="onRowKey($event, row)">
               @if (selectable()) {
                 <td class="dt__check" (click)="$event.stopPropagation()">
                   <input type="checkbox" class="odl-check" [checked]="selection().includes(row.id)"
@@ -73,7 +74,8 @@
         }
       } @else {
         @for (row of data(); track row.id; let i = $index) {
-          <div class="dt__card" [class.dt__card--selected]="selection().includes(row.id)" (click)="rowClick.emit(row)">
+          <div class="dt__card" [class.dt__card--selected]="selection().includes(row.id)" [class.dt__card--clickable]="clickable()"
+            [attr.tabindex]="clickable() ? 0 : null" (click)="rowClick.emit(row)" (keydown)="onRowKey($event, row)">
             <ng-container *ngTemplateOutlet="card.template; context: cardContext(row, i)" />
           </div>
         }

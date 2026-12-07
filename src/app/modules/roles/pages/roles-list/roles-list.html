@@ -38,6 +38,7 @@
       [emptyDescription]="'ROLES.EMPTY_TEXT' | translate"
       emptyIcon="pi pi-shield"
       (pageChange)="onPage($event)"
+      [clickable]="true"
       (rowClick)="open($event)"
     >
       <ng-template odlCol="name" [label]="'ROLES.COL.ROLE' | translate" width="34%" let-row>

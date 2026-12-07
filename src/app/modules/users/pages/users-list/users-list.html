@@ -42,6 +42,7 @@
       [emptyDescription]="'USERS.EMPTY_TEXT' | translate"
       emptyIcon="pi pi-users"
       (pageChange)="onPage($event)"
+      [clickable]="true"
       (rowClick)="openEdit($event)"
     >
       <ng-template odlCol="user" [label]="'USERS.COL.USER' | translate" width="38%" let-row>

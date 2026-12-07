@@ -73,6 +73,7 @@
                 [page]="1"
                 [pageSize]="view()!.bookings.length"
                 [caption]="'CUSTOMERS.PROFILE.BOOKINGS' | translate"
+                [clickable]="true"
                 (rowClick)="openBooking($event)"
               >
                 <ng-template odlCol="number" [label]="'CUSTOMERS.PROFILE.COL_BOOKING' | translate" width="22%" let-row>
@@ -152,6 +153,7 @@
                 [loading]="pointsBusy()"
                 [caption]="'CUSTOMERS.PROFILE.POINTS_HISTORY' | translate"
                 (pageChange)="loadPoints($event)"
+                [clickable]="true"
                 (rowClick)="openPointsBooking($event)"
               >
                 <ng-template odlCol="type" [label]="'CUSTOMERS.PROFILE.COL_TYPE' | translate" width="26%" let-row>

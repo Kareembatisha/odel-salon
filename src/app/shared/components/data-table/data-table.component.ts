@@ -93,6 +93,12 @@ export class DataTableComponent<T extends { id: string | number }> {
   selectAllLabel = input<string>("Select all");
   selectRowLabel = input<string>("Select row");
 
+  /**
+   * The host opens something when a row is clicked (`(rowClick)`): the row gets a pointer cursor, a
+   * clear hover, and becomes reachable by keyboard (Enter / Space). Leave it off for read-only tables.
+   */
+  clickable = input<boolean>(false);
+
   pageChange = output<number>();
   rowClick = output<T>();
 
@@ -152,6 +158,14 @@ export class DataTableComponent<T extends { id: string | number }> {
 
   protected toggleRow(id: string | number): void {
     this.selection.update((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  }
+
+  /** Enter / Space on a focused row opens it — but never when the key was meant for a control inside it. */
+  protected onRowKey(event: KeyboardEvent, row: T): void {
+    if (!this.clickable() || event.target !== event.currentTarget) return;
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    this.rowClick.emit(row);
   }
 
   protected goTo(page: number): void {

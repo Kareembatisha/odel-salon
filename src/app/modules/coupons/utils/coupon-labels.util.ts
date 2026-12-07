@@ -1,6 +1,7 @@
 import { StatusBadgeVariant } from "@shared/components/status-badge/status-badge.component";
 import { BookingType } from "@modules/bookings/model/booking.model";
 import { formatPrice } from "../../services/utils/service-price.util";
+import { formatOfferDate } from "../../offers/utils/offer-dates.util";
 import { CouponListItem, CouponStatus, DiscountType } from "../model/coupon.model";
 
 /** i18n key of a status label (`COUPONS.STATUS.*`). */
@@ -118,4 +119,24 @@ export function couponUsagePercent(
 ): number {
   if (coupon.usageLimit === null || coupon.usageLimit <= 0) return 0;
   return Math.min(100, Math.round((coupon.usedCount / coupon.usageLimit) * 100));
+}
+
+/**
+ * The one date that matters for a coupon's status, shown under its badge:
+ * "Starts Dec 20, 2026" (scheduled), "Ended Nov 30, 2026", "Ends Dec 31, 2026", or "No end".
+ */
+export function couponDateHint(
+  coupon: Pick<CouponListItem, "status" | "startDate" | "endDate">,
+  lang: string,
+  t: Translate,
+): string {
+  if (coupon.status === CouponStatus.Scheduled) {
+    return t("COUPONS.DATE_HINT.STARTS", { date: formatOfferDate(coupon.startDate, lang) });
+  }
+  if (!coupon.endDate) return t("COUPONS.NO_END");
+
+  return t(
+    coupon.status === CouponStatus.Ended ? "COUPONS.DATE_HINT.ENDED" : "COUPONS.DATE_HINT.ENDS",
+    { date: formatOfferDate(coupon.endDate, lang) },
+  );
 }

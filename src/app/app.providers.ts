@@ -16,6 +16,12 @@ import { SERVICE_REPOSITORY } from "@modules/services/repository/service.reposit
 import { PackageApiRepository } from "@modules/packages/repository/package-api.repository";
 import { PackageMockRepository } from "@modules/packages/repository/package-mock.repository";
 import { PACKAGE_REPOSITORY } from "@modules/packages/repository/package.repository";
+import { ReportApiRepository } from "@modules/reports/repository/report-api.repository";
+import { ReportMockRepository } from "@modules/reports/repository/report-mock.repository";
+import { REPORT_REPOSITORY } from "@modules/reports/repository/report.repository";
+import { ReviewApiRepository } from "@modules/reviews/repository/review-api.repository";
+import { ReviewMockRepository } from "@modules/reviews/repository/review-mock.repository";
+import { REVIEW_REPOSITORY } from "@modules/reviews/repository/review.repository";
 import { CouponApiRepository } from "@modules/coupons/repository/coupon-api.repository";
 import { CouponMockRepository } from "@modules/coupons/repository/coupon-mock.repository";
 import { COUPON_REPOSITORY } from "@modules/coupons/repository/coupon.repository";
@@ -79,6 +85,14 @@ export const DATA_PROVIDERS: Provider[] = [
   {
     provide: OFFER_REPOSITORY,
     useClass: environment.useMock ? OfferMockRepository : OfferApiRepository,
+  },
+  {
+    provide: REPORT_REPOSITORY,
+    useClass: environment.useMock ? ReportMockRepository : ReportApiRepository,
+  },
+  {
+    provide: REVIEW_REPOSITORY,
+    useClass: environment.useMock ? ReviewMockRepository : ReviewApiRepository,
   },
   {
     provide: COUPON_REPOSITORY,

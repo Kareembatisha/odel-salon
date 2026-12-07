@@ -1,0 +1,43 @@
+@if (!hasBookings()) {
+  <p class="empty">{{ 'REPORTS.PEAK.EMPTY' | translate }}</p>
+} @else {
+  <div class="scroll">
+    <table class="heat">
+      <caption class="sr-only">{{ 'REPORTS.PEAK.CAPTION' | translate }}</caption>
+      <thead>
+        <tr>
+          <th scope="col" class="heat__corner"><span class="sr-only">{{ 'REPORTS.PEAK.DAY' | translate }}</span></th>
+          @for (hour of hours(); track $index) {
+            <th scope="col" class="heat__hour">{{ hour }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.name) {
+          <tr>
+            <th scope="row" class="heat__day">{{ row.name }}</th>
+            @for (cell of row.cells; track $index) {
+              <td class="heat__cell" [class]="'heat__cell lvl-' + cell.level" [attr.title]="cell.title">
+                <span class="heat__count">{{ cell.count || '' }}</span>
+                <span class="sr-only">{{ cell.title }}</span>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="legend" aria-hidden="true">
+    <span>{{ 'REPORTS.PEAK.LESS' | translate }}</span>
+    @for (level of [0, 1, 2, 3, 4]; track level) {
+      <span class="legend__swatch" [class]="'legend__swatch lvl-' + level"></span>
+    }
+    <span>{{ 'REPORTS.PEAK.MORE' | translate }}</span>
+  </div>
+
+  <ul class="summary">
+    @if (summary().day; as text) { <li><i class="pi pi-calendar" aria-hidden="true"></i>{{ text }}</li> }
+    @if (summary().hours; as text) { <li><i class="pi pi-clock" aria-hidden="true"></i>{{ text }}</li> }
+  </ul>
+}

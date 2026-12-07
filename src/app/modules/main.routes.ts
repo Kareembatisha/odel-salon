@@ -166,6 +166,25 @@ export const MAIN_ROUTES: Routes = [
     loadComponent: () =>
       import("./bookings/pages/bookings-list/bookings-list").then((m) => m.BookingsList),
   },
+  {
+    path: "reports",
+    canActivate: [permissionGuard],
+    data: {
+      permission: PERMISSIONS.Report.View,
+      breadcrumb: "LAYOUT.NAV.REPORTS",
+    },
+    loadComponent: () => import("./reports/pages/reports/reports").then((m) => m.ReportsPage),
+  },
+  {
+    path: "reviews",
+    canActivate: [permissionGuard],
+    data: {
+      permission: PERMISSIONS.Review.View,
+      breadcrumb: "LAYOUT.NAV.REVIEWS",
+    },
+    loadComponent: () =>
+      import("./reviews/pages/reviews-list/reviews-list").then((m) => m.ReviewsList),
+  },
   // Declared BEFORE `bookings/:id`, or `:id` would swallow "payment-reviews".
   {
     path: "bookings/payment-reviews",

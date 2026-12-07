@@ -42,8 +42,8 @@
         </div>
       </section>
 
-      <!-- Price grid: one card per branch -->
-      <section class="grid-section" aria-labelledby="sec-prices">
+      <!-- Prices: one table, one row per branch. The top row fills every branch at once. -->
+      <section class="odl-card form-section" aria-labelledby="sec-prices">
         <header class="section-header section-header--flat">
           <span class="section-icon" aria-hidden="true"><i class="pi pi-building"></i></span>
           <div class="section-heading">
@@ -59,73 +59,146 @@
           </p>
         }
 
-        <div class="branch-grid" formArrayName="branches">
-          @for (group of branchGroups.controls; track group.value.branchId; let i = $index) {
-            <article class="odl-card branch-card" [class.branch-card--off]="!isActive(i)"
-              [class.branch-card--invalid]="submitted() && cardInvalid(i)" [formGroupName]="i">
-              <header class="branch-card__head">
-                <div class="branch-card__title">
-                  <h3>{{ branchName(i) }}</h3>
-                  @if (isUnpriced(i)) {
-                    <app-status-badge variant="warning">{{ 'SERVICES.FORM.SET_PRICES_STATE' | translate }}</app-status-badge>
-                  }
-                </div>
-                <span class="branch-card__active">
-                  <app-switch [checked]="isActive(i)"
-                    [label]="('SERVICES.FORM.ACTIVE_IN' | translate) + ' — ' + branchName(i)"
-                    (toggled)="setActive(i, $event)" />
-                  <span class="branch-card__state">{{ (isActive(i) ? 'SERVICES.STATUS.ACTIVE' : 'SERVICES.STATUS.INACTIVE') | translate }}</span>
-                </span>
-              </header>
+        <div class="table-wrap">
+          <table class="prices">
+            <caption class="sr-only">{{ 'SERVICES.FORM.PRICES' | translate }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'SERVICES.FORM.COL_BRANCH' | translate }}</th>
+                <th scope="col">{{ 'SERVICES.FORM.COL_ACTIVE' | translate }}</th>
+                <th scope="col">{{ 'SERVICES.FORM.COL_DURATION' | translate }}</th>
+                <th scope="col">{{ 'SERVICES.FORM.COL_REGULAR' | translate }}</th>
+                <th scope="col">{{ 'SERVICES.FORM.COL_VIP' | translate }}</th>
+                <th scope="col">{{ 'SERVICES.FORM.COL_HOME' | translate }}</th>
+                <th scope="col"><span class="sr-only">{{ 'SERVICES.FORM.COPY_TO_ALL' | translate }}</span></th>
+              </tr>
+            </thead>
 
-              @if (isUnpriced(i)) {
-                <p class="branch-card__note"><i class="pi pi-info-circle" aria-hidden="true"></i>{{ 'SERVICES.FORM.UNPRICED_NOTE' | translate }}</p>
-              }
-
-              <div class="fields">
-                <div class="fields__duration">
-                  <app-float-label-input label="SERVICES.FORM.DURATION" type="number" iconLeft="pi pi-clock" [ltr]="true"
-                    hint="SERVICES.FORM.DURATION_HINT" [errorMessage]="priceError(i, 'durationMinutes')" formControlName="durationMinutes" />
-                </div>
-
-                <div class="field" [class.field--idle]="!uses(i, 'Regular')">
-                  <app-float-label-input label="SERVICES.FORM.REGULAR_PRICE" type="number" iconLeft="pi pi-wallet" [ltr]="true"
-                    [errorMessage]="priceError(i, 'regularPrice')" formControlName="regularPrice" />
-                  @if (!uses(i, 'Regular')) { <span class="field__tag">{{ 'SERVICES.FORM.NOT_OFFERED' | translate }}</span> }
-                </div>
-
-                <div class="field" [class.field--idle]="!uses(i, 'Vip')">
-                  <app-float-label-input label="SERVICES.FORM.VIP_PRICE" type="number" iconLeft="pi pi-star" [ltr]="true"
-                    [errorMessage]="priceError(i, 'vipPrice')" formControlName="vipPrice" />
-                  @if (!uses(i, 'Vip')) { <span class="field__tag">{{ 'SERVICES.FORM.NOT_OFFERED' | translate }}</span> }
-                </div>
-
-                <div class="home" [class.field--idle]="!uses(i, 'Home')">
-                  <span class="home__toggle">
-                    <app-switch [checked]="isHome(i)"
-                      [label]="('SERVICES.FORM.HOME_AVAILABLE' | translate) + ' — ' + branchName(i)"
-                      (toggled)="setHome(i, $event)" />
-                    <span class="home__label">
-                      <strong>{{ 'SERVICES.FORM.HOME_AVAILABLE' | translate }}</strong>
-                      @if (!uses(i, 'Home')) { <small>{{ 'SERVICES.FORM.HOME_NOT_OFFERED' | translate }}</small> }
-                    </span>
-                  </span>
-                  @if (isHome(i)) {
-                    <app-float-label-input label="SERVICES.FORM.HOME_PRICE" type="number" iconLeft="pi pi-home" [ltr]="true"
-                      [errorMessage]="priceError(i, 'homePrice')" formControlName="homePrice" />
-                  }
-                </div>
-              </div>
-
+            <tbody>
+              <!-- Quick fill: type once, apply to every branch, then adjust single branches below. -->
               @if (branchGroups.length > 1) {
-                <footer class="branch-card__foot">
-                  <app-button variant="ghost" size="sm" iconClass="pi pi-copy" [ariaLabel]="('SERVICES.FORM.COPY_TO_ALL' | translate) + ' — ' + branchName(i)" (clicked)="copyToAll(i)">
-                    {{ 'SERVICES.FORM.COPY_TO_ALL' | translate }}
-                  </app-button>
-                </footer>
+                <tr class="row row--fill">
+                  <th scope="row" class="cell cell--branch">
+                    <span class="branch-name">{{ 'SERVICES.FORM.ALL_BRANCHES' | translate }}</span>
+                    <span class="cell-note">{{ 'SERVICES.FORM.ALL_BRANCHES_HINT' | translate }}</span>
+                  </th>
+                  <td class="cell cell--blank"></td>
+                  <td class="cell" [attr.data-label]="'SERVICES.FORM.COL_DURATION' | translate">
+                    <input #fd class="cell-input" type="text" inputmode="numeric" dir="ltr"
+                      [attr.aria-label]="('SERVICES.FORM.ALL_BRANCHES' | translate) + ' — ' + ('SERVICES.FORM.DURATION' | translate)"
+                      [value]="fill().duration" (input)="setFill('duration', fd.value)" (keydown.enter)="$event.preventDefault(); applyFill()" />
+                  </td>
+                  <td class="cell" [attr.data-label]="'SERVICES.FORM.COL_REGULAR' | translate">
+                    <input #fr class="cell-input" type="text" inputmode="decimal" dir="ltr"
+                      [attr.aria-label]="('SERVICES.FORM.ALL_BRANCHES' | translate) + ' — ' + ('SERVICES.FORM.REGULAR_PRICE' | translate)"
+                      [value]="fill().regular" (input)="setFill('regular', fr.value)" (keydown.enter)="$event.preventDefault(); applyFill()" />
+                  </td>
+                  <td class="cell" [attr.data-label]="'SERVICES.FORM.COL_VIP' | translate">
+                    <input #fv class="cell-input" type="text" inputmode="decimal" dir="ltr"
+                      [attr.aria-label]="('SERVICES.FORM.ALL_BRANCHES' | translate) + ' — ' + ('SERVICES.FORM.VIP_PRICE' | translate)"
+                      [value]="fill().vip" (input)="setFill('vip', fv.value)" (keydown.enter)="$event.preventDefault(); applyFill()" />
+                  </td>
+                  <td class="cell" [attr.data-label]="'SERVICES.FORM.COL_HOME' | translate">
+                    <input #fh class="cell-input" type="text" inputmode="decimal" dir="ltr"
+                      [attr.aria-label]="('SERVICES.FORM.ALL_BRANCHES' | translate) + ' — ' + ('SERVICES.FORM.HOME_PRICE' | translate)"
+                      [value]="fill().home" (input)="setFill('home', fh.value)" (keydown.enter)="$event.preventDefault(); applyFill()" />
+                  </td>
+                  <td class="cell cell--action">
+                    <app-button variant="secondary" size="sm" iconClass="pi pi-check" [disabled]="!canApplyFill()" (clicked)="applyFill()">
+                      {{ 'SERVICES.FORM.APPLY_ALL' | translate }}
+                    </app-button>
+                  </td>
+                </tr>
               }
-            </article>
-          }
+            </tbody>
+
+            <tbody formArrayName="branches">
+              @for (group of branchGroups.controls; track group.value.branchId; let i = $index) {
+                <tr class="row" [formGroupName]="i" [class.row--off]="!isActive(i)"
+                  [class.row--unpriced]="isUnpriced(i)" [class.row--invalid]="submitted() && cardInvalid(i)">
+                  <th scope="row" class="cell cell--branch">
+                    <span class="branch-name">{{ branchName(i) }}</span>
+                    @if (isUnpriced(i)) {
+                      <app-status-badge variant="warning">{{ 'SERVICES.FORM.SET_PRICES_STATE' | translate }}</app-status-badge>
+                    }
+                  </th>
+
+                  <td class="cell cell--active" [attr.data-label]="'SERVICES.FORM.COL_ACTIVE' | translate">
+                    <span class="active">
+                      <app-switch [checked]="isActive(i)"
+                        [label]="('SERVICES.FORM.ACTIVE_IN' | translate) + ' — ' + branchName(i)"
+                        (toggled)="setActive(i, $event)" />
+                      <span class="active__state">{{ (isActive(i) ? 'SERVICES.STATUS.ACTIVE' : 'SERVICES.STATUS.INACTIVE') | translate }}</span>
+                    </span>
+                  </td>
+
+                  <td class="cell" [attr.data-label]="'SERVICES.FORM.COL_DURATION' | translate">
+                    <input class="cell-input" type="text" inputmode="numeric" dir="ltr" formControlName="durationMinutes"
+                      [class.cell-input--error]="priceError(i, 'durationMinutes')"
+                      [attr.aria-label]="('SERVICES.FORM.DURATION' | translate) + ' — ' + branchName(i)"
+                      [attr.aria-invalid]="priceError(i, 'durationMinutes') ? true : null" />
+                    @if (priceError(i, 'durationMinutes'); as key) {
+                      <span class="cell-error" role="alert">{{ key | translate }}</span>
+                    }
+                  </td>
+
+                  <td class="cell" [class.cell--idle]="!uses(i, 'Regular')" [attr.data-label]="'SERVICES.FORM.COL_REGULAR' | translate"
+                    [attr.title]="!uses(i, 'Regular') ? ('SERVICES.FORM.NOT_OFFERED' | translate) : null">
+                    <input class="cell-input" type="text" inputmode="decimal" dir="ltr" formControlName="regularPrice"
+                      [class.cell-input--error]="priceError(i, 'regularPrice')"
+                      [attr.aria-label]="('SERVICES.FORM.REGULAR_PRICE' | translate) + ' — ' + branchName(i)"
+                      [attr.aria-invalid]="priceError(i, 'regularPrice') ? true : null" />
+                    @if (priceError(i, 'regularPrice'); as key) {
+                      <span class="cell-error" role="alert">{{ key | translate }}</span>
+                    } @else if (!uses(i, 'Regular')) {
+                      <span class="cell-note">{{ 'SERVICES.FORM.NOT_OFFERED_SHORT' | translate }}</span>
+                    }
+                  </td>
+
+                  <td class="cell" [class.cell--idle]="!uses(i, 'Vip')" [attr.data-label]="'SERVICES.FORM.COL_VIP' | translate"
+                    [attr.title]="!uses(i, 'Vip') ? ('SERVICES.FORM.NOT_OFFERED' | translate) : null">
+                    <input class="cell-input" type="text" inputmode="decimal" dir="ltr" formControlName="vipPrice"
+                      [class.cell-input--error]="priceError(i, 'vipPrice')"
+                      [attr.aria-label]="('SERVICES.FORM.VIP_PRICE' | translate) + ' — ' + branchName(i)"
+                      [attr.aria-invalid]="priceError(i, 'vipPrice') ? true : null" />
+                    @if (priceError(i, 'vipPrice'); as key) {
+                      <span class="cell-error" role="alert">{{ key | translate }}</span>
+                    } @else if (!uses(i, 'Vip')) {
+                      <span class="cell-note">{{ 'SERVICES.FORM.NOT_OFFERED_SHORT' | translate }}</span>
+                    }
+                  </td>
+
+                  <td class="cell cell--home" [class.cell--idle]="!uses(i, 'Home')" [attr.data-label]="'SERVICES.FORM.COL_HOME' | translate"
+                    [attr.title]="!uses(i, 'Home') ? ('SERVICES.FORM.HOME_NOT_OFFERED' | translate) : null">
+                    <span class="home">
+                      <app-switch [checked]="isHome(i)"
+                        [label]="('SERVICES.FORM.HOME_AVAILABLE' | translate) + ' — ' + branchName(i)"
+                        (toggled)="setHome(i, $event)" />
+                      @if (isHome(i)) {
+                        <input class="cell-input" type="text" inputmode="decimal" dir="ltr" formControlName="homePrice"
+                          [class.cell-input--error]="priceError(i, 'homePrice')"
+                          [attr.aria-label]="('SERVICES.FORM.HOME_PRICE' | translate) + ' — ' + branchName(i)"
+                          [attr.aria-invalid]="priceError(i, 'homePrice') ? true : null" />
+                      }
+                    </span>
+                    @if (priceError(i, 'homePrice'); as key) {
+                      <span class="cell-error" role="alert">{{ key | translate }}</span>
+                    } @else if (!isHome(i) && !uses(i, 'Home')) {
+                      <span class="cell-note">{{ 'SERVICES.FORM.NOT_OFFERED_SHORT' | translate }}</span>
+                    }
+                  </td>
+
+                  <td class="cell cell--action">
+                    @if (branchGroups.length > 1) {
+                      <app-button variant="ghost" size="sm" iconClass="pi pi-copy"
+                        [ariaLabel]="('SERVICES.FORM.COPY_TO_ALL' | translate) + ' — ' + branchName(i)"
+                        (clicked)="copyToAll(i)" />
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
         </div>
       </section>
 

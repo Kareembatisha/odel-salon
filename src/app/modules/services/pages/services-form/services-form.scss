@@ -85,7 +85,7 @@
   align-items: start;
 }
 
-// ── Branch price cards ───────────────────────────────────
+// ── Prices table ─────────────────────────────────────────
 .banner {
   display: flex;
   align-items: center;
@@ -99,142 +99,174 @@
   font-weight: v.$fw-medium;
 }
 
-.branch-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: v.$space-5;
-  align-items: start;
+.table-wrap {
+  overflow-x: auto;
 }
 
-.branch-card {
-  display: flex;
-  flex-direction: column;
-  gap: v.$space-4;
-  min-width: 0;
-  transition:
-    border-color v.$transition-fast,
-    opacity v.$transition-fast;
+.prices {
+  width: 100%;
+  border-collapse: collapse;
 
-  &--invalid {
-    border-color: v.$danger-text;
-  }
-  // An inactive branch row stays fully editable, just visually quieter.
-  &--off .fields {
-    opacity: 0.85;
+  thead th {
+    padding: v.$space-2 v.$space-3;
+    color: v.$text-secondary;
+    font-size: v.$text-xs;
+    font-weight: v.$fw-semibold;
+    text-align: start;
+    white-space: nowrap;
+    border-bottom: 1px solid v.$border;
   }
 
-  &__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: v.$space-3;
-    flex-wrap: wrap;
-  }
-
-  &__title {
-    display: flex;
-    align-items: center;
-    gap: v.$space-2;
+  .cell {
+    padding: v.$space-3;
+    border-bottom: 1px solid v.$border;
+    vertical-align: top;
+    text-align: start;
     min-width: 0;
-    flex-wrap: wrap;
+  }
+  tbody:last-child .row:last-child .cell {
+    border-bottom: 0;
+  }
 
-    h3 {
-      margin: 0;
-      font-size: v.$text-md;
-      font-weight: v.$fw-semibold;
-      overflow-wrap: anywhere;
+  // Column widths: the branch name takes what is left.
+  thead th:nth-child(2) {
+    width: 120px;
+  }
+  thead th:nth-child(3) {
+    width: 112px;
+  }
+  thead th:nth-child(4),
+  thead th:nth-child(5) {
+    width: 124px;
+  }
+  thead th:nth-child(6) {
+    width: 168px;
+  }
+  thead th:nth-child(7) {
+    width: 56px;
+  }
+}
+
+.row {
+  // An inactive branch stays editable, just quieter.
+  &--off .cell:not(.cell--branch):not(.cell--active):not(.cell--action) {
+    opacity: 0.8;
+  }
+  // No price here yet: a warm edge so it is found.
+  &--unpriced .cell--branch {
+    box-shadow: inset 3px 0 0 v.$warning;
+  }
+  &--invalid .cell--branch {
+    box-shadow: inset 3px 0 0 v.$danger-text;
+  }
+
+  // "All branches": the quick-fill row, set apart from the real ones.
+  &--fill {
+    background: v.$surface-sunken;
+
+    .cell {
+      border-bottom: 1px solid v.$border-strong;
     }
   }
+}
+:host-context([dir="rtl"]) .row--unpriced .cell--branch {
+  box-shadow: inset -3px 0 0 v.$warning;
+}
+:host-context([dir="rtl"]) .row--invalid .cell--branch {
+  box-shadow: inset -3px 0 0 v.$danger-text;
+}
 
-  &__active {
-    display: inline-flex;
-    align-items: center;
-    gap: v.$space-2;
+.cell--branch {
+  display: table-cell;
+  font-weight: v.$fw-semibold;
+
+  .branch-name {
+    display: block;
+    margin-bottom: 2px;
+    font-size: v.$text-base;
+    overflow-wrap: anywhere;
   }
+  app-status-badge {
+    display: inline-block;
+  }
+}
+
+// A price the branch doesn't use yet: still required by the API, so editable but quieter.
+.cell--idle .cell-input {
+  opacity: 0.75;
+}
+.cell--idle:focus-within .cell-input {
+  opacity: 1;
+}
+
+.cell--action {
+  text-align: end;
+}
+
+.active {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  min-height: 40px;
+
   &__state {
     color: v.$text-secondary;
     font-size: v.$text-xs;
     font-weight: v.$fw-medium;
   }
-
-  &__note {
-    display: flex;
-    align-items: center;
-    gap: v.$space-2;
-    margin: 0;
-    padding: v.$space-3;
-    border-radius: v.$radius-md;
-    background: v.$primary-soft;
-    color: v.$primary-text;
-    font-size: v.$text-sm;
-  }
-
-  &__foot {
-    display: flex;
-    justify-content: flex-end;
-    border-top: 1px solid v.$border;
-    padding-top: v.$space-3;
-  }
-}
-
-.fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: v.$space-3;
-  align-items: start;
-
-  &__duration {
-    grid-column: 1 / -1;
-  }
-}
-
-.field,
-.home {
-  position: relative;
-  min-width: 0;
-}
-
-// A price the branch doesn't use yet: still required by the API, so editable but quieter.
-.field--idle {
-  opacity: 0.7;
-  &:focus-within {
-    opacity: 1;
-  }
-}
-
-.field__tag {
-  display: inline-block;
-  margin-top: v.$space-1;
-  color: v.$text-muted;
-  font-size: v.$text-xs;
 }
 
 .home {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  gap: v.$space-3;
+  gap: v.$space-2;
+  min-height: 40px;
+}
 
-  &__toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: v.$space-3;
-    min-width: 0;
+// The number boxes of the table (compact: the column header is the label).
+.cell-input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 v.$space-3;
+  background: v.$surface;
+  border: 1px solid v.$border-strong;
+  border-radius: v.$radius-md;
+  color: v.$text;
+  font: inherit;
+  font-size: v.$text-base;
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color v.$transition-fast,
+    box-shadow v.$transition-fast;
+
+  &:hover {
+    border-color: v.$text-muted;
   }
-  &__label {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    strong {
-      font-size: v.$text-sm;
-      font-weight: v.$fw-semibold;
-    }
-    small {
-      color: v.$text-muted;
-      font-size: v.$text-xs;
-    }
+  &:focus {
+    outline: 0;
+    border-color: v.$primary;
+    box-shadow: 0 0 0 3px v.tint(v.$primary, 22%);
   }
+  &--error {
+    border-color: v.$danger-text;
+  }
+}
+
+.cell-error,
+.cell-note {
+  display: block;
+  margin-top: v.$space-1;
+  font-size: v.$text-xs;
+  line-height: 1.4;
+}
+.cell-error {
+  color: v.$danger-text;
+  font-weight: v.$fw-medium;
+}
+.cell-note {
+  color: v.$text-muted;
+  font-weight: v.$fw-regular;
 }
 
 // ── Actions ──────────────────────────────────────────────
@@ -264,8 +296,105 @@
 }
 
 // ── Responsive ───────────────────────────────────────────
-@media (max-width: v.$bp-xl) {
-  .branch-grid,
+// Below ~1180px of screen the table has no room for its six columns next to the sidebar: each
+// branch becomes a card (labels come from the cells' data-label), the quick-fill row a card too.
+@media (max-width: 1180px) {
+  .table-wrap {
+    overflow: visible;
+  }
+
+  .prices {
+    display: block;
+
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+
+    tbody {
+      display: flex;
+      flex-direction: column;
+      gap: v.$space-3;
+
+      & + tbody {
+        margin-top: v.$space-3;
+      }
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: v.$space-3;
+      padding: v.$space-4;
+      background: v.$surface;
+      border: 1px solid v.$border;
+      border-radius: v.$radius-lg;
+
+      &--fill {
+        background: v.$surface-sunken;
+        border-color: v.$border-strong;
+      }
+    }
+
+    .cell {
+      display: block;
+      padding: 0;
+      border: 0;
+
+      &[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: v.$space-1;
+        color: v.$text-secondary;
+        font-size: v.$text-xs;
+        font-weight: v.$fw-medium;
+      }
+    }
+    tbody:last-child .row:last-child .cell {
+      border-bottom: 0;
+    }
+
+    .cell--branch,
+    .cell--home,
+    .cell--action {
+      grid-column: 1 / -1;
+    }
+    .cell--blank {
+      display: none;
+    }
+    .cell--branch {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: v.$space-2;
+      box-shadow: none;
+
+      .branch-name {
+        margin: 0;
+      }
+      .cell-note {
+        flex-basis: 100%;
+      }
+    }
+    .row--unpriced,
+    .row--invalid {
+      border-color: v.$warning;
+    }
+    .row--invalid {
+      border-color: v.$danger-text;
+    }
+    .cell--action {
+      text-align: start;
+    }
+  }
+  :host-context([dir="rtl"]) .prices .cell--branch {
+    box-shadow: none;
+  }
+
   .sk-cards {
     grid-template-columns: 1fr;
   }
@@ -274,8 +403,7 @@
 @media (max-width: v.$bp-sm) {
   .form-grid,
   .sk-grid,
-  .fields,
-  .home {
+  .prices .row {
     grid-template-columns: 1fr;
   }
 

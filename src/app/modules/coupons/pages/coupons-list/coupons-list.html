@@ -51,48 +51,42 @@
         [emptyDescription]="(isFiltered() ? 'COUPONS.NO_RESULTS_TEXT' : 'COUPONS.EMPTY_TEXT') | translate"
         emptyIcon="pi pi-ticket"
         (pageChange)="onPage($event)"
+        [clickable]="true"
         (rowClick)="openDetails($event)"
       >
-        <ng-template odlCol="code" [label]="'COUPONS.COL.COUPON' | translate" width="26%" let-row>
+        <ng-template odlCol="code" [label]="'COUPONS.COL.COUPON' | translate" width="30%" let-row>
           <span class="who">
             <span class="code" dir="ltr">{{ row.code }}</span>
             <span class="cell-text sub" [attr.title]="row.name">{{ row.name }}</span>
           </span>
         </ng-template>
-        <ng-template odlCol="discount" [label]="'COUPONS.COL.DISCOUNT' | translate" width="15%" let-row>
+        <ng-template odlCol="discount" [label]="'COUPONS.COL.DISCOUNT' | translate" width="18%" let-row>
           <span class="strong u-num">{{ row.discount }}</span>
           @if (row.cap) { <span class="sub">{{ row.cap }}</span> }
         </ng-template>
-        <ng-template odlCol="dates" [label]="'COUPONS.COL.VALIDITY' | translate" width="20%" let-row>
-          <span class="cell-text" [attr.title]="row.dates">{{ row.dates }}</span>
-        </ng-template>
-        <ng-template odlCol="usage" [label]="'COUPONS.COL.USAGE' | translate" width="15%" let-row>
+        <ng-template odlCol="usage" [label]="'COUPONS.COL.USAGE' | translate" width="20%" let-row>
           <span class="u-num">{{ row.usage }}</span>
           @if (row.hasLimit) {
             <span class="bar" aria-hidden="true"><span class="bar__fill" [style.width.%]="row.usagePercent"></span></span>
           }
         </ng-template>
-        <ng-template odlCol="status" [label]="'COUPONS.COL.STATUS' | translate" width="120px" let-row>
-          <app-status-badge [variant]="row.statusVariant">{{ row.statusLabel }}</app-status-badge>
+        <!-- Status + the one date that matters for it (starts / ends / ended): no separate Validity column. -->
+        <ng-template odlCol="status" [label]="'COUPONS.COL.STATUS' | translate" let-row>
+          <span class="status">
+            <app-status-badge [variant]="row.statusVariant">{{ row.statusLabel }}</app-status-badge>
+            <span class="sub">{{ row.dateHint }}</span>
+          </span>
         </ng-template>
-        <ng-template odlCol="actions" label="" align="end" width="150px" let-row>
-          <span class="row-actions" (click)="$event.stopPropagation()">
-            @if (canEdit() && row.canToggle) {
+        <!-- Only the quick action stays in the row; edit and delete live on the details page one click away. -->
+        <ng-template odlCol="actions" label="" align="end" width="72px" let-row>
+          @if (canEdit() && row.canToggle) {
+            <span class="row-actions" (click)="$event.stopPropagation()">
               <app-button variant="ghost" size="sm" [iconClass]="row.stopped ? 'pi pi-play' : 'pi pi-pause'"
                 [disabled]="saving()"
                 [ariaLabel]="(row.stopped ? 'COUPONS.RESUME_LABEL' : 'COUPONS.STOP_LABEL') | translate: { code: row.code }"
                 (clicked)="toggle(row)" />
-            }
-            @if (canEdit()) {
-              <app-button variant="ghost" size="sm" iconClass="pi pi-pencil" [link]="['/main/coupons', row.id, 'edit']"
-                [ariaLabel]="'COUPONS.EDIT_LABEL' | translate: { code: row.code }" />
-            }
-            @if (canDelete()) {
-              <app-button variant="ghost" size="sm" iconClass="pi pi-trash" [disabled]="!row.canDelete"
-                [ariaLabel]="(row.canDelete ? 'COUPONS.DELETE_LABEL' : 'COUPONS.DELETE_USED_LABEL') | translate: { code: row.code, count: row.usedCount }"
-                (clicked)="askDelete(row)" />
-            }
-          </span>
+            </span>
+          }
         </ng-template>
 
         <!-- Narrow viewport (< 768px): same data and actions, laid out as a card. -->

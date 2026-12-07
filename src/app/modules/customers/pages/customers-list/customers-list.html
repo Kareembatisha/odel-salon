@@ -54,6 +54,7 @@
         [emptyDescription]="(isFiltered() ? 'CUSTOMERS.NO_RESULTS_TEXT' : 'CUSTOMERS.EMPTY_TEXT') | translate"
         emptyIcon="pi pi-users"
         (pageChange)="onPage($event)"
+        [clickable]="true"
         (rowClick)="open($event)"
       >
         <ng-template odlCol="customer" [label]="'CUSTOMERS.COL.CUSTOMER' | translate" width="28%" let-row>

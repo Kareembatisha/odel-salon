@@ -142,6 +142,7 @@
           [emptyDescription]="(isFiltered() ? 'BOOKINGS.NO_RESULTS_TEXT' : 'BOOKINGS.EMPTY_TEXT') | translate"
           emptyIcon="pi pi-calendar"
           (pageChange)="onPage($event)"
+          [clickable]="true"
           (rowClick)="open($event)"
         >
           <ng-template odlCol="booking" [label]="'BOOKINGS.COL.BOOKING' | translate" width="150px" let-row>

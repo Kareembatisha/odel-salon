@@ -1,0 +1,187 @@
+<div class="odl-page">
+  <app-page-header [title]="'REVIEWS.TITLE' | translate" [subtitle]="'REVIEWS.SUBTITLE' | translate" />
+
+  <!-- Tabs: the counts follow the filters, never the tab. -->
+  <app-tabs
+    [tabs]="tabs()"
+    [value]="tab()"
+    [ariaLabel]="'REVIEWS.TABS.LABEL' | translate"
+    idPrefix="reviews-tab"
+    [panelId]="panelId"
+    (changed)="onTab($event)"
+  />
+
+  <div class="toolbar">
+    <app-search-input [placeholder]="'REVIEWS.SEARCH' | translate" [clearLabel]="'COMMON.CLEAR' | translate" (search)="onSearch($event)" />
+    <app-filter-select [label]="'REVIEWS.FILTER.BRANCH' | translate" [options]="branchOptions()"
+      [value]="filters().branchId !== undefined ? '' + filters().branchId : ''" (changed)="onBranch($event)" />
+    @if (filters().branchId !== undefined) {
+      <app-filter-select [label]="'REVIEWS.FILTER.BARBER' | translate" [options]="barberOptions()"
+        [value]="filters().barberId !== undefined ? '' + filters().barberId : ''" (changed)="onBarber($event)" />
+    }
+    <app-filter-select [label]="'REVIEWS.FILTER.STARS_LABEL' | translate" [options]="starsOptions()"
+      [value]="filters().stars !== undefined ? '' + filters().stars : ''" (changed)="onStars($event)" />
+    <label class="low-only">
+      <app-switch [checked]="!!filters().lowRatingOnly" [label]="'REVIEWS.FILTER.LOW_ONLY' | translate" (toggled)="onLowOnly($event)" />
+      <span>{{ 'REVIEWS.FILTER.LOW_ONLY' | translate }}</span>
+    </label>
+    @if (isFiltered()) {
+      <app-button variant="ghost" size="sm" iconClass="pi pi-filter-slash" (clicked)="clearFilters()">
+        {{ 'REVIEWS.FILTER.CLEAR' | translate }}
+      </app-button>
+    }
+  </div>
+
+  @if (canEdit() && cards().length) {
+    <div class="bulk">
+      <label class="bulk__all">
+        <input type="checkbox" class="odl-check" [checked]="allSelected()" (change)="toggleAll()" />
+        <span>{{ 'REVIEWS.SELECT_PAGE' | translate }}</span>
+      </label>
+      @if (selection().length) {
+        <span class="bulk__actions" role="status">
+          <span class="bulk__count">{{ 'COMMON.SELECTED' | translate: { count: selection().length } }}</span>
+          <app-button variant="secondary" size="sm" iconClass="pi pi-eye-slash" (clicked)="askHide(selection())">{{ 'REVIEWS.HIDE.ACTION' | translate }}</app-button>
+          <app-button variant="secondary" size="sm" iconClass="pi pi-eye" [disabled]="saving()" (clicked)="show(selection())">{{ 'REVIEWS.SHOW' | translate }}</app-button>
+          <app-button variant="ghost" size="sm" (clicked)="selection.set([])">{{ 'COMMON.CLEAR_SELECTION' | translate }}</app-button>
+        </span>
+      }
+    </div>
+  }
+
+  <div [id]="panelId" role="tabpanel" tabindex="-1" [attr.aria-labelledby]="'reviews-tab-' + tab()">
+    @if (hasError() && !cards().length) {
+      <div class="odl-card"><app-failed-state (retry)="reload()" /></div>
+    } @else if (loading() && !cards().length) {
+      <div class="list" aria-busy="true">
+        @for (n of [1, 2, 3]; track n) {
+          <div class="odl-card sk-card"><app-skeleton width="40%" height="18px" /><app-skeleton height="14px" /><app-skeleton width="70%" height="14px" /></div>
+        }
+      </div>
+    } @else if (!cards().length) {
+      <div class="odl-card">
+        <app-empty-state
+          [title]="(isFiltered() || tab() !== 'all' ? 'REVIEWS.NO_RESULTS_TITLE' : 'REVIEWS.EMPTY_TITLE') | translate"
+          [description]="(isFiltered() || tab() !== 'all' ? 'REVIEWS.NO_RESULTS_TEXT' : 'REVIEWS.EMPTY_TEXT') | translate"
+          icon="pi pi-star"
+        />
+      </div>
+    } @else {
+      <ul class="list" [class.list--busy]="loading()" [attr.aria-busy]="loading()">
+        @for (card of cards(); track card.id) {
+          <li class="odl-card review" [class.review--hidden]="card.isHidden" [class.review--low]="card.isLowRating && !card.isHidden">
+            <!-- Left rail: who wrote it and the two scores — the part you scan down the list. -->
+            <aside class="review__side">
+              <div class="who">
+                @if (canEdit()) {
+                  <input type="checkbox" class="odl-check" [checked]="isSelected(card.id)"
+                    [attr.aria-label]="'COMMON.SELECT_ROW' | translate" (change)="toggleSelected(card.id)" />
+                }
+                <app-avatar size="md" [name]="card.customerName" />
+                <span class="who__text">
+                  @if (customerLink(card); as link) {
+                    <a class="who__name" [routerLink]="link">{{ card.customerName }}</a>
+                  } @else {
+                    <span class="who__name">{{ card.customerName }}</span>
+                  }
+                  <span class="who__date">{{ card.date }}</span>
+                </span>
+              </div>
+
+              <dl class="scores">
+                <div class="score" [class.score--low]="card.barberRating <= 2">
+                  <dt>{{ 'REVIEWS.BARBER' | translate }}<span class="score__who">{{ card.barberName }}</span></dt>
+                  <dd>
+                    <span class="score__num u-num">{{ card.barberRating }}<small>/5</small></span>
+                    <app-rating-stars [value]="card.barberRating" [label]="card.barberStarsLabel" />
+                  </dd>
+                </div>
+                <div class="score" [class.score--low]="card.branchRating <= 2">
+                  <dt>{{ 'REVIEWS.BRANCH' | translate }}<span class="score__who">{{ card.branchName }}</span></dt>
+                  <dd>
+                    <span class="score__num u-num">{{ card.branchRating }}<small>/5</small></span>
+                    <app-rating-stars [value]="card.branchRating" [label]="card.branchStarsLabel" />
+                  </dd>
+                </div>
+              </dl>
+            </aside>
+
+            <!-- Right: the booking it belongs to, what the customer said, and what staff can do. -->
+            <div class="review__main">
+              <div class="review__top">
+                <span class="booking">
+                  <i class="pi pi-calendar" aria-hidden="true"></i>
+                  @if (bookingLink(card); as link) {
+                    <a class="booking__number" [routerLink]="link">{{ card.bookingNumber }}</a>
+                  } @else {
+                    <span class="booking__number">{{ card.bookingNumber }}</span>
+                  }
+                </span>
+                <span class="review__badges">
+                  @if (card.isLowRating) {
+                    <app-status-badge variant="warning">{{ 'REVIEWS.LOW_RATING' | translate }}</app-status-badge>
+                  }
+                  @if (card.isHidden) {
+                    <app-status-badge variant="neutral">{{ 'REVIEWS.TABS.HIDDEN' | translate }}</app-status-badge>
+                  }
+                </span>
+              </div>
+
+              @if (card.comment) {
+                <blockquote class="review__comment" dir="auto">{{ card.comment }}</blockquote>
+              } @else {
+                <p class="review__comment review__comment--none">{{ 'REVIEWS.NO_COMMENT' | translate }}</p>
+              }
+
+              @if (card.itemList.length) {
+                <ul class="items">
+                  @for (item of card.itemList; track $index) {
+                    <li class="items__chip">{{ item }}</li>
+                  }
+                </ul>
+              }
+
+              @if (card.hiddenText) {
+                <div class="review__hidden" role="note">
+                  <i class="pi pi-eye-slash" aria-hidden="true"></i>
+                  <span>
+                    {{ card.hiddenText }}
+                    @if (card.hideNote) {
+                      <span class="review__note">{{ 'REVIEWS.NOTE' | translate }}: {{ card.hideNote }}</span>
+                    }
+                  </span>
+                </div>
+              }
+
+              @if (canEdit()) {
+                <footer class="review__actions">
+                  @if (card.isHidden) {
+                    <app-button variant="secondary" size="sm" iconClass="pi pi-eye" [disabled]="saving()" (clicked)="show([card.id])">{{ 'REVIEWS.SHOW' | translate }}</app-button>
+                  } @else {
+                    <app-button variant="secondary" size="sm" iconClass="pi pi-eye-slash" (clicked)="askHide([card.id])">{{ 'REVIEWS.HIDE.ACTION' | translate }}</app-button>
+                  }
+                </footer>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+
+      <app-pagination [page]="meta()?.currentPage ?? 1" [pageSize]="pageSize" [totalRecords]="meta()?.totalCount ?? 0" (pageChange)="onPage($event)" />
+    }
+  </div>
+</div>
+
+<app-hide-dialog
+  [isOpen]="hideTargets().length > 0"
+  [title]="hideTitle()"
+  [hint]="'REVIEWS.HIDE.HINT' | translate"
+  [label]="'REVIEWS.HIDE.NOTE_LABEL' | translate"
+  [placeholder]="'REVIEWS.HIDE.NOTE_PLACEHOLDER' | translate"
+  [confirmLabel]="'REVIEWS.HIDE.CONFIRM' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [maxLength]="noteMaxLength"
+  [busy]="saving()"
+  (confirm)="confirmHide($event)"
+  (cancel)="hideTargets.set([])"
+/>

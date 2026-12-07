@@ -75,11 +75,11 @@ describe("BranchDetails page", () => {
   const el = () => fixture.nativeElement as HTMLElement;
   const text = () => el().textContent ?? "";
   const headerButtons = () =>
-    Array.from(el().querySelectorAll<HTMLButtonElement>("app-page-header app-button button"));
+    Array.from(el().querySelectorAll<HTMLButtonElement>("app-details-hero app-button button"));
   const dialog = () => el().querySelector('app-confirm-modal [role="alertdialog"]');
   const dialogButton = (n: number) =>
     el().querySelectorAll<HTMLButtonElement>("app-confirm-modal .dialog__actions button")[n];
-  const statusSwitch = () => el().querySelector<HTMLButtonElement>(".summary app-switch button");
+  const statusSwitch = () => el().querySelector<HTMLButtonElement>(".hero-extra app-switch button");
 
   async function settle() {
     fixture.detectChanges();
@@ -194,14 +194,14 @@ describe("BranchDetails page", () => {
     it("leads with the English name and shows Arabic as the subtitle", async () => {
       await setup();
 
-      expect(el().querySelector("app-page-header")?.textContent).toContain("Zamalek");
-      expect(el().querySelector("app-page-header")?.textContent).toContain("الزمالك");
+      expect(el().querySelector("app-details-hero")?.textContent).toContain("Zamalek");
+      expect(el().querySelector("app-details-hero")?.textContent).toContain("الزمالك");
     });
 
     it("leads with the Arabic name in Arabic", async () => {
       await setup(undefined, "5", "ar");
 
-      const title = el().querySelector("app-page-header h1")?.textContent ?? "";
+      const title = el().querySelector("app-details-hero h1")?.textContent ?? "";
       expect(title).toContain("الزمالك");
     });
 
@@ -209,10 +209,11 @@ describe("BranchDetails page", () => {
       await setup();
 
       expect(text()).toContain("8 Hassan Sabry St, Zamalek");
-      expect(el().querySelector(".fact .u-num")?.getAttribute("dir")).toBe("ltr");
-      expect(el().querySelector(".fact .u-num")?.textContent).toContain("+201020304050");
+      const phone = el().querySelector('app-info-list a[href^="tel:"]');
+      expect(phone?.getAttribute("dir")).toBe("ltr");
+      expect(phone?.textContent).toContain("+201020304050");
 
-      const link = el().querySelector<HTMLAnchorElement>("a.link")!;
+      const link = el().querySelector<HTMLAnchorElement>("a.map__link")!;
       expect(link.getAttribute("href")).toBe("https://maps.example/z");
       expect(link.getAttribute("target")).toBe("_blank");
       expect(link.getAttribute("rel")).toContain("noopener");
@@ -223,7 +224,7 @@ describe("BranchDetails page", () => {
       repo.byId.mockReturnValue(of(ok({ ...BRANCH, mapUrl: null })));
       await setup();
 
-      expect(el().querySelector("a.link")).toBeNull();
+      expect(el().querySelector("a.map__link")).toBeNull();
       expect(text()).toContain("BRANCHES.DETAILS.NO_MAP");
     });
 
@@ -254,16 +255,20 @@ describe("BranchDetails page", () => {
 
     it("says 'not enabled' for both when neither is set", async () => {
       await setup();
-      expect(text().match(/BRANCHES\.DETAILS\.PAYMENT_OFF/g)).toHaveLength(2);
+      // One "not enabled" badge per method, plus the "Online payment" key fact.
+      expect(text().match(/BRANCHES\.DETAILS\.PAYMENT_OFF/g)).toHaveLength(3);
     });
 
-    it("shows a badge for each enabled booking type only", async () => {
+    it("shows all three booking types, on for the enabled ones and off for the rest", async () => {
       await setup();
-      const badges = el().querySelector(".badges")?.textContent ?? "";
+      const items = Array.from(el().querySelectorAll(".types__item"));
+      const isOff = (key: string) =>
+        items.find((i) => i.textContent?.includes(key))?.classList.contains("types__item--off");
 
-      expect(badges).toContain("BRANCHES.TYPE.REGULAR");
-      expect(badges).toContain("BRANCHES.TYPE.HOME");
-      expect(badges).not.toContain("BRANCHES.TYPE.VIP");
+      expect(items).toHaveLength(3);
+      expect(isOff("BRANCHES.TYPE.REGULAR")).toBe(false);
+      expect(isOff("BRANCHES.TYPE.HOME")).toBe(false);
+      expect(isOff("BRANCHES.TYPE.VIP")).toBe(true);
     });
 
     it("says so when no booking type is enabled", async () => {
@@ -278,11 +283,9 @@ describe("BranchDetails page", () => {
       await setup();
       const rows = Array.from(el().querySelectorAll(".hours__row"));
 
-      expect(rows.map((r) => r.querySelector(".hours__day")?.textContent?.trim())).toEqual([
-        "BRANCHES.DAYS.Saturday",
-        "BRANCHES.DAYS.Monday",
-        "BRANCHES.DAYS.Friday",
-      ]);
+      expect(
+        rows.map((r) => r.querySelector(".hours__day")?.textContent?.trim().split(/\s+/)[0]),
+      ).toEqual(["BRANCHES.DAYS.Saturday", "BRANCHES.DAYS.Monday", "BRANCHES.DAYS.Friday"]);
       expect(rows[0].textContent).toContain("10:00 – 22:00");
       expect(rows[2].classList).toContain("hours__row--closed");
       expect(rows[2].textContent).toContain("BRANCHES.FORM.DAY_OFF");
@@ -313,7 +316,7 @@ describe("BranchDetails page", () => {
 
     it("shows the visibility badge", async () => {
       await setup();
-      expect(el().querySelector(".summary app-status-badge")?.textContent).toContain(
+      expect(el().querySelector("app-details-hero app-status-badge")?.textContent).toContain(
         "BRANCHES.STATUS.VISIBLE",
       );
 
@@ -321,7 +324,7 @@ describe("BranchDetails page", () => {
       repo = new FakeRepository();
       repo.byId.mockReturnValue(of(ok({ ...BRANCH, isVisible: false })));
       await setup();
-      expect(el().querySelector(".summary app-status-badge")?.textContent).toContain(
+      expect(el().querySelector("app-details-hero app-status-badge")?.textContent).toContain(
         "BRANCHES.STATUS.HIDDEN",
       );
     });
@@ -333,7 +336,7 @@ describe("BranchDetails page", () => {
 
       expect(headerButtons().length).toBe(0);
       expect(statusSwitch()).toBeNull();
-      expect(el().querySelector(".summary app-status-badge")).not.toBeNull();
+      expect(el().querySelector("app-details-hero app-status-badge")).not.toBeNull();
     });
 
     it("offers Edit and the switch with Branch.Edit, but not Delete", async () => {
@@ -376,7 +379,7 @@ describe("BranchDetails page", () => {
       expect(repo.toggle).toHaveBeenCalledWith(5);
       expect(repo.byId).toHaveBeenCalledTimes(2);
       expect(statusSwitch()?.getAttribute("aria-checked")).toBe("false");
-      expect(el().querySelector(".summary app-status-badge")?.textContent).toContain(
+      expect(el().querySelector("app-details-hero app-status-badge")?.textContent).toContain(
         "BRANCHES.STATUS.HIDDEN",
       );
     });
