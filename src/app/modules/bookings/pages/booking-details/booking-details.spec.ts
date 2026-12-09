@@ -33,6 +33,7 @@ function details(over: Partial<BookingDetails> = {}): BookingDetails {
     isInProgress: true,
     type: BookingType.Vip,
     startAt: "2026-11-13T19:00:00",
+    startedAt: null,
     durationMinutes: 50,
     barber: { id: 7, fullName: "Karim Adel", averageRating: 4.9 },
     chair: { id: 3, name: "VIP 1" },
@@ -62,7 +63,14 @@ function details(over: Partial<BookingDetails> = {}): BookingDetails {
     },
     refund: null,
     cancellation: null,
-    actions: { canComplete: true, canMarkRefunded: false, canCancel: false, canReassign: false },
+    actions: {
+      canComplete: true,
+      canStart: false,
+      canNoShow: true,
+      canMarkRefunded: false,
+      canCancel: false,
+      canReassign: false,
+    },
     ...over,
   };
 }
@@ -79,12 +87,14 @@ const ok = <T>(data: T): ApiResponse<T> => ({
 class FakeRepo {
   reads: number[] = [];
   completes: number[] = [];
+  starts: number[] = [];
   noShows: number[] = [];
   refunds: number[] = [];
   cancels: Array<{ id: number; reason: string }> = [];
   reassigns: Array<{ id: number; barberId: number }> = [];
   read: () => Observable<ApiResponse<BookingDetails>> = () => of(ok(details()));
   complete: () => Observable<ApiResponse<null>> = () => of(ok(null));
+  start: () => Observable<ApiResponse<null>> = () => of(ok(null));
   noShow: () => Observable<ApiResponse<null>> = () => of(ok(null));
   refund: () => Observable<ApiResponse<null>> = () => of(ok(null));
   cancel: () => Observable<ApiResponse<null>> = () => of(ok(null));
@@ -108,6 +118,10 @@ class FakeRepo {
   getBookingById(id: number) {
     this.reads.push(id);
     return this.read();
+  }
+  startBooking(id: number) {
+    this.starts.push(id);
+    return this.start();
   }
   completeBooking(id: number) {
     this.completes.push(id);
@@ -178,6 +192,8 @@ describe("BookingDetailsPage", () => {
     }));
   const noActions = {
     canComplete: false,
+    canStart: false,
+    canNoShow: false,
     canMarkRefunded: false,
     canCancel: false,
     canReassign: false,
@@ -819,7 +835,14 @@ describe("BookingDetailsPage", () => {
   describe("the Actions menu", () => {
     it("lists only what the server allows, the destructive one last and apart", async () => {
       read({
-        actions: { canComplete: true, canMarkRefunded: false, canCancel: true, canReassign: true },
+        actions: {
+          canComplete: true,
+          canStart: false,
+          canNoShow: true,
+          canMarkRefunded: false,
+          canCancel: true,
+          canReassign: true,
+        },
       });
       await open();
 
@@ -838,7 +861,14 @@ describe("BookingDetailsPage", () => {
     it("a booking that hasn't started offers Change barber and Cancel only, and says what to expect", async () => {
       read({
         isInProgress: false,
-        actions: { canComplete: false, canMarkRefunded: false, canCancel: true, canReassign: true },
+        actions: {
+          canComplete: false,
+          canStart: false,
+          canNoShow: false,
+          canMarkRefunded: false,
+          canCancel: true,
+          canReassign: true,
+        },
       });
       await open();
 
@@ -859,7 +889,7 @@ describe("BookingDetailsPage", () => {
           "Waiting for the branch to review the payment.",
         ],
         [
-          { actions: { ...noActions, canComplete: true } },
+          { actions: { ...noActions, canComplete: true, canStart: false, canNoShow: true } },
           "The session is in progress. You can end it or mark it as missed.",
         ],
       ] as Array<[Partial<BookingDetails>, string]>) {
@@ -894,14 +924,29 @@ describe("BookingDetailsPage", () => {
 
       granted = ["Booking.View"];
       read({
-        actions: { canComplete: true, canMarkRefunded: false, canCancel: true, canReassign: true },
+        actions: {
+          canComplete: true,
+          canStart: false,
+          canNoShow: true,
+          canMarkRefunded: false,
+          canCancel: true,
+          canReassign: true,
+        },
       });
       await open();
       expect(trigger()).toBeNull();
     });
 
     it("the menu closes after an entry is chosen", async () => {
-      read({ actions: { ...noActions, canComplete: true, canCancel: true } });
+      read({
+        actions: {
+          ...noActions,
+          canComplete: true,
+          canStart: false,
+          canNoShow: true,
+          canCancel: true,
+        },
+      });
       await open();
 
       menuItem("Cancel booking")!.click();
@@ -909,6 +954,97 @@ describe("BookingDetailsPage", () => {
 
       expect(menuEntries()).toHaveLength(0);
       expect(dialogOf()).not.toBeNull();
+    });
+  });
+
+  describe("Start session", () => {
+    const startable = () =>
+      read({
+        isInProgress: false,
+        actions: { ...noActions, canStart: true, canComplete: false, canNoShow: false },
+      });
+    const startButton = () =>
+      Array.from(
+        el().querySelectorAll<HTMLButtonElement>(".header-actions app-button button"),
+      ).find((b) => plain(b.textContent).includes("Start session"));
+
+    it("shows a primary Start session button only when the server allows it", async () => {
+      startable();
+      await open();
+      expect(startButton()).toBeDefined();
+      expect(plain(el().querySelector(".message")?.textContent)).toContain(
+        "Start the session when the customer is in the chair",
+      );
+    });
+
+    it("has no Start session when the server doesn't allow it", async () => {
+      read({ actions: { ...noActions, canComplete: true, canNoShow: true } });
+      await open();
+      expect(startButton()).toBeUndefined();
+    });
+
+    it("has no Start session for a user who can't manage bookings", async () => {
+      startable();
+      granted = ["Booking.View"];
+      await open();
+      expect(startButton()).toBeUndefined();
+    });
+
+    it("asks first, then starts the session, toasts and re-reads the booking", async () => {
+      startable();
+      await open();
+
+      startButton()!.click();
+      fixture.detectChanges();
+      expect(plain(dialog()!.querySelector("h2")?.textContent)).toBe("Start this session?");
+      expect(repo.starts).toEqual([]);
+
+      dialogButtons()[1].click();
+      await settle();
+
+      expect(repo.starts).toEqual([482]);
+      expect(repo.reads).toEqual([482, 482]);
+      expect(success).toHaveBeenCalledWith("BOOKINGS.SESSION_STARTED");
+      expect(dialog()).toBeNull();
+    });
+
+    it("starts nothing when the dialog is dismissed", async () => {
+      startable();
+      await open();
+      startButton()!.click();
+      fixture.detectChanges();
+
+      dialogButtons()[0].click();
+      fixture.detectChanges();
+
+      expect(dialog()).toBeNull();
+      expect(repo.starts).toEqual([]);
+    });
+
+    it("re-reads after a refusal (409): what was on screen is out of date", async () => {
+      startable();
+      await open();
+      repo.start = () => throwError(() => ({ status: 409 }));
+      startButton()!.click();
+      fixture.detectChanges();
+
+      dialogButtons()[1].click();
+      await settle();
+
+      expect(success).not.toHaveBeenCalled();
+      expect(repo.reads).toEqual([482, 482]);
+    });
+
+    it("once started, End session stays and Mark as missed is gone", async () => {
+      read({
+        startedAt: "2026-11-13T19:02:00",
+        actions: { ...noActions, canStart: false, canComplete: true, canNoShow: false },
+      });
+      await open();
+
+      expect(menuLabels()).toContain("End session");
+      expect(menuLabels()).not.toContain("Mark as missed");
+      expect(startButton()).toBeUndefined();
     });
   });
 
@@ -957,7 +1093,9 @@ describe("BookingDetailsPage", () => {
   });
 
   describe("mark as missed", () => {
-    beforeEach(() => read({ actions: { ...noActions, canComplete: true } }));
+    beforeEach(() =>
+      read({ actions: { ...noActions, canComplete: true, canStart: false, canNoShow: true } }),
+    );
 
     it("asks first, then marks it missed and re-reads", async () => {
       await open();

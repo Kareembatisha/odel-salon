@@ -30,6 +30,10 @@ export class BookingApiRepository implements IBookingRepository {
     return this.http.get<ApiResponse<BookingDetails>>(`${this.url}/${id}`);
   }
 
+  startBooking(id: number): Observable<ApiResponse<null>> {
+    return this.http.patch<ApiResponse<null>>(`${this.url}/${id}/start`, null);
+  }
+
   completeBooking(id: number): Observable<ApiResponse<null>> {
     return this.http.patch<ApiResponse<null>>(`${this.url}/${id}/complete`, null);
   }

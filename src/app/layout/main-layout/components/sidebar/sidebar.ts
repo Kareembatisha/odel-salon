@@ -12,7 +12,9 @@ import { toSignal } from "@angular/core/rxjs-interop";
 import { filter } from "rxjs";
 import { TranslateModule } from "@ngx-translate/core";
 
+import { PERMISSIONS } from "@core/auth/permissions";
 import { AuthService } from "../../../../modules/auth/service/auth.service";
+import { OverviewCountersService } from "../../../../modules/dashboard/service/overview-counters.service";
 import { LanguageService } from "@core/services/language.service";
 import { BRAND } from "@core/brand/brand";
 import { NAV_SECTIONS, NavItem, NavSection } from "../../nav.config";
@@ -41,6 +43,7 @@ export class Sidebar {
   protected readonly lang = inject(LanguageService);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly counters = inject(OverviewCountersService);
   protected readonly brand = BRAND;
 
   protected readonly isMobile = signal(
@@ -103,6 +106,9 @@ export class Sidebar {
   protected readonly expandedGroups = signal<Record<string, boolean>>({});
 
   constructor() {
+    // The badges come from their own small endpoint, which needs Overview.View.
+    if (this.auth.hasPermission(PERMISSIONS.Overview.View)) this.counters.start();
+
     // Auto-expand a group when the route lands on one of its children.
     effect(() => {
       const active = this.activeItemId();
@@ -114,6 +120,16 @@ export class Sidebar {
         if (parent) this.expandedGroups.update((g) => ({ ...g, [parent.id]: true }));
       }
     });
+  }
+
+  /**
+   * The badge text of a nav item: nothing while the number is unknown or zero (an empty badge is
+   * noise), "99+" for big numbers so the badge never grows.
+   */
+  protected badge(item: NavItem): string | null {
+    const value = item.counter ? this.counters.counters()?.[item.counter] : null;
+    if (!value || value < 0) return null;
+    return value > 99 ? "99+" : String(value);
   }
 
   protected isGroupActive(item: NavItem): boolean {

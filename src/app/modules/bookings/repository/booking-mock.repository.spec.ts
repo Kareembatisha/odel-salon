@@ -18,6 +18,7 @@ import {
 } from "../model/booking.model";
 import { SettingsMockRepository } from "../../settings/repository/settings-mock.repository";
 import { toDraft, toUpdatePayload } from "../../settings/utils/settings-payload.util";
+import { addMinutesToStartAt, cairoNow } from "../utils/booking-dates.util";
 import { BookingMockRepository } from "./booking-mock.repository";
 
 // 12:00 in Cairo (UTC+2 in November): every relative seed offset stays inside this one day.
@@ -439,6 +440,64 @@ describe("BookingMockRepository", () => {
 
       expect(res).toMatchObject({ status: false, statusCode: 404, data: null });
       expect(warning).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("startBooking", () => {
+    it("starts a Confirmed booking in its window: it is marked started and can't be missed any more", async () => {
+      const before = (await settle(repo.getBookingById(403))).data!;
+      expect(before.actions.canStart).toBe(true);
+      expect(before.startedAt).toBeNull();
+
+      const res = await settle(repo.startBooking(403));
+
+      expect(res).toMatchObject({
+        status: true,
+        message: "Booking Updated Successfully",
+        data: null,
+      });
+      const after = (await settle(repo.getBookingById(403))).data!;
+      expect(after.startedAt).not.toBeNull();
+      expect(after.status).toBe(BookingStatus.Confirmed);
+      expect(after.actions.canStart).toBe(false);
+      expect(after.actions.canNoShow).toBe(false);
+      expect(after.actions.canComplete).toBe(true);
+      expect((await failure(repo.markNoShow(403))).status).toBe(409);
+      // ...but it can still be ended.
+      expect((await settle(repo.completeBooking(403))).status).toBe(true);
+    });
+
+    it("answers 409 when it has already started", async () => {
+      await settle(repo.startBooking(403));
+
+      expect((await failure(repo.startBooking(403))).status).toBe(409);
+    });
+
+    it("answers 409 when the booking isn't Confirmed", async () => {
+      for (const id of [401, 406]) {
+        const error = await failure(repo.startBooking(id));
+        expect(error.status).toBe(409);
+        expect(error.message).toBe("This action isn’t allowed for the booking’s current status.");
+      }
+    });
+
+    it("answers 409 when it is more than 15 minutes too early — and changes nothing", async () => {
+      const clock = cairoNow(NOW);
+      const early = db.bookings.find(
+        (b) =>
+          b.status === BookingStatus.Confirmed &&
+          (addMinutesToStartAt(b.startAt, -15) ?? b.startAt) > clock,
+      )!;
+      expect(early).toBeDefined();
+
+      const error = await failure(repo.startBooking(early.id));
+
+      expect(error.status).toBe(409);
+      expect(early.startedAt ?? null).toBeNull();
+    });
+
+    it("answers 404 for a booking that doesn't exist", async () => {
+      expect((await failure(repo.startBooking(999999))).status).toBe(404);
     });
   });
 

@@ -1,0 +1,41 @@
+<div class="donut">
+  <div class="donut__ring">
+    <svg viewBox="0 0 40 40" role="img" [attr.aria-label]="'OVERVIEW.SESSIONS.TITLE' | translate">
+      <circle class="track" cx="20" cy="20" [attr.r]="radius" />
+      @for (arc of arcs(); track arc.key) {
+        <circle
+          class="arc" [class]="'arc arc--' + arc.key"
+          cx="20" cy="20" [attr.r]="radius"
+          [attr.stroke-dasharray]="arc.dash"
+          [attr.stroke-dashoffset]="arc.offset"
+          transform="rotate(-90 20 20)"
+        />
+      }
+    </svg>
+    <span class="donut__center">
+      <strong class="u-num">{{ totalText() }}</strong>
+      <small>{{ 'OVERVIEW.SESSIONS.TOTAL' | translate }}</small>
+    </span>
+  </div>
+
+  <ul class="donut__legend">
+    @for (s of segments(); track s.key) {
+      <li>
+        @if (s.link) {
+          <a class="legend__item legend__item--link" [routerLink]="s.link.path" [queryParams]="s.link.query">
+            <ng-container *ngTemplateOutlet="entry; context: { $implicit: s }" />
+          </a>
+        } @else {
+          <div class="legend__item"><ng-container *ngTemplateOutlet="entry; context: { $implicit: s }" /></div>
+        }
+      </li>
+    }
+    <ng-template #entry let-s>
+      <span class="swatch" [class]="'swatch swatch--' + s.key" aria-hidden="true"></span>
+      <span class="legend__text">
+        <span class="legend__label">{{ s.label }}</span>
+        <span class="legend__value u-num">{{ s.countText }}@if (s.shareText) { · {{ s.shareText }} }</span>
+      </span>
+    </ng-template>
+  </ul>
+</div>

@@ -1,0 +1,258 @@
+<div class="odl-page">
+  <app-page-header [title]="'OVERVIEW.TITLE' | translate" [subtitle]="dateLabel()">
+    @if (!noBranches()) {
+      <div class="bar">
+        <app-filter-select
+          [label]="'OVERVIEW.BRANCH' | translate"
+          [options]="branchOptions()"
+          [value]="branchId() !== null ? '' + branchId() : ''"
+          (changed)="onBranch($event)"
+        />
+        @if (hoursBadge(); as hours) {
+          <span class="hours" [class.hours--closed]="!hours.open"><i class="pi pi-clock" aria-hidden="true"></i>{{ hours.label }}</span>
+        }
+        @if (updatedLabel()) { <span class="bar__updated">{{ updatedLabel() }}</span> }
+        <app-button variant="secondary" iconClass="pi pi-refresh" [loading]="loading()"
+          [ariaLabel]="'OVERVIEW.REFRESH' | translate" (clicked)="reload()" />
+      </div>
+    }
+  </app-page-header>
+
+  @if (noBranches()) {
+    <div class="odl-card">
+      <app-empty-state
+        [title]="'OVERVIEW.NO_BRANCHES_TITLE' | translate"
+        [description]="'OVERVIEW.NO_BRANCHES_TEXT' | translate"
+        icon="pi pi-building"
+      />
+    </div>
+  } @else if (showSkeleton()) {
+    <div class="attention" aria-busy="true">
+      @for (n of skeletons; track n) { <div class="odl-card sk"><app-skeleton height="64px" /></div> }
+    </div>
+    <div class="main">
+      <div class="odl-card sk"><app-skeleton height="320px" /></div>
+      <div class="odl-card sk"><app-skeleton height="320px" /></div>
+    </div>
+  } @else if (!overview()) {
+    <div class="odl-card"><app-failed-state (retry)="reload()" /></div>
+  } @else {
+    <!-- A background refresh failed but the last picture is still on screen. -->
+    @if (hasError()) {
+      <div class="odl-card stale"><app-failed-state [compact]="true" (retry)="reload()" /></div>
+    }
+
+    <!-- 1 · Needs attention -->
+    <section class="attention" [attr.aria-label]="'OVERVIEW.ATTENTION.TITLE' | translate">
+      @if (allClear()) {
+        <p class="clear"><i class="pi pi-check-circle" aria-hidden="true"></i>{{ 'OVERVIEW.ATTENTION.ALL_CLEAR' | translate }}</p>
+      }
+      @for (a of attention(); track a.id) {
+        @if (!allClear() || (a.id === 'homeVisits' && a.count > 0)) {
+          @if (a.link; as l) {
+            <a class="chip" [class]="'chip chip--' + a.tone + ' chip--link'" [routerLink]="l.path" [queryParams]="l.query">
+              <ng-container *ngTemplateOutlet="chipBody; context: { $implicit: a }" />
+            </a>
+          } @else {
+            <div [class]="'chip chip--' + a.tone"><ng-container *ngTemplateOutlet="chipBody; context: { $implicit: a }" /></div>
+          }
+        }
+      }
+    </section>
+    <ng-template #chipBody let-a>
+      <span class="chip__count u-num">{{ a.count }}</span>
+      <span class="chip__text"><strong>{{ a.title }}</strong><small>{{ a.sub }}</small></span>
+      <i class="pi pi-angle-right chip__go" aria-hidden="true"></i>
+    </ng-template>
+
+    <div class="main">
+      <!-- 3 · Today (first on small screens) -->
+      <aside class="today" [attr.aria-label]="'OVERVIEW.TODAY.TITLE' | translate">
+        @if (revenue(); as r) {
+          <article class="odl-card panel hero">
+            <header class="panel__head">
+              <h2>{{ 'OVERVIEW.KPI.REVENUE' | translate }}</h2>
+              @if (r.link; as l) { <a class="go" [routerLink]="l.path" [queryParams]="l.query">{{ 'OVERVIEW.TODAY.REPORTS' | translate }}<i class="pi pi-angle-right" aria-hidden="true"></i></a> }
+            </header>
+            <div class="hero__row">
+              <span class="hero__value u-num">{{ r.value }}</span>
+              @if (r.trend) { <span class="hero__trend" [class]="'hero__trend hero__trend--' + r.direction">{{ r.trend }}</span> }
+            </div>
+            <span class="hero__hint">{{ r.hint }}</span>
+          </article>
+        }
+
+        @if (sessions(); as s) {
+          <article class="odl-card panel">
+            <header class="panel__head">
+              <h2>{{ 'OVERVIEW.SESSIONS.TITLE' | translate }}</h2>
+              @if (s.totalLink; as l) {
+                <a class="go" [routerLink]="l.path" [queryParams]="l.query">{{ 'OVERVIEW.TODAY.SESSIONS_TOTAL' | translate: { count: s.total } }}<i class="pi pi-angle-right" aria-hidden="true"></i></a>
+              } @else {
+                <span class="muted">{{ 'OVERVIEW.TODAY.SESSIONS_TOTAL' | translate: { count: s.total } }}</span>
+              }
+            </header>
+            <div class="seg" role="img" [attr.aria-label]="'OVERVIEW.SESSIONS.TITLE' | translate">
+              @if (s.hasAny) {
+                @for (g of s.segments; track g.key) {
+                  @if (g.count > 0) { <span [class]="'seg__part seg__part--' + g.key" [style.width.%]="g.width" [attr.title]="g.label + ': ' + g.countText"></span> }
+                }
+              }
+            </div>
+            <ul class="legend">
+              @for (g of s.segments; track g.key) {
+                <li>
+                  @if (g.link; as l) {
+                    <a class="legend__item legend__item--link" [routerLink]="l.path" [queryParams]="l.query">
+                      <span [class]="'dot dot--' + g.key" aria-hidden="true"></span><span class="legend__label">{{ g.label }}</span><strong class="u-num">{{ g.countText }}</strong>
+                    </a>
+                  } @else {
+                    <div class="legend__item">
+                      <span [class]="'dot dot--' + g.key" aria-hidden="true"></span><span class="legend__label">{{ g.label }}</span><strong class="u-num">{{ g.countText }}</strong>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          </article>
+        }
+
+        <div class="health">
+          @for (h of health(); track h.id) {
+            @if (h.link; as l) {
+              <a class="figure figure--link" [routerLink]="l.path" [queryParams]="l.query">
+                <span class="figure__label">{{ h.label }}</span><strong class="figure__value u-num">{{ h.value }}</strong>@if (h.hint) { <small>{{ h.hint }}</small> }
+              </a>
+            } @else {
+              <div class="figure">
+                <span class="figure__label">{{ h.label }}</span><strong class="figure__value u-num">{{ h.value }}</strong>@if (h.hint) { <small>{{ h.hint }}</small> }
+              </div>
+            }
+          }
+        </div>
+
+        @if (capacity(); as cap) {
+          <article class="odl-card panel">
+            <header class="panel__head"><h2>{{ 'OVERVIEW.CAPACITY.TITLE' | translate }}</h2></header>
+            <div class="meter">
+              <div class="meter__top">
+                @if (cap.chairsLink; as l) {
+                  <a class="go" [routerLink]="l.path" [queryParams]="l.query">{{ 'OVERVIEW.CAPACITY.CHAIRS' | translate }}<i class="pi pi-angle-right" aria-hidden="true"></i></a>
+                } @else { <span>{{ 'OVERVIEW.CAPACITY.CHAIRS' | translate }}</span> }
+                <strong class="u-num">{{ cap.chairs.busy }} / {{ cap.chairs.total }}</strong>
+              </div>
+              <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="cap.chairs.percent" [attr.aria-label]="'OVERVIEW.CAPACITY.CHAIRS' | translate">
+                <span class="fill fill--gold" [style.width.%]="cap.chairs.percent"></span>
+              </div>
+              @if (cap.chairs.types.length) {
+                <ul class="types">
+                  @for (t of cap.chairs.types; track t.label) { <li><span>{{ t.label }}</span><span class="u-num">{{ t.value }}</span></li> }
+                </ul>
+              }
+            </div>
+            <div class="meter">
+              <div class="meter__top">
+                @if (cap.barbersLink; as l) {
+                  <a class="go" [routerLink]="l.path" [queryParams]="l.query">{{ 'OVERVIEW.CAPACITY.BARBERS' | translate }}<i class="pi pi-angle-right" aria-hidden="true"></i></a>
+                } @else { <span>{{ 'OVERVIEW.CAPACITY.BARBERS' | translate }}</span> }
+                <strong class="u-num">{{ cap.barbers.present }} / {{ cap.barbers.total }}</strong>
+              </div>
+              <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="cap.barbers.percent" [attr.aria-label]="'OVERVIEW.CAPACITY.BARBERS' | translate">
+                <span class="fill fill--success" [style.width.%]="cap.barbers.percent"></span>
+              </div>
+            </div>
+          </article>
+        }
+      </aside>
+
+      <!-- 2 · Right now: one row per barber -->
+      <section class="odl-card panel board" [attr.aria-label]="'OVERVIEW.BOARD.TITLE' | translate">
+        <header class="panel__head">
+          <h2>{{ 'OVERVIEW.BOARD.TITLE' | translate }}</h2>
+          @if (viewAllBookings(); as l) {
+            <a class="go" [routerLink]="l.path" [queryParams]="l.query">{{ 'OVERVIEW.LIVE.VIEW_ALL' | translate }}<i class="pi pi-angle-right" aria-hidden="true"></i></a>
+          }
+        </header>
+        <p class="muted">{{ 'OVERVIEW.BOARD.NOTE' | translate }}</p>
+
+        @if (board().rows.length) {
+          <ul class="rows">
+            @for (row of board().rows; track row.id) {
+              <li class="barber">
+                <div class="barber__who">
+                  <strong>{{ row.name }}</strong>
+                  @if (row.status; as st) { <app-status-badge [variant]="st.variant" [dot]="false">{{ st.label }}</app-status-badge> }
+                </div>
+
+                <div class="barber__work">
+                  @for (s of row.sessions; track s.id) {
+                    <div class="job job--live">
+                      <div class="job__main">
+                        <span class="job__who">
+                          @if (s.link; as l) { <a class="job__link" [routerLink]="l.path"><strong>{{ s.customer }}</strong></a> } @else { <strong>{{ s.customer }}</strong> }
+                          @if (s.tag) { <app-status-badge [variant]="s.tag.variant" [dot]="false">{{ s.tag.label }}</app-status-badge> }
+                        </span>
+                        <span class="job__sub">{{ s.items }}@if (s.address) { · {{ s.address }} }</span>
+                        <span class="job__sub">
+                          @if (s.link; as l) { <a class="job__link u-num" dir="ltr" [routerLink]="l.path">{{ s.number }}</a> } @else { <span class="u-num" dir="ltr">{{ s.number }}</span> }
+                          @if (s.started) { · {{ s.started }} }@if (s.ends) { · {{ s.ends }} }
+                        </span>
+                      </div>
+                      @if (canManage()) {
+                        <app-button variant="secondary" size="sm" [loading]="isBusy(s.id)" [disabled]="isBusy(s.id)" (clicked)="end(s.id)">{{ 'OVERVIEW.LIVE.END_SESSION' | translate }}</app-button>
+                      }
+                    </div>
+                  }
+
+                  @for (n of row.upcoming; track n.id) {
+                    <div class="job">
+                      <span class="job__time u-num">{{ n.time }}</span>
+                      <div class="job__main">
+                        <span class="job__who">
+                          @if (n.link; as l) { <a class="job__link" [routerLink]="l.path"><strong>{{ n.customer }}</strong></a> } @else { <strong>{{ n.customer }}</strong> }
+                          @if (n.tag) { <app-status-badge [variant]="n.tag.variant" [dot]="false">{{ n.tag.label }}</app-status-badge> }
+                          @if (n.isLate) { <app-status-badge variant="danger" [dot]="false">{{ 'OVERVIEW.LIVE.LATE' | translate }}</app-status-badge> }
+                        </span>
+                        <span class="job__sub">{{ n.items }} · {{ n.price }}@if (n.address) { · {{ n.address }} }</span>
+                        <span class="job__sub">
+                          @if (n.link; as l) { <a class="job__link u-num" dir="ltr" [routerLink]="l.path">{{ n.number }}</a> } @else { <span class="u-num" dir="ltr">{{ n.number }}</span> }
+                          · <span [class.ready]="n.canStart">{{ (n.canStart ? 'OVERVIEW.LIVE.READY' : (n.pending ? 'OVERVIEW.LIVE.PENDING' : 'OVERVIEW.LIVE.NOT_READY')) | translate }}</span>
+                        </span>
+                      </div>
+                      @if (canManage()) {
+                        <app-button variant="secondary" size="sm" [loading]="isBusy(n.id)" [disabled]="!n.canStart || isBusy(n.id)" (clicked)="start(n.id)">{{ 'OVERVIEW.LIVE.START_SESSION' | translate }}</app-button>
+                      }
+                    </div>
+                  }
+
+                  @if (!row.sessions.length && !row.upcoming.length) {
+                    <p class="muted">{{ 'OVERVIEW.BOARD.NOTHING' | translate }}</p>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted pad">{{ 'OVERVIEW.NO_BARBERS' | translate }}</p>
+        }
+
+        @if (offLine()) { <p class="off">{{ offLine() }}</p> }
+      </section>
+    </div>
+
+    <!-- 4 · Today's rhythm -->
+    <section class="odl-card panel" [attr.aria-label]="'OVERVIEW.HOURS.TITLE' | translate">
+      <header class="panel__head">
+        <h2>{{ 'OVERVIEW.HOURS.TITLE' | translate }}</h2>
+        @if (peakText()) { <span class="pill">{{ peakText() }}</span> }
+      </header>
+      @if (hourItems().length) {
+        <app-hours-chart [items]="hourItems()" />
+      } @else {
+        <app-empty-state [compact]="true" icon="pi pi-clock"
+          [title]="'OVERVIEW.HOURS.CLOSED_TITLE' | translate"
+          [description]="'OVERVIEW.HOURS.CLOSED_TEXT' | translate" />
+      }
+    </section>
+  }
+</div>

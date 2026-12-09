@@ -42,7 +42,7 @@ import {
   BookingType,
   RefundStatus,
 } from "../../model/booking.model";
-import { BookingsService } from "../../service/bookings.service";
+import { BookingsPreset, BookingsService } from "../../service/bookings.service";
 import { formatBookingDate, formatBookingTime } from "../../utils/booking-dates.util";
 import {
   BOOKING_STATUSES,
@@ -288,8 +288,37 @@ export class BookingsList implements OnInit {
       return Number.isInteger(n) && n > 0 ? n : undefined;
     };
     const couponId = positive("couponId");
-    this.service.initialize(positive("customerId"), couponId);
+    this.service.initialize(positive("customerId"), couponId, this.presetFromUrl());
     this.loadCouponCode(couponId);
+  }
+
+  /**
+   * Filters a link can ask for: `?branchId=1&tab=1&status=4&type=2&refundStatus=0` — read only as
+   * far as they are valid enum values, anything else is ignored.
+   */
+  private presetFromUrl(): BookingsPreset {
+    const params = this.route.snapshot.queryParamMap;
+    const num = (key: string): number | undefined => {
+      const raw = params.get(key);
+      const n = raw === null || raw === "" ? NaN : Number(raw);
+      return Number.isInteger(n) && n >= 0 ? n : undefined;
+    };
+    const known = (value: number | undefined, e: object): boolean =>
+      value !== undefined && Object.values(e).includes(value);
+
+    const branchId = num("branchId");
+    const tab = num("tab");
+    const status = num("status");
+    const type = num("type");
+    const refund = num("refundStatus");
+
+    return {
+      branchId: branchId !== undefined && branchId > 0 ? branchId : undefined,
+      tab: known(tab, BookingTab) ? (tab as BookingTab) : undefined,
+      statuses: known(status, BookingStatus) ? [status as BookingStatus] : undefined,
+      type: known(type, BookingType) ? (type as BookingType) : undefined,
+      refundStatus: known(refund, RefundStatus) ? (refund as RefundStatus) : undefined,
+    };
   }
 
   /** The chip names the coupon (needs `Coupon.View`); without it, or on a failure, it shows `#id`. */

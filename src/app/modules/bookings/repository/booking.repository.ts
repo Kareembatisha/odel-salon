@@ -24,6 +24,14 @@ export interface IBookingRepository {
   completeBooking(id: number): Observable<ApiResponse<null>>;
 
   /**
+   * PATCH /bookings/{id}/start (no body) — "Start session": the customer is in the chair (or the
+   * barber reached the home). The booking stays Confirmed and shows as "In session" on the Overview.
+   * Allowed for a Confirmed booking from 15 minutes before its time until its end. 409 (not
+   * Confirmed, already started, too early, already ended); 404.
+   */
+  startBooking(id: number): Observable<ApiResponse<null>>;
+
+  /**
    * PATCH /bookings/{id}/cancel `{ reason }` — the BRANCH cancels a PendingReview / Confirmed booking
    * until it ends (an in-progress one too). The reason is required (max 500) and the customer sees
    * it. The booking becomes Cancelled with a full refund owed. 400 `Reason`; 404; 409 (status, or

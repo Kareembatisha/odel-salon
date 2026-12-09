@@ -166,7 +166,8 @@
       "SETTINGS": "الإعدادات",
       "COUPONS": "الكوبونات",
       "REVIEWS": "التقييمات",
-      "REPORTS": "التقارير"
+      "REPORTS": "التقارير",
+      "OVERVIEW": "نظرة عامة"
     }
   },
   "BOOKING_STATUS": {
@@ -1336,7 +1337,11 @@
       "POINTS_USED_HINT": "استخدم {{points}}",
       "POINTS_RETURNED": "تمت إعادة {{points}} إلى العميل تلقائيًا.",
       "POINTS_KEPT": "تبقى {{points}} لدى الصالون: الحجز الفائت يحتفظ بالنقاط المستخدمة.",
-      "COUPON_DISCOUNT": "خصم الكوبون"
+      "COUPON_DISCOUNT": "خصم الكوبون",
+      "START_SESSION": "بدء الجلسة",
+      "START_TITLE": "بدء هذه الجلسة؟",
+      "START_MESSAGE": "استخدمه عندما يكون العميل على الكرسي، أو يصل الحلاق إلى المنزل. بعد البدء لا يمكن تسجيل الحجز كفائت.",
+      "MSG_CAN_START": "ابدأ الجلسة عندما يجلس العميل على الكرسي. يمكنك إنهاؤها بعد أن تبدأ."
     },
     "MARKED_NO_SHOW": "تم تسجيل الحجز كفائت.",
     "CANCELLED": "تم إلغاء الحجز.",
@@ -1352,7 +1357,8 @@
     },
     "REFUND_MARKED": "تم تسجيل الاسترداد.",
     "PAID_WITH_POINTS": "مدفوع بالنقاط",
-    "COUPON_FILTER": "عرض الحجوزات التي استخدمت الكوبون {{code}}"
+    "COUPON_FILTER": "عرض الحجوزات التي استخدمت الكوبون {{code}}",
+    "SESSION_STARTED": "بدأت الجلسة."
   },
   "PAYMENT_REVIEWS": {
     "TITLE": "مراجعة الدفع",
@@ -2029,6 +2035,106 @@
       "RANGE_INVALID": "أدخل تاريخين صحيحين.",
       "RANGE_ORDER": "تاريخ النهاية قبل تاريخ البداية.",
       "RANGE_TOOLONG": "أقصى مدى هو 366 يومًا."
+    }
+  },
+  "OVERVIEW": {
+    "TITLE": "نظرة عامة",
+    "BRANCH": "الفرع",
+    "REFRESH": "تحديث",
+    "TODAY_DATE": "اليوم · {{date}}",
+    "UPDATED": "آخر تحديث {{time}}",
+    "UNAVAILABLE": "—",
+    "NO_BRANCHES_TITLE": "لا توجد فروع بعد",
+    "NO_BRANCHES_TEXT": "أضف فرعًا لعرض نظرته العامة.",
+    "NO_BARBERS": "لا يوجد حلاقون نشطون.",
+    "KPI": {
+      "REVENUE": "الإيرادات",
+      "NO_LAST_WEEK": "لا توجد بيانات الأسبوع الماضي للمقارنة",
+      "VS_LAST_WEEK": "مقارنة بالأسبوع الماضي ({{amount}})"
+    },
+    "METRIC": {
+      "MISSED_RATE": "نسبة الغياب الأسبوعية",
+      "PP_CHANGE": "{{value}} نقطة مئوية عن الأسبوع الماضي",
+      "AVG_RATING": "متوسط التقييم",
+      "PAYMENT_REVIEWS": "مراجعة المدفوعات",
+      "LATE": "{{count}} متأخرة",
+      "OLDEST": "الأقدم {{minutes}} د",
+      "REFUNDS": "المبالغ المستردة",
+      "LOW_RATINGS": "تقييمات منخفضة ({{days}} أيام)",
+      "HOME_VISITS": "الزيارات المنزلية اليوم",
+      "NO_MORE_VISITS": "لا يوجد المزيد اليوم"
+    },
+    "HOURS": {
+      "TITLE": "حجوزات اليوم حسب الساعة",
+      "PEAK": "الذروة: {{hour}} ({{count}})",
+      "PAST": "مضت",
+      "CURRENT": "الساعة الحالية",
+      "UPCOMING": "قادمة",
+      "BAR_TITLE": "{{hour}}: {{count}}",
+      "CLOSED_TITLE": "لا توجد ساعات عمل اليوم",
+      "CLOSED_TEXT": "الفرع مغلق اليوم، فلا توجد ساعات لعرضها."
+    },
+    "SESSIONS": {
+      "TITLE": "جلسات اليوم",
+      "DONE": "تمّت",
+      "IN_SESSION": "قيد الجلسة",
+      "LEFT": "في الانتظار",
+      "MISSED": "فائتة"
+    },
+    "CAPACITY": {
+      "TITLE": "سعة الفرع",
+      "CHAIRS": "الكراسي",
+      "REGULAR_CHAIRS": "كراسي عادية",
+      "VIP_CHAIRS": "كراسي VIP",
+      "BARBERS": "الحلاقون"
+    },
+    "BARBER": {
+      "IN_SESSION": "في جلسة",
+      "HOME_VISIT": "زيارة منزلية",
+      "AVAILABLE": "متاح",
+      "OFF": "خارج الخدمة (غير حاضر)",
+      "OFF_SHORT": "غير حاضر"
+    },
+    "TYPE": {
+      "VIP": "VIP",
+      "HOME": "منزلي"
+    },
+    "LIVE": {
+      "STARTED": "بدأت {{time}}",
+      "ENDS_ABOUT": "تنتهي تقريبًا {{time}}",
+      "END_SESSION": "إنهاء الجلسة",
+      "START_SESSION": "بدء الجلسة",
+      "READY": "جاهزة للبدء",
+      "NOT_READY": "غير جاهزة",
+      "PENDING": "بانتظار مراجعة الدفع",
+      "LATE": "متأخر",
+      "VIEW_ALL": "عرض كل الحجوزات"
+    },
+    "ACTION": {
+      "PAYMENTS_WAITING": "بالانتظار: {{count}}",
+      "REFUNDS_TO_SEND": "للإرسال: {{count}} · {{amount}}",
+      "NEW_LOW": "تقييمات منخفضة: {{count}}",
+      "NEXT_AT": "التالية {{time}}"
+    },
+    "HEADER": {
+      "HOURS": "مفتوح اليوم · من {{from}} إلى {{to}}",
+      "CLOSED": "مغلق اليوم"
+    },
+    "ATTENTION": {
+      "TITLE": "يحتاج إلى انتباه",
+      "ALL_CLEAR": "لا شيء يحتاج إلى إجراء منك الآن."
+    },
+    "TODAY": {
+      "TITLE": "اليوم",
+      "REPORTS": "التقارير",
+      "SESSIONS_TOTAL": "الجلسات: {{count}}",
+      "REVIEWS": "التقييمات"
+    },
+    "BOARD": {
+      "TITLE": "الآن",
+      "NOTE": "قيد الجلسة وحجوزات الستين دقيقة القادمة، لكل حلاق.",
+      "NOTHING": "لا توجد جلسة جارية ولا حجز في الساعة القادمة.",
+      "OFF_LINE": "غير حاضرين اليوم: {{names}}"
     }
   }
 }

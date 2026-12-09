@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { Observable, Subject, of } from "rxjs";
 import { afterEach, describe, expect, it } from "vitest";
@@ -165,6 +166,7 @@ describe("ChairsList", () => {
     TestBed.configureTestingModule({
       imports: [ChairsList, TranslateModule.forRoot()],
       providers: [
+        provideRouter([]),
         { provide: CHAIR_REPOSITORY, useValue: repo },
         {
           provide: BRANCH_REPOSITORY,

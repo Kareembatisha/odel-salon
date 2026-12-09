@@ -8,6 +8,8 @@ export interface NavItem {
   /** PrimeIcons class. */
   icon: string;
   route?: string;
+  /** The sidebar badge this item carries (a field of `GET /overview/counters`). */
+  counter?: "todayBookingsCount" | "paymentReviewsCount" | "lowRatingsCount";
   /**
    * The permission that already guards this item's route (see modules/main.routes.ts).
    * The sidebar hides items the user can't open; the route guard stays the real boundary.
@@ -30,6 +32,18 @@ export interface NavSection {
  * in the same change that adds its route (modules/main.routes.ts).
  */
 export const NAV_SECTIONS: NavSection[] = [
+  {
+    id: "overview",
+    items: [
+      {
+        id: "overview",
+        labelKey: "LAYOUT.NAV.OVERVIEW",
+        icon: "pi pi-th-large",
+        route: "/main/overview",
+        permission: PERMISSIONS.Overview.View,
+      },
+    ],
+  },
   {
     id: "access",
     labelKey: "LAYOUT.SECTIONS.ACCESS",
@@ -121,6 +135,7 @@ export const NAV_SECTIONS: NavSection[] = [
         labelKey: "LAYOUT.NAV.BOOKINGS",
         icon: "pi pi-calendar",
         route: "/main/bookings",
+        counter: "todayBookingsCount",
         permission: PERMISSIONS.Booking.View,
       },
       {
@@ -128,6 +143,7 @@ export const NAV_SECTIONS: NavSection[] = [
         labelKey: "LAYOUT.NAV.PAYMENT_REVIEWS",
         icon: "pi pi-credit-card",
         route: "/main/bookings/payment-reviews",
+        counter: "paymentReviewsCount",
         permission: PERMISSIONS.Booking.View,
       },
       {
@@ -135,6 +151,7 @@ export const NAV_SECTIONS: NavSection[] = [
         labelKey: "LAYOUT.NAV.REVIEWS",
         icon: "pi pi-star",
         route: "/main/reviews",
+        counter: "lowRatingsCount",
         permission: PERMISSIONS.Review.View,
       },
       {

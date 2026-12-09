@@ -5,7 +5,14 @@ import { PaginationMeta } from "@shared/model/api_response.model";
 import { BARBER_REPOSITORY } from "../../barbers/repository/barber.repository";
 import { BranchListItem } from "../../branches/model/branch.model";
 import { BranchesService } from "../../branches/service/branches.service";
-import { BookingListItem, BookingTab, BookingsQuery } from "../model/booking.model";
+import {
+  BookingListItem,
+  BookingStatus,
+  BookingTab,
+  BookingType,
+  BookingsQuery,
+  RefundStatus,
+} from "../model/booking.model";
 import { BOOKING_REPOSITORY } from "../repository/booking.repository";
 import { readBookingCounters } from "../utils/booking-counters.util";
 
@@ -20,7 +27,16 @@ export const BOOKINGS_PAGE_SIZE = 20;
 const BARBER_OPTIONS_LIMIT = 100;
 
 /** Filters the list screen can change (everything in the query except paging and the branch). */
-export type BookingFilters = Partial<
+export /** What a link into the list can pre-select (the Overview's cards): branch, tab and filters. */
+interface BookingsPreset {
+  branchId?: number;
+  tab?: BookingTab;
+  statuses?: BookingStatus[];
+  type?: BookingType;
+  refundStatus?: RefundStatus;
+}
+
+type BookingFilters = Partial<
   Pick<
     BookingsQuery,
     "tab" | "barberId" | "type" | "statuses" | "dateFrom" | "dateTo" | "refundStatus" | "search"
@@ -134,8 +150,9 @@ export class BookingsService {
    * With a `customerId` the list shows that customer's bookings instead (all branches); with a
    * `couponId`, the bookings made with that coupon (all branches too).
    */
-  initialize(customerId?: number, couponId?: number): void {
-    this.resetFilters(customerId, couponId);
+  initialize(customerId?: number, couponId?: number, preset?: BookingsPreset): void {
+    this.presetBranchId = preset?.branchId;
+    this.resetFilters(customerId, couponId, preset);
 
     if (this.branchesLoaded) {
       this.ensureBranchAndLoad();
@@ -255,18 +272,28 @@ export class BookingsService {
   // Private
   // ----------------------------------------------------------
 
-  private freshQuery(customerId?: number, couponId?: number): BookingsQuery {
+  private freshQuery(
+    customerId?: number,
+    couponId?: number,
+    preset?: BookingsPreset,
+  ): BookingsQuery {
     return {
       pageNumber: 1,
       pageSize: BOOKINGS_PAGE_SIZE,
-      tab: BookingTab.All,
+      tab: preset?.tab ?? BookingTab.All,
       customerId,
       couponId,
+      statuses: preset?.statuses,
+      type: preset?.type,
+      refundStatus: preset?.refundStatus,
     };
   }
 
   /** Tab All, no filters, page 1. Rows loaded under the old filters go too, so they don't show under empty widgets. */
-  private resetFilters(customerId?: number, couponId?: number): void {
+  /** The branch a link asked for; consumed by the next {@link ensureBranchAndLoad}. */
+  private presetBranchId: number | undefined;
+
+  private resetFilters(customerId?: number, couponId?: number, preset?: BookingsPreset): void {
     const q = this._query();
     const wasFiltered =
       q.customerId !== customerId ||
@@ -281,7 +308,7 @@ export class BookingsService {
       q.refundStatus !== undefined ||
       !!q.search;
 
-    this._query.set(this.freshQuery(customerId, couponId));
+    this._query.set(this.freshQuery(customerId, couponId, preset));
     // Only then: an unfiltered list can stay on screen while it refreshes, instead of flashing empty.
     if (wasFiltered) this._bookings.set([]);
   }
@@ -289,6 +316,20 @@ export class BookingsService {
   /** Keep the selected branch if it still exists, otherwise take the first; then load. */
   private ensureBranchAndLoad(): void {
     const options = this._branches();
+
+    // A link can ask for a branch (the Overview does): take it once, if it exists.
+    const wanted = this.presetBranchId;
+    this.presetBranchId = undefined;
+    if (
+      wanted !== undefined &&
+      wanted !== this._branchId() &&
+      options.some((b) => b.id === wanted)
+    ) {
+      this._branchId.set(wanted);
+      this._query.update((q) => ({ ...q, barberId: undefined, pageNumber: 1 }));
+      this.resetResults();
+    }
+
     const current = this._branchId();
 
     if (current === null || !options.some((b) => b.id === current)) {

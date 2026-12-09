@@ -8,6 +8,7 @@
  * routes and nav config — never a raw string.
  */
 const SPEC = {
+  Overview: ["View"],
   Booking: ["View", "Review", "Manage", "Cancel"],
   Customer: ["View"],
   Session: ["View", "Manage"],

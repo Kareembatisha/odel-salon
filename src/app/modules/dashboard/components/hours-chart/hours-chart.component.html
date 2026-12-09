@@ -1,0 +1,16 @@
+<ul class="chart" role="list">
+  @for (bar of bars(); track $index) {
+    <li class="col" [class]="'col col--' + bar.state" [attr.title]="bar.title" [attr.aria-label]="bar.title">
+      <span class="col__value u-num">{{ bar.value }}</span>
+      <span class="col__track" aria-hidden="true">
+        <span class="col__bar" [style.height.%]="bar.height"></span>
+      </span>
+      <span class="col__hour">{{ bar.hour }}</span>
+    </li>
+  }
+</ul>
+<ul class="legend" aria-hidden="true">
+  <li><span class="dot dot--past"></span>{{ 'OVERVIEW.HOURS.PAST' | translate }}</li>
+  <li><span class="dot dot--current"></span>{{ 'OVERVIEW.HOURS.CURRENT' | translate }}</li>
+  <li><span class="dot dot--upcoming"></span>{{ 'OVERVIEW.HOURS.UPCOMING' | translate }}</li>
+</ul>

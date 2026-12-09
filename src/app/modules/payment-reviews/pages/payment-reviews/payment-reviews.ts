@@ -9,6 +9,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { ActivatedRoute } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { PERMISSIONS } from "@core/auth/permissions";
@@ -151,6 +152,7 @@ export interface ReviewCard {
   styleUrl: "./payment-reviews.scss",
 })
 export class PaymentReviewsPage implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   private readonly service = inject(PaymentReviewsService);
   private readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
@@ -278,8 +280,14 @@ export class PaymentReviewsPage implements OnInit {
     return REJECT_REASON_MAX_LENGTH;
   }
 
+  /** `?branchId=` of a link into the queue (the Overview's cards). */
+  private branchFromUrl(): number | undefined {
+    const n = Number(this.route.snapshot.queryParamMap.get("branchId"));
+    return Number.isInteger(n) && n > 0 ? n : undefined;
+  }
+
   ngOnInit(): void {
-    this.service.initialize();
+    this.service.initialize(this.branchFromUrl());
 
     // Waiting times keep growing and unreviewed bookings expire: reload quietly every minute. The
     // timer runs OUTSIDE the Angular zone (a never-ending interval would keep the app "unstable"

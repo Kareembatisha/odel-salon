@@ -321,3 +321,11 @@
     margin: 0;
   }
 }
+
+// Start session sits beside the Actions menu.
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-2;
+}

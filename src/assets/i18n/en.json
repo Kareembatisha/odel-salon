@@ -166,7 +166,8 @@
       "SETTINGS": "Settings",
       "COUPONS": "Coupons",
       "REVIEWS": "Reviews",
-      "REPORTS": "Reports"
+      "REPORTS": "Reports",
+      "OVERVIEW": "Overview"
     }
   },
   "BOOKING_STATUS": {
@@ -1336,7 +1337,11 @@
       "POINTS_USED_HINT": "Used {{points}}",
       "POINTS_RETURNED": "{{points}} were returned to the customer automatically.",
       "POINTS_KEPT": "{{points}} stay with the salon: a missed booking keeps the points used.",
-      "COUPON_DISCOUNT": "Coupon discount"
+      "COUPON_DISCOUNT": "Coupon discount",
+      "START_SESSION": "Start session",
+      "START_TITLE": "Start this session?",
+      "START_MESSAGE": "Use it when the customer is in the chair, or the barber has reached the home. Once it has started, the booking can’t be marked as missed.",
+      "MSG_CAN_START": "Start the session when the customer is in the chair. You can end it once it has started."
     },
     "MARKED_NO_SHOW": "Booking marked as missed.",
     "CANCELLED": "Booking cancelled.",
@@ -1352,7 +1357,8 @@
     },
     "REFUND_MARKED": "Refund recorded as sent.",
     "PAID_WITH_POINTS": "Paid with points",
-    "COUPON_FILTER": "Showing bookings made with coupon {{code}}"
+    "COUPON_FILTER": "Showing bookings made with coupon {{code}}",
+    "SESSION_STARTED": "Session started."
   },
   "PAYMENT_REVIEWS": {
     "TITLE": "Payment reviews",
@@ -2029,6 +2035,106 @@
       "RANGE_INVALID": "Enter valid dates.",
       "RANGE_ORDER": "The end date is before the start date.",
       "RANGE_TOOLONG": "The range can be at most 366 days."
+    }
+  },
+  "OVERVIEW": {
+    "TITLE": "Overview",
+    "BRANCH": "Branch",
+    "REFRESH": "Refresh",
+    "TODAY_DATE": "Today · {{date}}",
+    "UPDATED": "Updated {{time}}",
+    "UNAVAILABLE": "—",
+    "NO_BRANCHES_TITLE": "No branches yet",
+    "NO_BRANCHES_TEXT": "Add a branch to see its overview.",
+    "NO_BARBERS": "No active barbers.",
+    "KPI": {
+      "REVENUE": "Revenue",
+      "NO_LAST_WEEK": "Nothing last week to compare",
+      "VS_LAST_WEEK": "vs last week ({{amount}})"
+    },
+    "METRIC": {
+      "MISSED_RATE": "Weekly missed rate",
+      "PP_CHANGE": "{{value}} pp vs last week",
+      "AVG_RATING": "Average rating",
+      "PAYMENT_REVIEWS": "Payment reviews",
+      "LATE": "{{count}} late",
+      "OLDEST": "oldest {{minutes}} min",
+      "REFUNDS": "Refunds",
+      "LOW_RATINGS": "Low ratings ({{days}} days)",
+      "HOME_VISITS": "Home visits today",
+      "NO_MORE_VISITS": "None left today"
+    },
+    "HOURS": {
+      "TITLE": "Today’s bookings by hour",
+      "PEAK": "Peak: {{hour}} ({{count}})",
+      "PAST": "Past",
+      "CURRENT": "Current hour",
+      "UPCOMING": "Upcoming",
+      "BAR_TITLE": "{{hour}}: {{count}}",
+      "CLOSED_TITLE": "No working hours today",
+      "CLOSED_TEXT": "The branch is closed today, so there are no hours to chart."
+    },
+    "SESSIONS": {
+      "TITLE": "Today’s sessions",
+      "DONE": "Done",
+      "IN_SESSION": "In session",
+      "LEFT": "Waiting",
+      "MISSED": "Missed"
+    },
+    "CAPACITY": {
+      "TITLE": "Branch capacity",
+      "CHAIRS": "Chairs",
+      "REGULAR_CHAIRS": "Regular chairs",
+      "VIP_CHAIRS": "VIP chairs",
+      "BARBERS": "Barbers"
+    },
+    "BARBER": {
+      "IN_SESSION": "In session",
+      "HOME_VISIT": "Home visit",
+      "AVAILABLE": "Available",
+      "OFF": "Off (not present)",
+      "OFF_SHORT": "Off"
+    },
+    "TYPE": {
+      "VIP": "VIP",
+      "HOME": "Home"
+    },
+    "LIVE": {
+      "STARTED": "Started {{time}}",
+      "ENDS_ABOUT": "Ends about {{time}}",
+      "END_SESSION": "End session",
+      "START_SESSION": "Start session",
+      "READY": "Ready to start",
+      "NOT_READY": "Not ready",
+      "PENDING": "Awaiting payment review",
+      "LATE": "Late",
+      "VIEW_ALL": "View all bookings"
+    },
+    "ACTION": {
+      "PAYMENTS_WAITING": "Waiting: {{count}}",
+      "REFUNDS_TO_SEND": "To send: {{count}} · {{amount}}",
+      "NEW_LOW": "Low-rated reviews: {{count}}",
+      "NEXT_AT": "next at {{time}}"
+    },
+    "HEADER": {
+      "HOURS": "Open today · {{from}} to {{to}}",
+      "CLOSED": "Closed today"
+    },
+    "ATTENTION": {
+      "TITLE": "Needs attention",
+      "ALL_CLEAR": "Nothing needs your action right now."
+    },
+    "TODAY": {
+      "TITLE": "Today",
+      "REPORTS": "Reports",
+      "SESSIONS_TOTAL": "Sessions: {{count}}",
+      "REVIEWS": "Reviews"
+    },
+    "BOARD": {
+      "TITLE": "Right now",
+      "NOTE": "In session and the next 60 minutes, per barber.",
+      "NOTHING": "Nothing in session and no booking in the next hour.",
+      "OFF_LINE": "Off today: {{names}}"
     }
   }
 }

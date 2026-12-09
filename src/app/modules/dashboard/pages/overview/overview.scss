@@ -1,0 +1,567 @@
+@use "styles/variables" as v;
+
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-3;
+
+  &__updated {
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+  }
+}
+.hours {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  padding: 4px v.$space-3;
+  border-radius: v.$radius-full;
+  background: v.$success-bg;
+  color: v.$success-text;
+  font-size: v.$text-sm;
+  font-weight: v.$fw-medium;
+
+  &--closed {
+    background: v.$surface-sunken;
+    color: v.$text-secondary;
+  }
+}
+
+.sk {
+  padding: v.$space-5;
+}
+.stale {
+  padding: 0;
+}
+.muted {
+  margin: 0;
+  color: v.$text-muted;
+  font-size: v.$text-sm;
+}
+.pad {
+  padding-block: v.$space-4;
+}
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
+  font-weight: v.$fw-medium;
+  text-decoration: none;
+
+  &:hover {
+    color: v.$primary-text;
+  }
+  &:focus-visible {
+    outline: 2px solid v.$primary;
+    outline-offset: 2px;
+  }
+}
+
+// ── 1 · Needs attention ──────────────────────────────────
+.attention {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: v.$space-3;
+}
+.clear {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: v.$space-2;
+  margin: 0;
+  padding: v.$space-3 v.$space-4;
+  border-radius: v.$radius-md;
+  background: v.$success-bg;
+  color: v.$success-text;
+  font-size: v.$text-sm;
+  font-weight: v.$fw-medium;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  min-width: 0;
+  padding: v.$space-3 v.$space-4;
+  border: 1px solid transparent;
+  border-radius: v.$radius-md;
+  color: inherit;
+  text-decoration: none;
+
+  &__count {
+    font-family: v.$font-display;
+    font-size: v.$text-2xl;
+    font-weight: v.$fw-bold;
+    line-height: 1;
+  }
+  &__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+
+    strong {
+      font-size: v.$text-sm;
+    }
+    small {
+      font-size: v.$text-xs;
+      overflow-wrap: anywhere;
+    }
+  }
+  &__go {
+    display: none;
+    font-size: v.$text-sm;
+  }
+  &--link &__go {
+    display: inline;
+  }
+
+  &--danger {
+    background: v.$danger-bg;
+    color: v.$danger-text;
+  }
+  &--warning {
+    background: v.$warning-bg;
+    color: v.$warning-text;
+  }
+  &--info {
+    background: v.$info-bg;
+    color: v.$info-text;
+  }
+  &--neutral {
+    background: v.$surface-sunken;
+    color: v.$text-secondary;
+  }
+
+  &--link {
+    transition: border-color v.$transition-fast;
+
+    &:hover {
+      border-color: currentColor;
+    }
+    &:focus-visible {
+      outline: 2px solid v.$primary;
+      outline-offset: 2px;
+    }
+  }
+}
+
+// ── Main: Today beside the board ─────────────────────────
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: v.$space-4;
+  align-items: start;
+}
+.today {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+  min-width: 0;
+  // The board is the wide column and comes first on a wide screen; the summary sits on its right.
+  order: 2;
+}
+.board {
+  order: 1;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  min-width: 0;
+  padding: v.$space-5;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: v.$space-2 v.$space-3;
+
+    h2 {
+      margin: 0;
+      font-size: v.$text-md;
+      font-weight: v.$fw-semibold;
+    }
+  }
+}
+.pill {
+  padding: 2px v.$space-3;
+  border-radius: v.$radius-full;
+  background: v.$surface-sunken;
+  color: v.$text-secondary;
+  font-size: v.$text-xs;
+  font-weight: v.$fw-medium;
+}
+
+// Revenue hero
+.hero {
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: v.$space-3;
+  }
+  &__value {
+    font-family: v.$font-display;
+    font-size: v.$text-3xl;
+    font-weight: v.$fw-bold;
+    line-height: 1.1;
+  }
+  &__trend {
+    padding: 2px v.$space-2;
+    border-radius: v.$radius-full;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-semibold;
+
+    &--up {
+      background: v.$success-bg;
+      color: v.$success-text;
+    }
+    &--down {
+      background: v.$danger-bg;
+      color: v.$danger-text;
+    }
+    &--flat {
+      background: v.$surface-sunken;
+      color: v.$text-secondary;
+    }
+  }
+  &__hint {
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+  }
+}
+
+// Sessions bar
+.seg {
+  display: flex;
+  height: 14px;
+  background: v.$border;
+  border-radius: v.$radius-full;
+  overflow: hidden;
+
+  &__part {
+    height: 100%;
+
+    &--done {
+      background: v.$success;
+    }
+    &--inSession {
+      background: v.$primary;
+    }
+    &--left {
+      background: v.$info;
+    }
+    &--missed {
+      background: v.$danger;
+    }
+  }
+}
+.legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: v.$space-1 v.$space-4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: v.$space-2;
+    padding: v.$space-1 v.$space-2;
+    border-radius: v.$radius-sm;
+    color: inherit;
+    font-size: v.$text-sm;
+    text-decoration: none;
+
+    &--link:hover {
+      background: v.$surface-hover;
+    }
+    &--link:focus-visible {
+      outline: 2px solid v.$primary;
+      outline-offset: 1px;
+    }
+  }
+  &__label {
+    flex: 1;
+    min-width: 0;
+    color: v.$text-secondary;
+  }
+}
+.dot {
+  flex: 0 0 10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+
+  &--done {
+    background: v.$success;
+  }
+  &--inSession {
+    background: v.$primary;
+  }
+  &--left {
+    background: v.$info;
+  }
+  &--missed {
+    background: v.$danger;
+  }
+}
+
+// Health figures
+.health {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: v.$space-3;
+}
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: v.$space-3;
+  border-radius: v.$radius-md;
+  background: v.$surface-sunken;
+  color: inherit;
+  text-decoration: none;
+
+  &__label {
+    color: v.$text-secondary;
+    font-size: v.$text-xs;
+  }
+  &__value {
+    font-size: v.$text-lg;
+    font-weight: v.$fw-bold;
+  }
+  small {
+    color: v.$text-muted;
+    font-size: v.$text-xs;
+  }
+  &--link {
+    border: 1px solid transparent;
+    transition: border-color v.$transition-fast;
+
+    &:hover {
+      border-color: v.$border-strong;
+    }
+    &:focus-visible {
+      outline: 2px solid v.$primary;
+      outline-offset: 2px;
+    }
+  }
+}
+
+// Capacity meters
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: v.$space-2;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-medium;
+  }
+}
+.track {
+  height: 8px;
+  background: v.$border;
+  border-radius: v.$radius-full;
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: v.$radius-full;
+  transition: width v.$transition-normal;
+
+  &--gold {
+    background: v.$primary;
+  }
+  &--success {
+    background: v.$success;
+  }
+}
+.types {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: v.$text-secondary;
+  font-size: v.$text-xs;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: v.$space-2;
+  }
+}
+
+// ── Board: one row per barber ────────────────────────────
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.barber {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: v.$space-3 v.$space-4;
+  padding-block: v.$space-4;
+  border-top: 1px solid v.$border;
+
+  &:first-child {
+    border-top: 0;
+    padding-top: v.$space-2;
+  }
+  &__who {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: v.$space-2;
+    min-width: 0;
+
+    strong {
+      overflow-wrap: anywhere;
+    }
+  }
+  &__work {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-2;
+    min-width: 0;
+  }
+}
+.job {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  padding: v.$space-3;
+  border: 1px solid v.$border;
+  border-radius: v.$radius-md;
+
+  // The session in progress stands out from the booking waiting.
+  &--live {
+    background: v.$primary-soft;
+    border-color: v.$primary-soft-border;
+  }
+  &__time {
+    flex: 0 0 auto;
+    min-width: 64px;
+    padding: v.$space-1 v.$space-2;
+    border-radius: v.$radius-sm;
+    background: v.$surface-sunken;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-semibold;
+    text-align: center;
+  }
+  &__main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  &__who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-2;
+  }
+  &__sub {
+    color: v.$text-secondary;
+    font-size: v.$text-xs;
+    overflow-wrap: anywhere;
+  }
+  &__link {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: v.$primary-text;
+      text-decoration: underline;
+    }
+  }
+}
+.ready {
+  color: v.$success-text;
+  font-weight: v.$fw-semibold;
+}
+.off {
+  margin: 0;
+  padding: v.$space-3;
+  border-radius: v.$radius-md;
+  background: v.$surface-sunken;
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
+  text-align: center;
+}
+
+// ── Responsive: reorganise, don't just shrink ────────────
+@media (max-width: v.$bp-xl) {
+  .attention {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  // Below a wide screen the day's summary comes before the board.
+  .today {
+    order: 1;
+  }
+  .board {
+    order: 2;
+  }
+}
+
+@media (max-width: v.$bp-md) {
+  .panel {
+    padding: v.$space-4;
+  }
+  .bar {
+    width: 100%;
+  }
+  .barber {
+    grid-template-columns: minmax(0, 1fr);
+    gap: v.$space-2;
+
+    &__who {
+      flex-direction: row;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+  }
+  .job {
+    flex-wrap: wrap;
+  }
+  .health {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: v.$bp-sm) {
+  .attention {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .legend {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

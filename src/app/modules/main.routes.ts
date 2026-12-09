@@ -11,13 +11,20 @@ import { PERMISSIONS } from "@core/auth/permissions";
  * (layout/main-layout/nav.config.ts) and its permission (core/auth/permissions.ts).
  */
 export const MAIN_ROUTES: Routes = [
-  // No dashboard page for now (the backend has no endpoint for it yet): `/main` sends the user
-  // to the first section they can open.
+  // `/main` has no page of its own: it sends the user to the first section they can open
+  // (the Overview, when they may see it).
   {
     path: "",
     pathMatch: "full",
     canActivate: [homeRedirectGuard],
     children: [],
+  },
+
+  {
+    path: "overview",
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.Overview.View, breadcrumb: "LAYOUT.NAV.OVERVIEW" },
+    loadComponent: () => import("./dashboard/pages/overview/overview").then((m) => m.Overview),
   },
 
   // ── Access control ───────────────────────────────────

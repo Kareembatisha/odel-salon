@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { ActivatedRoute } from "@angular/router";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
@@ -143,6 +144,7 @@ export interface ShareRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportsPage implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   private readonly reports = inject(ReportsService);
   private readonly branchesService = inject(BranchesService);
   private readonly translate = inject(TranslateService);
@@ -292,7 +294,8 @@ export class ReportsPage implements OnInit {
   });
 
   ngOnInit(): void {
-    this.reports.initialize();
+    const branchId = Number(this.route.snapshot.queryParamMap.get("branchId"));
+    this.reports.initialize(Number.isInteger(branchId) && branchId > 0 ? branchId : undefined);
     this.branchesService.loadOptions().subscribe((list) => this.branchList.set(list));
 
     // the custom dates, typed or picked

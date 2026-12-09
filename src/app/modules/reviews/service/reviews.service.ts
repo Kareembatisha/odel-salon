@@ -84,9 +84,9 @@ export class ReviewsService {
   // ----------------------------------------------------------
 
   /** Open the screen on "All", page 1, with no filters — and load it. */
-  initialize(): void {
+  initialize(preset: Pick<Filters, "branchId" | "lowRatingOnly"> = {}): void {
     this._tab.set("all");
-    this._filters.set({});
+    this._filters.set({ ...preset });
     this._page.set(1);
     this._barbers.set([]);
     this._reviews.set([]);

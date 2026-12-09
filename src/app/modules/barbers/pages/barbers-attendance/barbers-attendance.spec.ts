@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { Observable, Subject, of, throwError } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -86,6 +87,7 @@ describe("BarbersAttendance", () => {
     TestBed.configureTestingModule({
       imports: [BarbersAttendance, TranslateModule.forRoot()],
       providers: [
+        provideRouter([]),
         { provide: BARBER_REPOSITORY, useValue: repo },
         { provide: BranchesService, useValue: { loadOptions: () => of(branches) } },
         { provide: AuthService, useValue: { hasPermission: (p: string) => granted.includes(p) } },

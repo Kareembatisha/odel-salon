@@ -202,8 +202,15 @@ export interface BookingCancellation {
 
 /** What the admin may do with the booking right now — computed by the server. */
 export interface BookingActions {
-  /** Shows "End session" (Complete Booking) and "Missed" (Mark Booking No-Show). */
+  /**
+   * Shows "Start session" (PATCH /bookings/{id}/start): Confirmed, not started yet, from 15 minutes
+   * before its time until its end.
+   */
+  canStart: boolean;
+  /** Shows "End session" (Complete Booking): works for a started booking, or once its time has passed. */
   canComplete: boolean;
+  /** Shows "Missed" (Mark Booking No-Show): refused (409) once the session was started. */
+  canNoShow: boolean;
   /** Shows "Refund sent" (Mark Booking Refunded): a refund is owed (`refund.status` is Waiting). */
   canMarkRefunded: boolean;
   /** Shows "Cancel booking": PendingReview / Confirmed and not ended yet. */
@@ -227,6 +234,8 @@ export interface BookingDetails {
   type: BookingType;
   /** Salon-local, no offset. */
   startAt: string;
+  /** Salon-local, no offset: when "Start session" was pressed; `null` = not started. */
+  startedAt: string | null;
   /** Sum of the services' durations. */
   durationMinutes: number;
   /** `id` is the barber's id ("Change barber" excludes and sends it); `averageRating` is null until reviews exist. */

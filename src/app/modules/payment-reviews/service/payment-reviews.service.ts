@@ -109,8 +109,9 @@ export class PaymentReviewsService {
    * *To review*, page 1, so the tab and paging are RESET; only the selected branch is kept between
    * visits. Then it loads the branch options once, keeps (or picks) the branch, and loads.
    */
-  initialize(): void {
+  initialize(branchId?: number): void {
     this.resetTab();
+    this.presetBranchId = branchId;
 
     if (this.branchesLoaded) {
       this.ensureBranchAndLoad();
@@ -242,8 +243,25 @@ export class PaymentReviewsService {
   }
 
   /** Keep the selected branch if it still exists, otherwise take the first; then load. */
+  /** The branch a link asked for; consumed by the next {@link ensureBranchAndLoad}. */
+  private presetBranchId: number | undefined;
+
   private ensureBranchAndLoad(): void {
     const options = this._branches();
+
+    // A link can ask for a branch (the Overview does): take it once, if it exists.
+    const wanted = this.presetBranchId;
+    this.presetBranchId = undefined;
+    if (
+      wanted !== undefined &&
+      wanted !== this._branchId() &&
+      options.some((b) => b.id === wanted)
+    ) {
+      this._branchId.set(wanted);
+      this._query.update((q) => ({ ...q, pageNumber: 1 }));
+      this.resetResults();
+    }
+
     const current = this._branchId();
 
     if (current === null || !options.some((b) => b.id === current)) {

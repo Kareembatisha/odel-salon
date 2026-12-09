@@ -1,96 +1,176 @@
-import { Injectable } from "@angular/core";
-import { Observable, delay, of } from "rxjs";
+import { Injectable, inject } from "@angular/core";
+import { Observable, of } from "rxjs";
 
+import { MockDb } from "@core/mock/mock-db";
+import { mockReply } from "@core/mock/mock-responses";
 import { ApiResponse } from "@shared/model/api_response.model";
-import { DashboardSummary } from "../model/dashboard.model";
+import { cairoToday } from "../../offers/utils/offer-dates.util";
+import {
+  OverviewBarberStatus,
+  OverviewBookingStatus,
+  OverviewBookingType,
+  OverviewChairType,
+  OverviewCounters,
+  OverviewData,
+  OverviewHourState,
+} from "../model/overview.model";
 import { IDashboardRepository } from "./dashboard.repository";
 
-const MOCK_DELAY_MS = 700;
-
+/** A fixed, believable day for development: the numbers of the API contract's sample response. */
 @Injectable({ providedIn: "root" })
 export class DashboardMockRepository implements IDashboardRepository {
-  getSummary(): Observable<ApiResponse<DashboardSummary>> {
-    return of<ApiResponse<DashboardSummary>>({
-      status: true,
-      statusCode: 200,
-      message: "OK",
-      errors: null,
-      meta: null,
-      data: {
-        bookingsToday: 42,
-        bookingsTrendPct: 12,
-        revenueToday: 18450,
-        revenueTrendPct: 8,
+  private readonly db = inject(MockDb);
+
+  getOverview(branchId: number): Observable<ApiResponse<OverviewData>> {
+    const branch = this.db.branches.find((b) => b.id === branchId);
+    if (!branch) {
+      return of({
+        status: false,
+        statusCode: 404,
+        message: "Branch not found",
+        errors: null,
+        meta: null,
+        data: null as unknown as OverviewData,
+      });
+    }
+
+    const date = cairoToday();
+    const at = (time: string): string => `${date}T${time}:00`;
+    const name = (nameEn: string) => ({ nameAr: nameEn, nameEn });
+
+    return mockReply<OverviewData>({
+      branch: { id: branch.id, nameAr: branch.nameAr, nameEn: branch.nameEn },
+      date,
+      generatedAt: at("19:20"),
+      summary: {
+        revenue: 9840,
+        revenueLastWeek: 8785,
+        lastWeekDate: date,
+        revenueChangePercent: 12,
+        sessionsCount: 42,
+        doneCount: 18,
+        inSessionCount: 3,
+        leftCount: 19,
+        missedCount: 2,
+        weekMissedRate: 4.8,
+        weekMissedRateChange: 1.1,
         averageRating: 4.8,
-        reviewCount: 126,
-        chairs: [
-          { type: "regular", total: 10, inUse: 6, locked: 1 },
-          { type: "vip", total: 4, inUse: 3, locked: 0 },
-        ],
-        barbers: [
-          { id: 1, name: "Karim Adel", state: "free" },
-          { id: 2, name: "Youssef Nabil", state: "busy", freeAt: "14:45" },
-          { id: 3, name: "Mostafa Saeed", state: "free" },
-          { id: 4, name: "Hady Mahmoud", state: "busy", freeAt: "15:10" },
-          { id: 5, name: "Adham Ragab", state: "free" },
-        ],
-        upcoming: [
-          {
-            id: 1,
-            time: "14:30",
-            customer: "Ahmed Samir",
-            service: "Classic haircut + beard",
-            barber: "Youssef Nabil",
-            chairType: "vip",
-            status: "in-progress",
+        reviewsCount: 312,
+      },
+      inSession: [
+        {
+          bookingId: 1301,
+          bookingNumber: "OD-001301",
+          type: OverviewBookingType.Vip,
+          customerName: "Ahmed Hassan",
+          barberId: 4,
+          barberName: "Karim",
+          items: [name("Haircut + Beard trim")],
+          startAt: at("19:00"),
+          startedAt: at("19:02"),
+          expectedEndAt: at("20:05"),
+          homeAddress: null,
+        },
+        {
+          bookingId: 1305,
+          bookingNumber: "OD-001305",
+          type: OverviewBookingType.Home,
+          customerName: "Khaled Tarek",
+          barberId: 9,
+          barberName: "Youssef",
+          items: [name("Haircut + Shave")],
+          startAt: at("19:15"),
+          startedAt: at("19:15"),
+          expectedEndAt: at("20:15"),
+          homeAddress: "Nasr City, 7th District, Building 12, Floor 3",
+        },
+      ],
+      next: [
+        {
+          bookingId: 1310,
+          bookingNumber: "OD-001310",
+          status: OverviewBookingStatus.Confirmed,
+          type: OverviewBookingType.Regular,
+          customerName: "Mahmoud Ali",
+          barberId: 11,
+          barberName: "Mostafa",
+          items: [name("Haircut")],
+          startAt: at("19:30"),
+          totalPrice: 120,
+          pointsUsed: 0,
+          isLate: false,
+          canStart: true,
+          homeAddress: null,
+        },
+        {
+          bookingId: 1314,
+          bookingNumber: "OD-001314",
+          status: OverviewBookingStatus.PendingReview,
+          type: OverviewBookingType.Vip,
+          customerName: "Sherif Nabil",
+          barberId: 4,
+          barberName: "Karim",
+          items: [name("Full Care package")],
+          startAt: at("20:20"),
+          totalPrice: 480,
+          pointsUsed: 400,
+          isLate: false,
+          canStart: false,
+          homeAddress: null,
+        },
+      ],
+      needsAction: {
+        paymentReviews: { count: 5, lateCount: 2, oldestWaitingMinutes: 39, targetMinutes: 30 },
+        refunds: { count: 3, amount: 376 },
+        lowRatings: { count: 2, days: 7 },
+        homeVisits: {
+          count: 2,
+          next: {
+            bookingId: 1320,
+            startAt: at("21:00"),
+            barberName: "Youssef",
+            address: "Hotel in New Cairo, room 512",
           },
-          {
-            id: 2,
-            time: "14:45",
-            customer: "Mazen Hossam",
-            service: "Fade haircut",
-            barber: "Karim Adel",
-            chairType: "regular",
-            status: "confirmed",
-          },
-          {
-            id: 3,
-            time: "15:00",
-            customer: "Tarek Fawzy",
-            service: "Hair color",
-            barber: "Hady Mahmoud",
-            chairType: "vip",
-            status: "confirmed",
-          },
-          {
-            id: 4,
-            time: "15:15",
-            customer: "Omar Gad",
-            service: "Beard trim",
-            barber: "Mostafa Saeed",
-            chairType: "regular",
-            status: "pending",
-          },
-          {
-            id: 5,
-            time: "15:30",
-            customer: "Sherif Anwar",
-            service: "Keratin treatment",
-            barber: "Adham Ragab",
-            chairType: "vip",
-            status: "confirmed",
-          },
-          {
-            id: 6,
-            time: "16:00",
-            customer: "Yassin Magdy",
-            service: "Kids haircut",
-            barber: "Karim Adel",
-            chairType: "regular",
-            status: "pending",
-          },
+        },
+      },
+      chairs: [
+        { type: OverviewChairType.Regular, total: 4, busy: 1 },
+        { type: OverviewChairType.Vip, total: 2, busy: 1 },
+      ],
+      barbers: {
+        presentCount: 4,
+        totalCount: 6,
+        items: [
+          { barberId: 4, fullName: "Karim", status: OverviewBarberStatus.InSession },
+          { barberId: 7, fullName: "Omar", status: OverviewBarberStatus.InSession },
+          { barberId: 9, fullName: "Youssef", status: OverviewBarberStatus.HomeVisit },
+          { barberId: 11, fullName: "Mostafa", status: OverviewBarberStatus.Available },
+          { barberId: 12, fullName: "Ali", status: OverviewBarberStatus.Off },
+          { barberId: 14, fullName: "Hassan", status: OverviewBarberStatus.Off },
         ],
       },
-    }).pipe(delay(MOCK_DELAY_MS));
+      hours: {
+        openTime: "10:00:00",
+        closeTime: "00:00:00",
+        items: [
+          { hour: 10, count: 1, state: OverviewHourState.Past },
+          { hour: 11, count: 1, state: OverviewHourState.Past },
+          { hour: 18, count: 5, state: OverviewHourState.Past },
+          { hour: 19, count: 6, state: OverviewHourState.Current },
+          { hour: 20, count: 5, state: OverviewHourState.Upcoming },
+          { hour: 23, count: 1, state: OverviewHourState.Upcoming },
+        ],
+        peakHour: 19,
+        peakCount: 6,
+      },
+    });
+  }
+
+  getCounters(): Observable<ApiResponse<OverviewCounters>> {
+    return mockReply<OverviewCounters>({
+      todayBookingsCount: 42,
+      paymentReviewsCount: 5,
+      lowRatingsCount: 2,
+    });
   }
 }

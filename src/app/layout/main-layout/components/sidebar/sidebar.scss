@@ -164,6 +164,36 @@
     white-space: nowrap;
   }
 
+  // Small count on a nav item (today's bookings, payment reviews, low ratings).
+  &__badge {
+    flex-shrink: 0;
+    min-width: 20px;
+    height: 20px;
+    padding-inline: 6px;
+    border-radius: v.$radius-full;
+    background: v.$sidebar-hover;
+    color: v.$sidebar-text-strong;
+    font-size: v.$text-xs;
+    font-weight: v.$fw-semibold;
+    line-height: 20px;
+    text-align: center;
+  }
+  &__item--active &__badge {
+    background: v.$primary;
+    color: v.$on-primary;
+  }
+  // On the icon rail the badge sits on the icon's corner, a touch smaller.
+  &--collapsed &__badge {
+    position: absolute;
+    top: 3px;
+    inset-inline-end: 6px;
+    min-width: 16px;
+    height: 16px;
+    padding-inline: 4px;
+    font-size: 10px;
+    line-height: 16px;
+  }
+
   &__chevron {
     font-size: v.$text-sm;
     transition: transform v.$transition-normal;

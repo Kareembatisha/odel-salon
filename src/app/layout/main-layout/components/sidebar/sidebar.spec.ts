@@ -2,21 +2,27 @@ import { TestBed } from "@angular/core/testing";
 import { NavigationEnd, Router } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { Subject } from "rxjs";
-import { beforeEach, describe, expect, it } from "vitest";
+import { signal } from "@angular/core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PERMISSIONS } from "@core/auth/permissions";
 import { AuthService } from "../../../../modules/auth/service/auth.service";
-import { NAV_SECTIONS } from "../../nav.config";
+import { OverviewCounters } from "../../../../modules/dashboard/model/overview.model";
+import { OverviewCountersService } from "../../../../modules/dashboard/service/overview-counters.service";
+import { NAV_SECTIONS, NavItem } from "../../nav.config";
 import { Sidebar } from "./sidebar";
 
 type Internals = {
   sections(): Array<{ id: string; items: Array<{ id: string }> }>;
   activeItemId(): string;
+  badge(item: NavItem): string | null;
 };
 
 describe("Sidebar", () => {
   let granted: string[];
   let router: { url: string; events: Subject<unknown> };
+  let counters: ReturnType<typeof signal<OverviewCounters | null>>;
+  let startCounters: ReturnType<typeof vi.fn>;
 
   function create(): Internals {
     TestBed.configureTestingModule({
@@ -24,6 +30,7 @@ describe("Sidebar", () => {
       providers: [
         { provide: AuthService, useValue: { hasPermission: (p: string) => granted.includes(p) } },
         { provide: Router, useValue: router },
+        { provide: OverviewCountersService, useValue: { start: startCounters, counters } },
       ],
     });
     TestBed.inject(TranslateService).use("en");
@@ -42,6 +49,8 @@ describe("Sidebar", () => {
 
   beforeEach(() => {
     granted = [];
+    counters = signal<OverviewCounters | null>(null);
+    startCounters = vi.fn();
     router = { url: "/main/users", events: new Subject() };
   });
 
@@ -79,6 +88,37 @@ describe("Sidebar", () => {
 
       const ids = visibleIds(create());
       NAV_SECTIONS.flatMap((s) => s.items).forEach((i) => expect(ids).toContain(i.id));
+    });
+  });
+
+  describe("counters", () => {
+    const item = (counter: NavItem["counter"]) =>
+      NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.counter === counter)!;
+
+    it("puts each counter on its own item", () => {
+      expect(item("todayBookingsCount").id).toBe("bookings");
+      expect(item("paymentReviewsCount").id).toBe("payment-reviews");
+      expect(item("lowRatingsCount").id).toBe("reviews");
+    });
+
+    it("starts reading them only for a user who may see the Overview", () => {
+      create();
+      expect(startCounters).not.toHaveBeenCalled();
+
+      TestBed.resetTestingModule();
+      granted = [PERMISSIONS.Overview.View];
+      create();
+      expect(startCounters).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the number, hides unknown and zero, and caps big ones", () => {
+      const sidebar = create();
+      expect(sidebar.badge(item("todayBookingsCount"))).toBeNull(); // not loaded yet
+
+      counters.set({ todayBookingsCount: 42, paymentReviewsCount: 0, lowRatingsCount: 120 });
+      expect(sidebar.badge(item("todayBookingsCount"))).toBe("42");
+      expect(sidebar.badge(item("paymentReviewsCount"))).toBeNull();
+      expect(sidebar.badge(item("lowRatingsCount"))).toBe("99+");
     });
   });
 

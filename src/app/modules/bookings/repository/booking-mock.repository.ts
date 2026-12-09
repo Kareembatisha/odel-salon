@@ -10,6 +10,8 @@ import {
   bookingTotal,
   canCancelBooking,
   canCompleteBooking,
+  canNoShowBooking,
+  canStartBooking,
   customerStats,
   fullRefundOf,
   isBookingInProgress,
@@ -36,7 +38,7 @@ import {
   BookingsQuery,
   RefundStatus,
 } from "../model/booking.model";
-import { bookingDay } from "../utils/booking-dates.util";
+import { bookingDay, cairoNow } from "../utils/booking-dates.util";
 import { IBookingRepository } from "./booking.repository";
 
 /** Largest page the API serves. */
@@ -157,6 +159,29 @@ export class BookingMockRepository implements IBookingRepository {
   // ----------------------------------------------------------
 
   /** Confirmed → Completed, only after the start time. 404 / 409 like the contract. */
+  /** "Start session": a Confirmed booking, from 15 minutes before its time until its end. */
+  startBooking(id: number): Observable<ApiResponse<null>> {
+    const now = new Date();
+    this.db.settleBookings(now);
+
+    const booking = this.db.bookings.find((b) => b.id === id);
+    if (!booking) return this.fail("BOOKINGS.ERRORS.NOT_FOUND", 404);
+    if (booking.status !== BookingStatus.Confirmed || booking.startedAt) {
+      return this.fail("BOOKINGS.ERRORS.NOT_ALLOWED", 409);
+    }
+    if (!canStartBooking(booking, now)) {
+      return this.fail(
+        bookingEndAt(booking) <= cairoNow(now)
+          ? "BOOKINGS.ERRORS.ALREADY_ENDED"
+          : "BOOKINGS.ERRORS.NOT_STARTED",
+        409,
+      );
+    }
+
+    booking.startedAt = cairoNow(now);
+    return mockReply(null, "Booking Updated Successfully");
+  }
+
   completeBooking(id: number): Observable<ApiResponse<null>> {
     const now = new Date();
     this.db.settleBookings(now);
@@ -230,6 +255,8 @@ export class BookingMockRepository implements IBookingRepository {
       return this.fail("BOOKINGS.ERRORS.NOT_ALLOWED", 409);
     }
     if (!canCompleteBooking(booking, now)) return this.fail("BOOKINGS.ERRORS.NOT_STARTED", 409);
+    // A session that was started can't be a no-show any more.
+    if (!canNoShowBooking(booking, now)) return this.fail("BOOKINGS.ERRORS.NOT_ALLOWED", 409);
 
     booking.status = BookingStatus.NoShow;
     // the fee is the one in Settings at the moment the booking is marked missed; points used are
@@ -370,6 +397,7 @@ export class BookingMockRepository implements IBookingRepository {
       isInProgress: isBookingInProgress(b, now),
       type: b.type,
       startAt: b.startAt,
+      startedAt: b.startedAt ?? null,
       durationMinutes: bookingDuration(b),
       barber: {
         id: b.barberId,
@@ -405,7 +433,9 @@ export class BookingMockRepository implements IBookingRepository {
       refund: b.refund ? { ...b.refund } : null,
       cancellation: b.cancellation ? { ...b.cancellation } : null,
       actions: {
+        canStart: canStartBooking(b, now),
         canComplete: canCompleteBooking(b, now),
+        canNoShow: canNoShowBooking(b, now),
         canMarkRefunded: isRefundWaiting(b),
         canCancel: canCancelBooking(b, now),
         canReassign: canCancelBooking(b, now),

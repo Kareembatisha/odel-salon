@@ -16,6 +16,7 @@ const details = (): BookingDetails => ({
   isInProgress: true,
   type: BookingType.Vip,
   startAt: "2026-11-13T19:00:00",
+  startedAt: null,
   durationMinutes: 50,
   barber: { id: 7, fullName: "Karim Adel", averageRating: 4.9 },
   chair: { id: 3, name: "VIP 1" },
@@ -42,7 +43,14 @@ const details = (): BookingDetails => ({
   },
   refund: null,
   cancellation: null,
-  actions: { canComplete: true, canMarkRefunded: false, canCancel: false, canReassign: false },
+  actions: {
+    canComplete: true,
+    canStart: false,
+    canNoShow: true,
+    canMarkRefunded: false,
+    canCancel: false,
+    canReassign: false,
+  },
 });
 
 const envelope = <T>(over: Partial<ApiResponse<T>>): ApiResponse<T> => ({

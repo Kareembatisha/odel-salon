@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { ActivatedRoute } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { PERMISSIONS } from "@core/auth/permissions";
@@ -68,6 +69,7 @@ const FILTERS: readonly AttendanceFilter[] = ["all", "present", "absent"];
   styleUrl: "./barbers-attendance.scss",
 })
 export class BarbersAttendance implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   private readonly attendance = inject(BarberAttendanceService);
   private readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
@@ -148,7 +150,8 @@ export class BarbersAttendance implements OnInit {
   protected readonly announcement = signal("");
 
   ngOnInit(): void {
-    this.attendance.initialize();
+    const branchId = Number(this.route.snapshot.queryParamMap.get("branchId"));
+    this.attendance.initialize(Number.isInteger(branchId) && branchId > 0 ? branchId : undefined);
   }
 
   // The sheet is for one Cairo day: check on every return to the tab (cheap, a no-op on the same day).

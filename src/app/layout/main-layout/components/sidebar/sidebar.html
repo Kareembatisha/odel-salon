@@ -41,6 +41,9 @@
               >
                 <i [class]="item.icon" aria-hidden="true"></i>
                 @if (!isCollapsedView()) { <span class="sb__text">{{ item.labelKey | translate }}</span> }
+                @if (badge(item); as count) {
+                  <span class="sb__badge u-num" [attr.aria-label]="count">{{ count }}</span>
+                }
               </button>
             </li>
           }

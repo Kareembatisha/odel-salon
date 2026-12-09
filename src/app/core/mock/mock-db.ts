@@ -205,6 +205,8 @@ export interface MockBooking {
   status: BookingStatus;
   /** Salon-local (Cairo) wall clock, no offset: `yyyy-MM-ddTHH:mm:00`. */
   startAt: string;
+  /** Cairo wall clock when "Start session" was pressed; absent / null = not started. */
+  startedAt?: string | null;
   items: MockBookingItem[];
   paymentMethod: PaymentMethod;
   /** The coupon the customer used (null = none); the code and the discount are snapshotted. */

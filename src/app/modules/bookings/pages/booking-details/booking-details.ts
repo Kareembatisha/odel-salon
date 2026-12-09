@@ -152,9 +152,11 @@ export interface BookingView {
     amount: string;
     fee: string | null;
   } | null;
+  /** The server allows "Start session" right now (`actions.canStart`). */
+  canStart: boolean;
   /** The server allows "End session" right now. */
   canEnd: boolean;
-  /** "Missed" has the same rule as "End session": a Confirmed booking that has started. */
+  /** The server allows "Missed" right now (`actions.canNoShow`): not once the session was started. */
   canNoShow: boolean;
   /** Pending / confirmed and not ended: the branch may cancel it. */
   canCancel: boolean;
@@ -199,7 +201,10 @@ export interface BookingView {
  * appointment, services & payment, customer, refund, cancellation) plus the actions on the booking
  * (all `Booking.Manage`, each shown when the server allows it):
  *
- * - **End session** and **Missed** (`actions.canComplete`): a Confirmed booking that has started;
+ * - **Start session** (`actions.canStart`): the customer is in the chair (or the barber reached the
+ *   home) — from 15 minutes before the booked time; a started session can no longer be marked missed;
+ * - **End session** (`actions.canComplete`) and **Missed** (`actions.canNoShow`): a Confirmed booking
+ *   that has started / whose time has come;
  * - **Cancel booking** (`actions.canCancel`): the branch cancels with a reason the customer sees;
  * - **Change barber** (`actions.canReassign`): moves the booking to another barber of its branch;
  * - **Refund sent** (`actions.canMarkRefunded`): in the refund card — the branch returned the money
@@ -255,6 +260,7 @@ export class BookingDetailsPage implements OnInit {
   protected readonly booking = signal<BookingDetails | null>(null);
   protected readonly state = signal<ViewState>("loading");
   protected readonly confirmOpen = signal(false);
+  protected readonly startOpen = signal(false);
   protected readonly noShowOpen = signal(false);
   protected readonly cancelOpen = signal(false);
   protected readonly refundOpen = signal(false);
@@ -384,6 +390,21 @@ export class BookingDetailsPage implements OnInit {
   protected load(): void {
     this.state.set("loading");
     this.details.getBooking(this.id).subscribe((result) => this.apply(result, true));
+  }
+
+  protected askStart(): void {
+    if (!this.canManage() || !this.view()?.canStart) return;
+    this.startOpen.set(true);
+  }
+
+  /** Start the session, then re-read: the result (or the 404 / 409 explanation) was already toasted. */
+  protected confirmStart(): void {
+    if (this.saving()) return;
+
+    this.details.start(this.id).subscribe(() => {
+      this.startOpen.set(false);
+      this.refresh();
+    });
   }
 
   protected askEnd(): void {
@@ -615,11 +636,14 @@ export class BookingDetailsPage implements OnInit {
     if (b.status === BookingStatus.PendingReview) {
       messageKey = this.canReview() ? "MSG_PENDING_REVIEW" : "MSG_PENDING";
     } else if (b.status === BookingStatus.Confirmed) {
-      messageKey = b.isInProgress
-        ? "MSG_STARTED"
-        : b.actions.canComplete
-          ? "MSG_ENDED_OPEN"
-          : "MSG_CONFIRMED";
+      messageKey =
+        b.isInProgress || b.startedAt
+          ? "MSG_STARTED"
+          : b.actions.canStart
+            ? "MSG_CAN_START"
+            : b.actions.canComplete
+              ? "MSG_ENDED_OPEN"
+              : "MSG_CONFIRMED";
     } else if (b.status === BookingStatus.Completed) {
       messageKey = "MSG_COMPLETED";
     }
@@ -732,8 +756,9 @@ export class BookingDetailsPage implements OnInit {
             fee: refund.feeAmount === null ? null : price(refund.feeAmount),
           }
         : null,
+      canStart: b.actions.canStart,
       canEnd: b.actions.canComplete,
-      canNoShow: b.actions.canComplete,
+      canNoShow: b.actions.canNoShow,
       canCancel: b.actions.canCancel,
       canReassign: b.actions.canReassign,
       canRefund: b.actions.canMarkRefunded,

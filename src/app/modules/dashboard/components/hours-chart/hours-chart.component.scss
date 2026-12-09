@@ -1,0 +1,118 @@
+@use "styles/variables" as v;
+
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+// A slim full-width strip: the day's rhythm at a glance, never a tall block.
+.chart {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  gap: v.$space-2;
+  height: 120px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid v.$border;
+}
+
+.col {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: v.$space-1;
+  min-width: 0;
+  max-width: 64px;
+  margin-inline: auto;
+
+  &__value {
+    color: v.$text-secondary;
+    font-size: v.$text-xs;
+    font-weight: v.$fw-semibold;
+  }
+  &__track {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    width: 100%;
+  }
+  &__bar {
+    display: block;
+    width: 100%;
+    min-height: 3px;
+    border-radius: v.$radius-sm v.$radius-sm 0 0;
+    transition: height v.$transition-normal;
+  }
+  &__hour {
+    padding-block: v.$space-2;
+    color: v.$text-muted;
+    font-size: v.$text-xs;
+    white-space: nowrap;
+  }
+
+  &--past &__bar {
+    background: v.$border-strong;
+  }
+  &--current &__bar {
+    background: v.$primary;
+  }
+  &--current &__value,
+  &--current &__hour {
+    color: v.$primary-text;
+    font-weight: v.$fw-bold;
+  }
+  &--upcoming &__bar {
+    background: v.$primary-soft;
+    box-shadow: inset 0 0 0 1px v.$primary-soft-border;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2 v.$space-5;
+  justify-content: center;
+  margin: v.$space-3 0 0;
+  padding: 0;
+  list-style: none;
+  color: v.$text-secondary;
+  font-size: v.$text-xs;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: v.$space-2;
+  }
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+
+  &--past {
+    background: v.$border-strong;
+  }
+  &--current {
+    background: v.$primary;
+  }
+  &--upcoming {
+    background: v.$primary-soft;
+    box-shadow: inset 0 0 0 1px v.$primary-soft-border;
+  }
+}
+
+// Many hours on a narrow screen: show the hour on every other column so labels never collide.
+@media (max-width: v.$bp-md) {
+  .chart {
+    gap: v.$space-1;
+    height: 110px;
+  }
+  .col:nth-child(even):not(.col--current) .col__hour {
+    visibility: hidden;
+  }
+}

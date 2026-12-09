@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { Observable, Subject, of, throwError } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -222,6 +223,8 @@ describe("ReportsPage", () => {
     TestBed.configureTestingModule({
       imports: [ReportsPage, TranslateModule.forRoot()],
       providers: [
+        provideRouter([]),
+        provideRouter([]),
         { provide: REPORT_REPOSITORY, useValue: repo },
         {
           provide: BRANCH_REPOSITORY,
@@ -253,6 +256,7 @@ describe("ReportsPage", () => {
       TestBed.configureTestingModule({
         imports: [ReportsPage, TranslateModule.forRoot()],
         providers: [
+          provideRouter([]),
           { provide: REPORT_REPOSITORY, useValue: repo },
           {
             provide: BRANCH_REPOSITORY,
@@ -276,6 +280,7 @@ describe("ReportsPage", () => {
       TestBed.configureTestingModule({
         imports: [ReportsPage, TranslateModule.forRoot()],
         providers: [
+          provideRouter([]),
           { provide: REPORT_REPOSITORY, useValue: repo },
           {
             provide: BRANCH_REPOSITORY,
@@ -495,6 +500,7 @@ describe("ReportsPage", () => {
       TestBed.configureTestingModule({
         imports: [ReportsPage, TranslateModule.forRoot()],
         providers: [
+          provideRouter([]),
           { provide: REPORT_REPOSITORY, useValue: repo },
           {
             provide: BRANCH_REPOSITORY,

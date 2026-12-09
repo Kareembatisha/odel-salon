@@ -52,6 +52,15 @@ describe("BookingApiRepository", () => {
     req.flush({});
   });
 
+  it("PATCH /bookings/{id}/start with no body", () => {
+    repo.startBooking(1310).subscribe();
+
+    const req = http.expectOne(`${URL}/1310/start`);
+    expect(req.request.method).toBe("PATCH");
+    expect(req.request.body).toBeNull();
+    req.flush({});
+  });
+
   it("PATCH /bookings/{id}/complete with no body", () => {
     repo.completeBooking(482).subscribe();
 

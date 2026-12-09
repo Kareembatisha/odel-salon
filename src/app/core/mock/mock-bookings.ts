@@ -99,6 +99,25 @@ export function canCompleteBooking(b: MockBooking, now: Date): boolean {
   return b.status === BookingStatus.Confirmed && b.startAt <= cairoNow(now);
 }
 
+/** How early "Start session" is allowed, in minutes before the booked time. */
+export const START_EARLY_MINUTES = 15;
+
+/**
+ * What the server allows: "Start session" for a Confirmed booking that hasn't been started, from
+ * 15 minutes before its time until its end.
+ */
+export function canStartBooking(b: MockBooking, now: Date): boolean {
+  if (b.status !== BookingStatus.Confirmed || b.startedAt) return false;
+  const clock = cairoNow(now);
+  const opens = addMinutesToStartAt(b.startAt, -START_EARLY_MINUTES) ?? b.startAt;
+  return opens <= clock && clock < bookingEndAt(b);
+}
+
+/** "Missed" is refused once the session was started. */
+export function canNoShowBooking(b: MockBooking, now: Date): boolean {
+  return canCompleteBooking(b, now) && !b.startedAt;
+}
+
 /** What the server allows: staff can cancel a pending / confirmed booking until it ends. */
 export function canCancelBooking(b: MockBooking, now: Date): boolean {
   return isUpcomingBooking(b, now);

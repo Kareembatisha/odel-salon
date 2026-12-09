@@ -1,4 +1,5 @@
 import { TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { Observable, Subject, firstValueFrom, of } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -365,6 +366,7 @@ describe("Chairs QA — overlapping mutations and handler guards", () => {
     TestBed.configureTestingModule({
       imports: [ChairsList, TranslateModule.forRoot()],
       providers: [
+        provideRouter([]),
         { provide: NotificationService, useValue: { success: vi.fn(), warning: vi.fn() } },
         {
           provide: CHAIR_REPOSITORY,

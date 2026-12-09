@@ -50,6 +50,11 @@ export class BookingDetailsService {
     );
   }
 
+  /** "Start session": the customer is in the chair. `true` on success, `false` when refused. */
+  start(id: number): Observable<boolean> {
+    return this.run(this.repository.startBooking(id), "BOOKINGS.SESSION_STARTED");
+  }
+
   /** Confirmed → Completed. `true` on success, `false` when nothing changed. */
   complete(id: number): Observable<boolean> {
     return this.run(this.repository.completeBooking(id), "BOOKINGS.SESSION_ENDED");

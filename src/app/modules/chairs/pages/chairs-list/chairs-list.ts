@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { ActivatedRoute } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { PERMISSIONS } from "@core/auth/permissions";
@@ -77,6 +78,7 @@ const SKELETON_STATS = [0, 1, 2];
   styleUrl: "./chairs-list.scss",
 })
 export class ChairsList implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   private readonly chairsService = inject(ChairsService);
   private readonly branchesService = inject(BranchesService);
   private readonly auth = inject(AuthService);
@@ -186,11 +188,17 @@ export class ChairsList implements OnInit {
     });
   });
 
+  /** `?branchId=` of a link into the list (the Overview's capacity card). */
+  private branchFromUrl(): number | undefined {
+    const n = Number(this.route.snapshot.queryParamMap.get("branchId"));
+    return Number.isInteger(n) && n > 0 ? n : undefined;
+  }
+
   ngOnInit(): void {
     // The service outlives the page but the filter widgets start empty — reset so what you see is what is applied.
     this.chairsService.setFilters({
       search: undefined,
-      branchId: undefined,
+      branchId: this.branchFromUrl(),
       type: undefined,
       isActive: undefined,
     });

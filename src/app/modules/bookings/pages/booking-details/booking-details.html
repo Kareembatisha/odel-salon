@@ -44,7 +44,12 @@
         <p class="message"><i class="pi pi-info-circle" aria-hidden="true"></i>{{ view()!.message }}</p>
       }
 
-      <div dhActions>
+      <div dhActions class="header-actions">
+        @if (view()!.canStart && canManage()) {
+          <app-button variant="primary" iconClass="pi pi-play" [disabled]="saving()" (clicked)="askStart()">
+            {{ 'BOOKINGS.DETAILS.START_SESSION' | translate }}
+          </app-button>
+        }
         <app-action-menu
           [items]="menuItems()"
           [label]="'BOOKINGS.DETAILS.ACTIONS' | translate"
@@ -235,6 +240,18 @@
         </app-details-section>
       </aside>
     </div>
+
+    <app-confirm-modal
+      [isOpen]="startOpen()"
+      variant="primary"
+      [title]="'BOOKINGS.DETAILS.START_TITLE' | translate"
+      [message]="'BOOKINGS.DETAILS.START_MESSAGE' | translate"
+      [confirmLabel]="'BOOKINGS.DETAILS.START_SESSION' | translate"
+      [cancelLabel]="'COMMON.CANCEL' | translate"
+      [busy]="saving()"
+      (confirm)="confirmStart()"
+      (cancel)="startOpen.set(false)"
+    />
 
     <app-confirm-modal
       [isOpen]="confirmOpen()"

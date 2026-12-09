@@ -92,7 +92,8 @@ export class BarberAttendanceService {
    * Called when the page opens: loads the branch options once, keeps the selected branch when it
    * still exists (otherwise picks the oldest), then loads its sheet.
    */
-  initialize(): void {
+  initialize(branchId?: number): void {
+    this.presetBranchId = branchId;
     if (this.branchesLoaded) {
       this.ensureBranchAndLoad();
       return;
@@ -224,8 +225,25 @@ export class BarberAttendanceService {
   // ----------------------------------------------------------
 
   /** Keep the selected branch if it still exists, otherwise take the first; then load the sheet. */
+  /** The branch a link asked for; consumed by the next {@link ensureBranchAndLoad}. */
+  private presetBranchId: number | undefined;
+
   private ensureBranchAndLoad(): void {
     const options = this._branches();
+
+    // A link can ask for a branch (the Overview does): take it once, if it exists.
+    const wanted = this.presetBranchId;
+    this.presetBranchId = undefined;
+    if (
+      wanted !== undefined &&
+      wanted !== this._branchId() &&
+      options.some((b) => b.id === wanted)
+    ) {
+      this._branchId.set(wanted);
+      this._rows.set([]);
+      this._sheetDate.set(null);
+    }
+
     const current = this._branchId();
 
     if (current === null || !options.some((b) => b.id === current)) {

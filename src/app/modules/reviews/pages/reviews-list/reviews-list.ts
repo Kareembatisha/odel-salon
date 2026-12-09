@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
-import { RouterLink } from "@angular/router";
+import { ActivatedRoute, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { PERMISSIONS } from "@core/auth/permissions";
@@ -104,6 +104,7 @@ export interface ReviewCard {
   styleUrl: "./reviews-list.scss",
 })
 export class ReviewsList implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   private readonly reviews = inject(ReviewsService);
   private readonly branchesService = inject(BranchesService);
   private readonly auth = inject(AuthService);
@@ -192,7 +193,12 @@ export class ReviewsList implements OnInit {
   ngOnInit(): void {
     // Always start on "All" with no filters, even if the (root-provided) service remembers an earlier visit.
     this.selection.set([]);
-    this.reviews.initialize();
+    const params = this.route.snapshot.queryParamMap;
+    const branchId = Number(params.get("branchId"));
+    this.reviews.initialize({
+      branchId: Number.isInteger(branchId) && branchId > 0 ? branchId : undefined,
+      lowRatingOnly: params.get("lowRatingOnly") === "true" ? true : undefined,
+    });
     this.branchesService.loadOptions().subscribe((list) => this.branchList.set(list));
   }
 

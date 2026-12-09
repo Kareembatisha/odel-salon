@@ -93,9 +93,9 @@ export class ReportsService {
   // ----------------------------------------------------------
 
   /** Open the screen on the defaults and load both calls. */
-  initialize(): void {
-    this._filters.set({ ...DEFAULT_FILTERS });
-    this._barberBranchId.set(undefined);
+  initialize(branchId?: number): void {
+    this._filters.set({ ...DEFAULT_FILTERS, branchId });
+    this._barberBranchId.set(branchId);
     this._barberPinned.set(false);
     this._report.set(null);
     this._barbers.set([]);

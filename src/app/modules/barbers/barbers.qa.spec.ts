@@ -1,5 +1,6 @@
 import { FormGroup } from "@angular/forms";
 import { TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { Observable, Subject, firstValueFrom, of } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -456,6 +457,7 @@ describe("Barbers QA — service & list page guards", () => {
     TestBed.configureTestingModule({
       imports: [BarbersList, TranslateModule.forRoot()],
       providers: [
+        provideRouter([]),
         {
           provide: NotificationService,
           useValue: { success: vi.fn(), warning: vi.fn(), error: vi.fn() },

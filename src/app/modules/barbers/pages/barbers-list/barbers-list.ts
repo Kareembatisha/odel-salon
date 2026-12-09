@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { ActivatedRoute } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { PERMISSIONS } from "@core/auth/permissions";
@@ -76,6 +77,7 @@ import { localizedBranchName, localizedName } from "../../utils/barber-labels.ut
   styleUrl: "./barbers-list.scss",
 })
 export class BarbersList implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   private readonly barbers = inject(BarbersService);
   private readonly branchesService = inject(BranchesService);
   private readonly auth = inject(AuthService);
@@ -137,7 +139,12 @@ export class BarbersList implements OnInit {
   ngOnInit(): void {
     // Always start from page 1 with no filters, even if the (root-provided) service remembers an earlier visit.
     this.selection.set([]);
-    this.barbers.setFilters({ search: undefined, branchId: undefined, isActive: undefined });
+    const branchId = Number(this.route.snapshot.queryParamMap.get("branchId"));
+    this.barbers.setFilters({
+      search: undefined,
+      branchId: Number.isInteger(branchId) && branchId > 0 ? branchId : undefined,
+      isActive: undefined,
+    });
     this.branchesService.loadOptions().subscribe((list) => this.branchList.set(list));
   }
 
