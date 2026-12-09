@@ -6,7 +6,8 @@ import { PeakHours } from "../../model/report.model";
 import { count, heatLevel, hourLabel, weekdayName } from "../../utils/report-format.util";
 
 interface HeatCell {
-  count: number;
+  /** The count with the language's digits; empty for a cell with no bookings. */
+  text: string;
   level: 0 | 1 | 2 | 3 | 4;
   title: string;
 }
@@ -42,7 +43,7 @@ export class PeakHoursComponent {
     return days.map((day) => ({
       name: weekdayName(day.dayOfWeek, lang),
       cells: day.counts.map<HeatCell>((c, i) => ({
-        count: c,
+        text: c > 0 ? count(c, lang) : "",
         level: heatLevel(c, maxCount),
         title: this.translate.instant("REPORTS.PEAK.CELL", {
           day: weekdayName(day.dayOfWeek, lang),

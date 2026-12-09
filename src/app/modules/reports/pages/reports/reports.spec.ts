@@ -4,6 +4,7 @@ import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { Observable, Subject, of, throwError } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LanguageService } from "@core/services/language.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { BranchListItem } from "../../../branches/model/branch.model";
 import { BRANCH_REPOSITORY } from "../../../branches/repository/branch.repository";
@@ -248,7 +249,10 @@ describe("ReportsPage", () => {
     Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined });
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
 
   describe("loading", () => {
     it("asks for the last 30 days, every branch and type, and shows skeletons meanwhile", async () => {
@@ -310,6 +314,19 @@ describe("ReportsPage", () => {
       expect(all).toContain("5,600");
       expect(all).toContain("61,300");
       expect(all).toContain("4.8 / 5");
+    });
+
+    it('writes the figures with the language\'s digits in Arabic (including the "/ 5")', async () => {
+      await setup();
+      TestBed.inject(LanguageService).setLang("ar");
+      fixture.detectChanges();
+
+      const values = Array.from(el().querySelectorAll(".kpi__value")).map(
+        (v) => v.textContent ?? "",
+      );
+      expect(values).toHaveLength(6);
+      for (const value of values) expect(value).not.toMatch(/[0-9]/);
+      expect(values.join(" ")).toContain("٤٫٨ / ٥");
     });
 
     it("colours the change: more revenue is good, a lower missed rate is good", async () => {

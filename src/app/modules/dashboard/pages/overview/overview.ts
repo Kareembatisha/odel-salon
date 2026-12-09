@@ -313,6 +313,7 @@ export class Overview {
         title: this.t("OVERVIEW.METRIC.PAYMENT_REVIEWS"),
         sub: pay.join(" · "),
         count: n.paymentReviews.count,
+        countText: count(n.paymentReviews.count, lang),
         link: this.link(BOOKING, "/main/bookings/payment-reviews"),
       },
       {
@@ -325,6 +326,7 @@ export class Overview {
           amount: money(n.refunds.amount, lang, currency),
         }),
         count: n.refunds.count,
+        countText: count(n.refunds.count, lang),
         link: this.link(BOOKING, "/main/bookings", { refundStatus: 0 }),
       },
       {
@@ -334,6 +336,7 @@ export class Overview {
         title: this.t("OVERVIEW.METRIC.LOW_RATINGS", { days: count(n.lowRatings.days, lang) }),
         sub: this.t("OVERVIEW.ACTION.NEW_LOW", { count: count(n.lowRatings.count, lang) }),
         count: n.lowRatings.count,
+        countText: count(n.lowRatings.count, lang),
         link: this.link(PERMISSIONS.Review.View, "/main/reviews", { lowRatingOnly: true }),
       },
       {
@@ -343,6 +346,7 @@ export class Overview {
         title: this.t("OVERVIEW.METRIC.HOME_VISITS"),
         sub: visit.join(" · "),
         count: n.homeVisits.count,
+        countText: count(n.homeVisits.count, lang),
         link: this.link(BOOKING, "/main/bookings", { tab: 1, type: 2 }),
       },
     ];
@@ -557,7 +561,8 @@ export class Overview {
       {
         id: "rating",
         label: this.t("OVERVIEW.METRIC.AVG_RATING"),
-        value: s.averageRating === null ? dash : `${rating(s.averageRating, lang)} / 5`,
+        value:
+          s.averageRating === null ? dash : `${rating(s.averageRating, lang)} / ${count(5, lang)}`,
         hint: "",
         link: reviews,
       },

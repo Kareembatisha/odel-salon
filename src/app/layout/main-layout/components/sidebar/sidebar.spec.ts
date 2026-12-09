@@ -3,12 +3,13 @@ import { NavigationEnd, Router } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { Subject } from "rxjs";
 import { signal } from "@angular/core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PERMISSIONS } from "@core/auth/permissions";
 import { AuthService } from "../../../../modules/auth/service/auth.service";
 import { OverviewCounters } from "../../../../modules/dashboard/model/overview.model";
 import { OverviewCountersService } from "../../../../modules/dashboard/service/overview-counters.service";
+import { LanguageService } from "@core/services/language.service";
 import { NAV_SECTIONS, NavItem } from "../../nav.config";
 import { Sidebar } from "./sidebar";
 
@@ -92,6 +93,8 @@ describe("Sidebar", () => {
   });
 
   describe("counters", () => {
+    afterEach(() => localStorage.clear());
+
     const item = (counter: NavItem["counter"]) =>
       NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.counter === counter)!;
 
@@ -119,6 +122,15 @@ describe("Sidebar", () => {
       expect(sidebar.badge(item("todayBookingsCount"))).toBe("42");
       expect(sidebar.badge(item("paymentReviewsCount"))).toBeNull();
       expect(sidebar.badge(item("lowRatingsCount"))).toBe("99+");
+    });
+
+    it("writes the badge with the language's digits", () => {
+      const sidebar = create();
+      TestBed.inject(LanguageService).setLang("ar");
+      counters.set({ todayBookingsCount: 42, paymentReviewsCount: 0, lowRatingsCount: 120 });
+
+      expect(sidebar.badge(item("todayBookingsCount"))).toBe("٤٢");
+      expect(sidebar.badge(item("lowRatingsCount"))).toBe("٩٩+");
     });
   });
 

@@ -425,7 +425,8 @@ export class ReportsPage implements OnInit {
         id: "rating",
         label: t("REPORTS.KPI.RATING"),
         icon: "pi pi-thumbs-up",
-        value: s.averageRating === null ? "—" : `${rating(s.averageRating, lang)} / 5`,
+        value:
+          s.averageRating === null ? "—" : `${rating(s.averageRating, lang)} / ${count(5, lang)}`,
         detail:
           s.averageRating === null
             ? t("REPORTS.KPI.NO_REVIEWS")

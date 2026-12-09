@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { LanguageService } from "@core/services/language.service";
 import { PeakHours } from "../../model/report.model";
 import { PeakHoursComponent } from "./peak-hours.component";
 
@@ -29,9 +30,19 @@ describe("PeakHoursComponent", () => {
     fixture.detectChanges();
   }
 
+  afterEach(() => localStorage.clear());
+
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [PeakHoursComponent, TranslateModule.forRoot()] });
     TestBed.inject(TranslateService).use("en");
+  });
+
+  it("writes the counts with the language's digits (no Western digits in Arabic)", () => {
+    TestBed.inject(LanguageService).setLang("ar");
+    render(PEAK);
+
+    const counts = Array.from(el().querySelectorAll(".heat__count")).map((c) => c.textContent);
+    expect(counts).toEqual(["٨", "١١", "١٢", "٩", "١٠", "١٣", "١٤", ""]);
   });
 
   it("is a real table: a column per hour, a row per day, Saturday first", () => {

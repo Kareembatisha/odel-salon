@@ -36,7 +36,7 @@ export class DashboardMockRepository implements IDashboardRepository {
 
     const date = cairoToday();
     const at = (time: string): string => `${date}T${time}:00`;
-    const name = (nameEn: string) => ({ nameAr: nameEn, nameEn });
+    const name = (nameEn: string, nameAr: string) => ({ nameAr, nameEn });
 
     return mockReply<OverviewData>({
       branch: { id: branch.id, nameAr: branch.nameAr, nameEn: branch.nameEn },
@@ -65,7 +65,7 @@ export class DashboardMockRepository implements IDashboardRepository {
           customerName: "Ahmed Hassan",
           barberId: 4,
           barberName: "Karim",
-          items: [name("Haircut + Beard trim")],
+          items: [name("Haircut + Beard trim", "قصّة شعر + تهذيب اللحية")],
           startAt: at("19:00"),
           startedAt: at("19:02"),
           expectedEndAt: at("20:05"),
@@ -78,7 +78,7 @@ export class DashboardMockRepository implements IDashboardRepository {
           customerName: "Khaled Tarek",
           barberId: 9,
           barberName: "Youssef",
-          items: [name("Haircut + Shave")],
+          items: [name("Haircut + Shave", "قصّة شعر + حلاقة")],
           startAt: at("19:15"),
           startedAt: at("19:15"),
           expectedEndAt: at("20:15"),
@@ -94,7 +94,7 @@ export class DashboardMockRepository implements IDashboardRepository {
           customerName: "Mahmoud Ali",
           barberId: 11,
           barberName: "Mostafa",
-          items: [name("Haircut")],
+          items: [name("Haircut", "قصّة شعر")],
           startAt: at("19:30"),
           totalPrice: 120,
           pointsUsed: 0,
@@ -110,7 +110,7 @@ export class DashboardMockRepository implements IDashboardRepository {
           customerName: "Sherif Nabil",
           barberId: 4,
           barberName: "Karim",
-          items: [name("Full Care package")],
+          items: [name("Full Care package", "باقة العناية الكاملة")],
           startAt: at("20:20"),
           totalPrice: 480,
           pointsUsed: 400,

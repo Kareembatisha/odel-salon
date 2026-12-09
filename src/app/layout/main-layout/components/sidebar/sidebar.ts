@@ -129,7 +129,9 @@ export class Sidebar {
   protected badge(item: NavItem): string | null {
     const value = item.counter ? this.counters.counters()?.[item.counter] : null;
     if (!value || value < 0) return null;
-    return value > 99 ? "99+" : String(value);
+    // The language's digits, like every other number on the dashboard ("٤٢" in Arabic).
+    const digits = new Intl.NumberFormat(this.lang.currentLang() === "ar" ? "ar-EG" : "en-US");
+    return value > 99 ? `${digits.format(99)}+` : digits.format(value);
   }
 
   protected isGroupActive(item: NavItem): boolean {

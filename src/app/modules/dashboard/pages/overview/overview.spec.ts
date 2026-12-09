@@ -2,9 +2,11 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { of, throwError } from "rxjs";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import ar from "../../../../../assets/i18n/ar.json";
 import en from "../../../../../assets/i18n/en.json";
+import { LanguageService } from "@core/services/language.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { AuthService } from "../../../auth/service/auth.service";
 import { BookingDetailsService } from "../../../bookings/service/booking-details.service";
@@ -160,6 +162,9 @@ describe("Overview", () => {
     fixture.detectChanges();
   }
 
+  // The language is kept in localStorage: never leave Arabic behind for the next test.
+  afterEach(() => localStorage.clear());
+
   beforeEach(() => {
     current = data();
     granted = [
@@ -217,6 +222,23 @@ describe("Overview", () => {
     expect(el().querySelector(".hours")?.textContent).toContain("Closed today");
     expect(el().querySelector("app-hours-chart")).toBeNull();
     expect(text()).toContain("No working hours today");
+  });
+
+  it("writes every number with the language's digits in Arabic", async () => {
+    TestBed.inject(TranslateService).setTranslation("ar", ar);
+    TestBed.inject(LanguageService).setLang("ar");
+    await open();
+
+    expect(
+      Array.from(el().querySelectorAll(".chip__count")).map((c) => c.textContent?.trim()),
+    ).toEqual(["٥", "٣", "٢", "٠"]);
+    expect(el().querySelector(".hours")?.textContent).toMatch(/[٠-٩]/);
+    // No Western digit is left in a number the page formats itself (booking numbers are codes).
+    const formatted =
+      ".chip__count, .hero__value, .legend strong, .figure__value, .meter__top strong, .col__value, .job__time";
+    for (const node of Array.from(el().querySelectorAll(formatted))) {
+      expect(node.textContent).not.toMatch(/[0-9]/);
+    }
   });
 
   it("puts what is waiting first, each item opening its page with the filters", async () => {

@@ -18,7 +18,7 @@
             <th scope="row" class="heat__day">{{ row.name }}</th>
             @for (cell of row.cells; track $index) {
               <td class="heat__cell" [class]="'heat__cell lvl-' + cell.level" [attr.title]="cell.title">
-                <span class="heat__count">{{ cell.count || '' }}</span>
+                <span class="heat__count">{{ cell.text }}</span>
                 <span class="sr-only">{{ cell.title }}</span>
               </td>
             }
