@@ -226,6 +226,27 @@ export const MAIN_ROUTES: Routes = [
     loadComponent: () => import("./settings/pages/settings/settings").then((m) => m.SettingsPage),
   },
   {
+    path: "support/messages",
+    canActivate: [permissionGuard],
+    data: {
+      permission: PERMISSIONS.SupportMessage.View,
+      breadcrumb: "LAYOUT.NAV.SUPPORT_MESSAGES",
+    },
+    loadComponent: () =>
+      import("./support/pages/support-messages/support-messages").then((m) => m.SupportMessages),
+  },
+  {
+    path: "support/contact",
+    canActivate: [permissionGuard],
+    data: {
+      permission: PERMISSIONS.Setting.View,
+      breadcrumb: "LAYOUT.NAV.SUPPORT_CONTACT",
+    },
+    canDeactivate: [unsavedChangesGuard],
+    loadComponent: () =>
+      import("./support/pages/support-contact/support-contact").then((m) => m.SupportContact),
+  },
+  {
     path: "customers",
     canActivate: [permissionGuard],
     data: {

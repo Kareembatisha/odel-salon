@@ -147,7 +147,8 @@
       "ACCESS": "Access control",
       "SALON": "Salon",
       "DEVELOPER": "Developer",
-      "BOOKINGS": "Bookings"
+      "BOOKINGS": "Bookings",
+      "SUPPORT": "Help & support"
     },
     "NAV": {
       "USERS": "Users",
@@ -167,7 +168,9 @@
       "COUPONS": "Coupons",
       "REVIEWS": "Reviews",
       "REPORTS": "Reports",
-      "OVERVIEW": "Overview"
+      "OVERVIEW": "Overview",
+      "SUPPORT_MESSAGES": "Support messages",
+      "SUPPORT_CONTACT": "Contact info"
     }
   },
   "BOOKING_STATUS": {
@@ -226,7 +229,9 @@
       "Setting": "Settings",
       "User": "Users",
       "Role": "Roles",
-      "Coupon": "Coupons"
+      "Coupon": "Coupons",
+      "Overview": "Overview",
+      "SupportMessage": "Support messages"
     },
     "ACTIONS": {
       "View": "View",
@@ -1137,7 +1142,18 @@
     "BookingTypes": "Booking types",
     "Note": "Note",
     "From": "From",
-    "To": "To"
+    "To": "To",
+    "Whatsapp": "WhatsApp",
+    "AddressAr": "Address (Arabic)",
+    "AddressEn": "Address (English)",
+    "Social": {
+      "Facebook": "Facebook",
+      "Instagram": "Instagram",
+      "Tiktok": "TikTok",
+      "X": "X",
+      "Youtube": "YouTube",
+      "Snapchat": "Snapchat"
+    }
   },
   "BOOKINGS": {
     "TITLE": "Bookings",
@@ -2135,6 +2151,96 @@
       "NOTE": "In session and the next 60 minutes, per barber.",
       "NOTHING": "Nothing in session and no booking in the next hour.",
       "OFF_LINE": "Off today: {{names}}"
+    }
+  },
+  "SUPPORT": {
+    "TITLE": "Support messages",
+    "SUBTITLE": "What customers wrote from the app’s Help & support.",
+    "SEARCH": "Search by customer, phone, email or message",
+    "TABS": {
+      "LABEL": "Filter messages",
+      "ALL": "All",
+      "NEW": "New",
+      "HANDLED": "Handled"
+    },
+    "STATUS": {
+      "NEW": "New",
+      "HANDLED": "Handled"
+    },
+    "SELECT_PAGE": "Select this page",
+    "MARK_HANDLED": "Mark as handled",
+    "HANDLED": "Marked as handled.",
+    "DELETED": "Deleted.",
+    "HANDLED_BY": "Handled by {{name}} · {{date}}",
+    "EMPTY_TITLE": "No messages yet",
+    "EMPTY_TEXT": "Messages customers send from the app will appear here.",
+    "NO_RESULTS_TITLE": "No messages found",
+    "NO_RESULTS_TEXT": "Try another search or tab.",
+    "DELETE": {
+      "TITLE_ONE": "Delete this message?",
+      "TITLE_MANY": "Delete these messages?",
+      "MESSAGE_ONE": "The message is removed for good. This can’t be undone.",
+      "MESSAGE_MANY": "{{count}} messages are removed for good. This can’t be undone."
+    },
+    "ERRORS": {
+      "NOT_FOUND": "One of the messages no longer exists.",
+      "PHONE_LENGTH": "Up to 20 characters.",
+      "PHONE_INVALID": "Digits only, with an optional leading +.",
+      "EMAIL_LENGTH": "Up to 256 characters.",
+      "EMAIL_INVALID": "Enter a valid email address.",
+      "ADDRESS_LENGTH": "Up to 300 characters.",
+      "URL_LENGTH": "Up to 500 characters.",
+      "URL_INVALID": "Enter a full link starting with http:// or https://."
+    },
+    "INFO_SAVED": "Contact info saved.",
+    "FIX_ERRORS": "Fix the highlighted fields first.",
+    "CONTACT": {
+      "TITLE": "Contact info",
+      "SUBTITLE": "The details customers see in the app under Help & support.",
+      "NOTE": "Leave a field empty to hide it in the app.",
+      "CHANNELS": "Ways to reach you",
+      "CHANNELS_HINT": "Phone, WhatsApp and email.",
+      "PHONE": "Phone",
+      "WHATSAPP": "WhatsApp",
+      "EMAIL": "Email",
+      "ADDRESS": "Address",
+      "ADDRESS_HINT": "Customers see the one in their language.",
+      "ADDRESS_AR": "Address (Arabic)",
+      "ADDRESS_EN": "Address (English)",
+      "MAP_URL": "Map link",
+      "URL_HINT": "A full link, for example from Google Maps.",
+      "SOCIAL": "Social pages",
+      "SOCIAL_HINT": "Full links to your pages.",
+      "SOCIAL_FACEBOOK": "Facebook",
+      "SOCIAL_INSTAGRAM": "Instagram",
+      "SOCIAL_TIKTOK": "TikTok",
+      "SOCIAL_X": "X",
+      "SOCIAL_YOUTUBE": "YouTube",
+      "SOCIAL_SNAPCHAT": "Snapchat",
+      "UNSAVED": "Unsaved changes",
+      "SAVE": "Save changes",
+      "DISCARD": "Discard",
+      "LEAVE_TITLE": "Leave without saving?",
+      "LEAVE_MESSAGE": "You have unsaved changes to the contact info. They will be lost.",
+      "LEAVE_CONFIRM": "Leave",
+      "LEAVE_STAY": "Keep editing",
+      "PHONE_HINT": "Customers tap to call.",
+      "WHATSAPP_HINT": "With the country code, e.g. +20…",
+      "PREVIEW": {
+        "TITLE": "How customers see it",
+        "SUBTITLE": "Updates as you type. An empty detail isn’t shown in the app.",
+        "APP_TITLE": "Help & support",
+        "CALL": "Call us",
+        "EMAIL": "Email us",
+        "VISIT": "Visit us",
+        "OPEN_MAP": "Open the map",
+        "FOLLOW": "Follow us",
+        "EMPTY": "Nothing is set, so customers see no contact details yet.",
+        "HIDDEN": "Hidden in the app:",
+        "ADDRESS_MISSING": "The {{language}} address is empty, so customers using the app in {{language}} won’t see an address.",
+        "LANG_AR": "Arabic",
+        "LANG_EN": "English"
+      }
     }
   }
 }

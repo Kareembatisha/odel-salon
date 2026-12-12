@@ -1,3 +1,5 @@
+import { SupportInfo, SupportMessage } from "../../modules/support/model/support.model";
+import { buildSupportInfoSeed, buildSupportMessageSeed } from "./mock-support";
 import { Injectable } from "@angular/core";
 
 import { ALL_PERMISSIONS } from "../auth/permissions";
@@ -608,6 +610,14 @@ export class MockDb {
   // ----------------------------------------------------------
 
   settings: SettingsData = buildSettingsSeed();
+
+  // ----------------------------------------------------------
+  // Help & support
+  // ----------------------------------------------------------
+
+  /** The contact details of the customer app, and the messages customers sent from it (see `mock-support.ts`). */
+  supportInfo: SupportInfo = buildSupportInfoSeed();
+  supportMessages: SupportMessage[] = buildSupportMessageSeed(this.customers, new Date());
   policies: SettingsPolicies = buildPoliciesSeed();
 
   /** Pending / confirmed bookings of a barber that haven't ended — what blocks marking them absent. */

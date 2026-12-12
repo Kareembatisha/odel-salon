@@ -12,6 +12,8 @@ import { PackageApiRepository } from "@modules/packages/repository/package-api.r
 import { PACKAGE_REPOSITORY } from "@modules/packages/repository/package.repository";
 import { DashboardApiRepository } from "@modules/dashboard/repository/dashboard-api.repository";
 import { DASHBOARD_REPOSITORY } from "@modules/dashboard/repository/dashboard.repository";
+import { SupportApiRepository } from "@modules/support/repository/support-api.repository";
+import { SUPPORT_REPOSITORY } from "@modules/support/repository/support.repository";
 import { ReportApiRepository } from "@modules/reports/repository/report-api.repository";
 import { REPORT_REPOSITORY } from "@modules/reports/repository/report.repository";
 import { ReviewApiRepository } from "@modules/reviews/repository/review-api.repository";
@@ -53,6 +55,7 @@ export const DATA_PROVIDERS: Provider[] = [
   { provide: PACKAGE_REPOSITORY, useClass: PackageApiRepository },
   { provide: OFFER_REPOSITORY, useClass: OfferApiRepository },
   { provide: DASHBOARD_REPOSITORY, useClass: DashboardApiRepository },
+  { provide: SUPPORT_REPOSITORY, useClass: SupportApiRepository },
   { provide: REPORT_REPOSITORY, useClass: ReportApiRepository },
   { provide: REVIEW_REPOSITORY, useClass: ReviewApiRepository },
   { provide: COUPON_REPOSITORY, useClass: CouponApiRepository },

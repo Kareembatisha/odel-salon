@@ -19,6 +19,9 @@ import { PACKAGE_REPOSITORY } from "@modules/packages/repository/package.reposit
 import { DashboardApiRepository } from "@modules/dashboard/repository/dashboard-api.repository";
 import { DashboardMockRepository } from "@modules/dashboard/repository/dashboard-mock.repository";
 import { DASHBOARD_REPOSITORY } from "@modules/dashboard/repository/dashboard.repository";
+import { SupportApiRepository } from "@modules/support/repository/support-api.repository";
+import { SupportMockRepository } from "@modules/support/repository/support-mock.repository";
+import { SUPPORT_REPOSITORY } from "@modules/support/repository/support.repository";
 import { ReportApiRepository } from "@modules/reports/repository/report-api.repository";
 import { ReportMockRepository } from "@modules/reports/repository/report-mock.repository";
 import { REPORT_REPOSITORY } from "@modules/reports/repository/report.repository";
@@ -92,6 +95,10 @@ export const DATA_PROVIDERS: Provider[] = [
   {
     provide: DASHBOARD_REPOSITORY,
     useClass: environment.useMock ? DashboardMockRepository : DashboardApiRepository,
+  },
+  {
+    provide: SUPPORT_REPOSITORY,
+    useClass: environment.useMock ? SupportMockRepository : SupportApiRepository,
   },
   {
     provide: REPORT_REPOSITORY,

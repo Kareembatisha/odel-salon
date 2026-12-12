@@ -1,0 +1,164 @@
+<div class="odl-page">
+  <app-page-header [title]="'SUPPORT.CONTACT.TITLE' | translate" [subtitle]="'SUPPORT.CONTACT.SUBTITLE' | translate" />
+
+  @if (loadState() === 'failed') {
+    <div class="odl-card"><app-failed-state (retry)="load()" /></div>
+  } @else if (loadState() === 'loading') {
+    <div class="layout" aria-busy="true">
+      <div class="form">
+        @for (n of [1, 2, 3]; track n) { <div class="odl-card sk"><app-skeleton height="120px" /></div> }
+      </div>
+      <div class="odl-card sk"><app-skeleton height="360px" /></div>
+    </div>
+  } @else {
+    <div class="layout">
+      <!-- The form: three short sections. -->
+      <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <section class="odl-card section" aria-labelledby="sec-channels">
+          <header class="section__head">
+            <span class="section__icon" aria-hidden="true"><i class="pi pi-phone"></i></span>
+            <div><h2 id="sec-channels">{{ 'SUPPORT.CONTACT.CHANNELS' | translate }}</h2><p>{{ 'SUPPORT.CONTACT.CHANNELS_HINT' | translate }}</p></div>
+          </header>
+          <div class="grid">
+            <app-float-label-input formControlName="phone" type="tel" [ltr]="true" iconLeft="pi pi-phone" autocomplete="off"
+              [label]="'SUPPORT.CONTACT.PHONE' | translate" [hint]="'SUPPORT.CONTACT.PHONE_HINT' | translate"
+              [errorMessage]="(serverError('phone') || (errorKey('phone') | translate))" />
+            <app-float-label-input formControlName="whatsapp" type="tel" [ltr]="true" iconLeft="pi pi-whatsapp" autocomplete="off"
+              [label]="'SUPPORT.CONTACT.WHATSAPP' | translate" [hint]="'SUPPORT.CONTACT.WHATSAPP_HINT' | translate"
+              [errorMessage]="(serverError('whatsapp') || (errorKey('whatsapp') | translate))" />
+            <app-float-label-input class="grid__wide" formControlName="email" type="email" [ltr]="true" iconLeft="pi pi-envelope" autocomplete="off"
+              [label]="'SUPPORT.CONTACT.EMAIL' | translate"
+              [errorMessage]="(serverError('email') || (errorKey('email') | translate))" />
+          </div>
+        </section>
+
+        <section class="odl-card section" aria-labelledby="sec-address">
+          <header class="section__head">
+            <span class="section__icon" aria-hidden="true"><i class="pi pi-map-marker"></i></span>
+            <div><h2 id="sec-address">{{ 'SUPPORT.CONTACT.ADDRESS' | translate }}</h2><p>{{ 'SUPPORT.CONTACT.ADDRESS_HINT' | translate }}</p></div>
+          </header>
+          <div class="grid grid--2">
+            <app-float-label-input formControlName="addressAr" iconLeft="pi pi-map-marker" autocomplete="off"
+              [label]="'SUPPORT.CONTACT.ADDRESS_AR' | translate"
+              [errorMessage]="(serverError('addressAr') || (errorKey('addressAr') | translate))" />
+            <app-float-label-input formControlName="addressEn" [ltr]="true" iconLeft="pi pi-map-marker" autocomplete="off"
+              [label]="'SUPPORT.CONTACT.ADDRESS_EN' | translate"
+              [errorMessage]="(serverError('addressEn') || (errorKey('addressEn') | translate))" />
+          </div>
+          <app-float-label-input formControlName="mapUrl" type="url" [ltr]="true" iconLeft="pi pi-map" autocomplete="off"
+            [label]="'SUPPORT.CONTACT.MAP_URL' | translate" [hint]="'SUPPORT.CONTACT.URL_HINT' | translate"
+            [errorMessage]="(serverError('mapUrl') || (errorKey('mapUrl') | translate))" />
+        </section>
+
+        <section class="odl-card section" aria-labelledby="sec-social">
+          <header class="section__head">
+            <span class="section__icon" aria-hidden="true"><i class="pi pi-share-alt"></i></span>
+            <div><h2 id="sec-social">{{ 'SUPPORT.CONTACT.SOCIAL' | translate }}</h2><p>{{ 'SUPPORT.CONTACT.SOCIAL_HINT' | translate }}</p></div>
+          </header>
+          <div class="grid grid--2">
+            @for (field of socials; track field) {
+              <app-float-label-input [formControlName]="field" type="url" [ltr]="true" autocomplete="off"
+                [iconLeft]="socialIcon(field)"
+                [label]="'SUPPORT.CONTACT.SOCIAL_' + field.toUpperCase() | translate"
+                [errorMessage]="(serverError(field) || (errorKey(field) | translate))" />
+            }
+          </div>
+        </section>
+      </form>
+
+      <!-- The preview: what the customer app shows, live. An empty detail is simply not there. -->
+      @if (preview(); as pv) {
+        <aside class="preview" aria-labelledby="pv-title">
+          <header class="preview__head">
+            <h2 id="pv-title"><i class="pi pi-eye" aria-hidden="true"></i>{{ 'SUPPORT.CONTACT.PREVIEW.TITLE' | translate }}</h2>
+            <p>{{ 'SUPPORT.CONTACT.PREVIEW.SUBTITLE' | translate }}</p>
+          </header>
+
+          <div class="app" role="group" [attr.aria-label]="'SUPPORT.CONTACT.PREVIEW.TITLE' | translate">
+            <h3 class="app__title">{{ 'SUPPORT.CONTACT.PREVIEW.APP_TITLE' | translate }}</h3>
+
+            @if (pv.empty) {
+              <p class="app__empty">{{ 'SUPPORT.CONTACT.PREVIEW.EMPTY' | translate }}</p>
+            } @else {
+              <ul class="app__rows">
+                @for (row of pv.rows; track row.id) {
+                  <li class="row">
+                    <span class="row__icon" aria-hidden="true"><i [class]="row.icon"></i></span>
+                    <span class="row__text">
+                      <small>{{ row.label }}</small>
+                      @if (row.href) { <a [href]="row.href" [attr.dir]="row.ltr ? 'ltr' : null" target="_blank" rel="noopener noreferrer">{{ row.value }}</a> }
+                      @else { <span [attr.dir]="row.ltr ? 'ltr' : null">{{ row.value }}</span> }
+                    </span>
+                  </li>
+                }
+
+                @if (pv.address || pv.hasMap) {
+                  <li class="row">
+                    <span class="row__icon" aria-hidden="true"><i class="pi pi-map-marker"></i></span>
+                    <span class="row__text">
+                      <small>{{ 'SUPPORT.CONTACT.PREVIEW.VISIT' | translate }}</small>
+                      @if (pv.address) { <span dir="auto">{{ pv.address }}</span> }
+                      @if (pv.hasMap) {
+                        @if (pv.mapHref) {
+                          <a class="map" [href]="pv.mapHref" target="_blank" rel="noopener noreferrer"><i class="pi pi-map" aria-hidden="true"></i>{{ 'SUPPORT.CONTACT.PREVIEW.OPEN_MAP' | translate }}</a>
+                        } @else {
+                          <span class="map map--off"><i class="pi pi-map" aria-hidden="true"></i>{{ 'SUPPORT.CONTACT.PREVIEW.OPEN_MAP' | translate }}</span>
+                        }
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+
+              @if (pv.socials.length) {
+                <div class="app__social">
+                  <small>{{ 'SUPPORT.CONTACT.PREVIEW.FOLLOW' | translate }}</small>
+                  <ul>
+                    @for (s of pv.socials; track s.id) {
+                      <li>
+                        @if (s.href) {
+                          <a [href]="s.href" target="_blank" rel="noopener noreferrer" [attr.aria-label]="s.label" [attr.title]="s.label"><i [class]="s.icon" aria-hidden="true"></i></a>
+                        } @else {
+                          <span class="off" [attr.aria-label]="s.label" [attr.title]="s.label"><i [class]="s.icon" aria-hidden="true"></i></span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+            }
+          </div>
+
+          @if (pv.addressHint) {
+            <p class="preview__note preview__note--warn"><i class="pi pi-info-circle" aria-hidden="true"></i>{{ pv.addressHint }}</p>
+          }
+          @if (pv.hidden) {
+            <p class="preview__note"><i class="pi pi-eye-slash" aria-hidden="true"></i><span><strong>{{ 'SUPPORT.CONTACT.PREVIEW.HIDDEN' | translate }}</strong> {{ pv.hidden }}</span></p>
+          }
+        </aside>
+      }
+    </div>
+
+    <!-- Save lives next to the fields, and only shows when there is something to save. -->
+    @if (showBar()) {
+      <div class="savebar" role="region" [attr.aria-label]="'SUPPORT.CONTACT.UNSAVED' | translate">
+        <span class="savebar__text"><i class="pi pi-circle-fill" aria-hidden="true"></i>{{ 'SUPPORT.CONTACT.UNSAVED' | translate }}</span>
+        <span class="savebar__actions">
+          <app-button variant="secondary" [disabled]="saving()" (clicked)="discard()">{{ 'SUPPORT.CONTACT.DISCARD' | translate }}</app-button>
+          <app-button variant="primary" [loading]="saving()" (clicked)="save()">{{ 'SUPPORT.CONTACT.SAVE' | translate }}</app-button>
+        </span>
+      </div>
+    }
+  }
+</div>
+
+<app-confirm-modal
+  [isOpen]="leaveOpen()"
+  variant="primary"
+  [title]="'SUPPORT.CONTACT.LEAVE_TITLE' | translate"
+  [message]="'SUPPORT.CONTACT.LEAVE_MESSAGE' | translate"
+  [confirmLabel]="'SUPPORT.CONTACT.LEAVE_CONFIRM' | translate"
+  [cancelLabel]="'SUPPORT.CONTACT.LEAVE_STAY' | translate"
+  (confirm)="leave()"
+  (cancel)="stay()"
+/>

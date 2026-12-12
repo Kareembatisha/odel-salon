@@ -24,6 +24,7 @@ const SPEC = {
   Review: ["View", "Edit"],
   Report: ["View", "Export"],
   Setting: ["View", "Edit"],
+  SupportMessage: ["View", "Edit", "Delete"],
   User: ["View", "Create", "Edit", "Delete"],
   Role: ["View", "Create", "Edit", "Delete"],
 } as const;

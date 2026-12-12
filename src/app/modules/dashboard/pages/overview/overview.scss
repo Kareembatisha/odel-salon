@@ -66,6 +66,13 @@
   }
 }
 
+// Every arrow on the page points away from its text, the way the language reads: ">" in English,
+// "<" in Arabic (the icon is mirrored when the page is right-to-left).
+:host-context([dir="rtl"]) .go i,
+:host-context([dir="rtl"]) .chip__go {
+  transform: scaleX(-1);
+}
+
 // ── 1 · Needs attention ──────────────────────────────────
 .attention {
   display: grid;

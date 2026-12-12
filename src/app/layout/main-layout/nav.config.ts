@@ -176,6 +176,26 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    id: "support",
+    labelKey: "LAYOUT.SECTIONS.SUPPORT",
+    items: [
+      {
+        id: "support-messages",
+        labelKey: "LAYOUT.NAV.SUPPORT_MESSAGES",
+        icon: "pi pi-inbox",
+        route: "/main/support/messages",
+        permission: PERMISSIONS.SupportMessage.View,
+      },
+      {
+        id: "support-contact",
+        labelKey: "LAYOUT.NAV.SUPPORT_CONTACT",
+        icon: "pi pi-info-circle",
+        route: "/main/support/contact",
+        permission: PERMISSIONS.Setting.View,
+      },
+    ],
+  },
+  {
     id: "settings",
     items: [
       {

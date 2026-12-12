@@ -1,0 +1,325 @@
+@use "styles/variables" as v;
+
+// The form on the left, the live preview on the right (sticky while you scroll the form).
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: v.$space-5;
+  align-items: start;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+  min-width: 0;
+}
+.sk {
+  padding: v.$space-5;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+  padding: v.$space-5;
+
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    gap: v.$space-3;
+
+    h2 {
+      margin: 0;
+      font-size: v.$text-md;
+      font-weight: v.$fw-semibold;
+    }
+    p {
+      margin: 2px 0 0;
+      color: v.$text-secondary;
+      font-size: v.$text-sm;
+    }
+  }
+  &__icon {
+    display: grid;
+    flex: 0 0 36px;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: v.$radius-md;
+    background: v.$primary-soft;
+    color: v.$primary-text;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: v.$space-4;
+
+  &__wide {
+    grid-column: 1 / -1;
+  }
+}
+
+// ── Preview ──────────────────────────────────────────────
+.preview {
+  position: sticky;
+  top: calc(v.$header-height + v.$space-4);
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  min-width: 0;
+
+  &__head {
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: v.$space-2;
+      margin: 0;
+      font-size: v.$text-md;
+      font-weight: v.$fw-semibold;
+
+      i {
+        color: v.$primary-text;
+      }
+    }
+    p {
+      margin: 2px 0 0;
+      color: v.$text-secondary;
+      font-size: v.$text-sm;
+    }
+  }
+
+  &__note {
+    display: flex;
+    align-items: flex-start;
+    gap: v.$space-2;
+    margin: 0;
+    padding: v.$space-3;
+    border-radius: v.$radius-md;
+    background: v.$surface-sunken;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+    line-height: 1.5;
+
+    i {
+      margin-top: 3px;
+    }
+    strong {
+      color: v.$text;
+      font-weight: v.$fw-semibold;
+    }
+
+    &--warn {
+      background: v.$warning-bg;
+      color: v.$warning-text;
+    }
+  }
+}
+
+// The customer app's Help & support screen, as a small card.
+.app {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+  padding: v.$space-5;
+  background: v.$surface;
+  border: 1px solid v.$border-strong;
+  border-radius: v.$radius-xl;
+  box-shadow: v.$shadow-md;
+
+  &__title {
+    margin: 0;
+    font-family: v.$font-display;
+    font-size: v.$text-lg;
+    font-weight: v.$fw-semibold;
+  }
+  &__empty {
+    margin: 0;
+    padding-block: v.$space-4;
+    color: v.$text-muted;
+    font-size: v.$text-sm;
+    text-align: center;
+  }
+  &__rows {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-4;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  &__social {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-2;
+    padding-top: v.$space-4;
+    border-top: 1px solid v.$border;
+
+    small {
+      color: v.$text-secondary;
+      font-size: v.$text-xs;
+    }
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: v.$space-2;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    a,
+    .off {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border: 1px solid v.$border;
+      border-radius: 50%;
+      color: v.$text;
+      text-decoration: none;
+      transition:
+        background v.$transition-fast,
+        border-color v.$transition-fast;
+    }
+    a:hover {
+      background: v.$primary-soft;
+      border-color: v.$primary-soft-border;
+      color: v.$primary-text;
+    }
+    a:focus-visible {
+      outline: 2px solid v.$primary;
+      outline-offset: 2px;
+    }
+    .off {
+      color: v.$text-muted;
+    }
+  }
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-3;
+  min-width: 0;
+
+  &__icon {
+    display: grid;
+    flex: 0 0 36px;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: v.$primary-soft;
+    color: v.$primary-text;
+  }
+  &__text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    small {
+      color: v.$text-secondary;
+      font-size: v.$text-xs;
+    }
+    a {
+      color: v.$text;
+      font-weight: v.$fw-medium;
+      text-decoration: none;
+
+      &:hover {
+        color: v.$primary-text;
+        text-decoration: underline;
+      }
+    }
+  }
+}
+.map {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  margin-top: v.$space-2;
+  padding: 4px v.$space-3;
+  border: 1px solid v.$border-strong;
+  border-radius: v.$radius-md;
+  color: v.$primary-text;
+  font-size: v.$text-sm;
+  font-weight: v.$fw-medium;
+  text-decoration: none;
+
+  &:hover {
+    background: v.$surface-hover;
+  }
+  &--off {
+    color: v.$text-muted;
+  }
+}
+
+// ── Save bar ─────────────────────────────────────────────
+.savebar {
+  position: sticky;
+  bottom: v.$space-4;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-3;
+  padding: v.$space-3 v.$space-4;
+  background: v.$surface;
+  border: 1px solid v.$border-strong;
+  border-radius: v.$radius-lg;
+  box-shadow: v.$shadow-lg;
+
+  &__text {
+    display: inline-flex;
+    align-items: center;
+    gap: v.$space-2;
+    color: v.$text;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-medium;
+
+    i {
+      color: v.$warning;
+      font-size: 8px;
+    }
+  }
+  &__actions {
+    display: inline-flex;
+    gap: v.$space-2;
+  }
+}
+
+// Narrow: the preview goes under the form, no longer sticky.
+@media (max-width: v.$bp-xl) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview {
+    position: static;
+  }
+}
+
+@media (max-width: v.$bp-md) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .section {
+    padding: v.$space-4;
+  }
+  .savebar {
+    bottom: 0;
+    border-radius: v.$radius-lg v.$radius-lg 0 0;
+
+    &__actions {
+      width: 100%;
+
+      app-button {
+        flex: 1;
+      }
+    }
+  }
+}
