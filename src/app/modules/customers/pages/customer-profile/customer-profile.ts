@@ -19,8 +19,8 @@ import {
 } from "@shared/components/data-table/data-table.component";
 import { DetailsHeroComponent } from "@shared/components/details-hero/details-hero.component";
 import { DetailsSectionComponent } from "@shared/components/details-section/details-section.component";
-import { InfoItem, InfoListComponent } from "@shared/components/info-list/info-list.component";
-import { KeyFact, KeyFactsComponent } from "@shared/components/key-facts/key-facts.component";
+import { InfoListComponent } from "@shared/components/info-list/info-list.component";
+import { KeyFactsComponent } from "@shared/components/key-facts/key-facts.component";
 import { EmptyStateComponent } from "@shared/components/empty-state/empty-state.component";
 import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
 import { SkeletonComponent } from "@shared/components/skeleton/skeleton.component";
@@ -32,13 +32,13 @@ import { PaginationMeta } from "@shared/model/api_response.model";
 import { TABLE_PAGE_SIZE } from "@shared/model/pagination.constants";
 import { TabItem, TabsComponent } from "@shared/components/tabs/tabs.component";
 import { BreadcrumbService } from "../../../../layout/main-layout/components/header/breadcrumb.service";
-import { localizedName } from "../../../barbers/utils/barber-labels.util";
+import { localizedName } from "@shared/utils/localized-name.util";
 import { BookingType, RefundStatus } from "../../../bookings/model/booking.model";
 import {
   formatBookingDate,
   formatBookingTime,
   formatCairoDate,
-} from "../../../bookings/utils/booking-dates.util";
+} from "@shared/utils/booking-dates.util";
 import {
   bookingItemsLabel,
   bookingStatusKey,
@@ -47,25 +47,24 @@ import {
   bookingTypeVariant,
   refundStatusKey,
 } from "../../../bookings/utils/booking-labels.util";
-import { cairoToday } from "../../../offers/utils/offer-dates.util";
-import { formatPrice } from "../../../services/utils/service-price.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
+
 import { CustomerDetails, CustomerPointsEntry, PointsEntryType } from "../../model/customer.model";
+import { CustomerDetailsService } from "../../service/customer-details.service";
+import { lastVisitKey, lastVisitOf } from "../../utils/customer-labels.util";
 import {
-  CustomerDetailsService,
+  CustomerBookingRow,
   CustomerLoadResult,
   CustomerPointsResult,
-} from "../../service/customer-details.service";
-import { lastVisitKey, lastVisitOf } from "../../utils/customer-labels.util";
+  CustomerView,
+  PointsRow,
+  PointsState,
+  ProfileTab,
+  ViewState,
+} from "../../model/customer-view.model";
+import { formatPrice } from "@shared/utils/price.util";
 
 const LIST_ROUTE = "/main/customers";
-
-type ViewState = "loading" | "ready" | "notFound" | "failed";
-
-/** The two panels under the figures. */
-type ProfileTab = "bookings" | "points";
-
-/** The points history loads the first time its tab opens (and again on a retry). */
-type PointsState = "idle" | "loading" | "ready" | "failed";
 
 const TAB_PREFIX = "customer-tab";
 const POINTS_BADGE: Record<PointsEntryType, StatusBadgeVariant> = {
@@ -80,73 +79,6 @@ const POINTS_LABEL: Record<PointsEntryType, string> = {
   [PointsEntryType.Returned]: "CUSTOMERS.PROFILE.POINTS_TYPE.RETURNED",
   [PointsEntryType.Expired]: "CUSTOMERS.PROFILE.POINTS_TYPE.EXPIRED",
 };
-
-/** One row of the points history, formatted once per page and language. */
-export interface PointsRow {
-  id: number;
-  typeLabel: string;
-  typeVariant: StatusBadgeVariant;
-  /** "+300" / "−300". */
-  points: string;
-  /** Adds to the balance (green) or takes from it. */
-  positive: boolean;
-  /** The booking behind the row (opens its details); null when there is none. */
-  bookingId: number | null;
-  bookingNumber: string | null;
-  /** When it happened. */
-  date: string;
-  /** "Expires Jun 3, 2027" — only on rows that ADD points and have an expiry date. */
-  expires: string | null;
-}
-
-/** One of the customer's latest bookings, formatted once per customer and language. */
-export interface CustomerBookingRow {
-  id: number;
-  number: string;
-  /** Regular bookings show no badge — only VIP and Home do. */
-  typeLabel: string | null;
-  typeVariant: StatusBadgeVariant;
-  when: string;
-  services: string;
-  /** "Karim Adel · Nasr City". */
-  where: string;
-  amount: string;
-  statusLabel: string;
-  statusVariant: StatusBadgeVariant;
-  /** "Cancelled by customer" / "Cancelled by branch" — Cancelled bookings only. */
-  cancelledBy: string | null;
-  /** "Refund waiting · EGP 96" — Cancelled / Expired / Missed bookings only. */
-  refundText: string | null;
-  refundWaiting: boolean;
-  /** "EGP 70 fee" — missed bookings only. */
-  feeText: string | null;
-  /** Nothing was transferred: the points paid for the whole booking (`totalPrice` 0). */
-  paidWithPoints: boolean;
-  /** "4" stars of a rated completed booking. */
-  rating: string | null;
-}
-
-/** Everything the page shows, formatted once per customer and language. */
-export interface CustomerView {
-  name: string;
-  phone: string;
-  email: string;
-  imageUrl: string | null;
-  /** "Customer since Mar 4, 2026". */
-  since: string;
-  visits: string;
-  missed: string;
-  /** "Last missed: Sep 3, 2026" — null when the customer never missed a booking. */
-  lastMissed: string | null;
-  /** The figures under the hero: visits, missed bookings, all bookings, points. */
-  facts: KeyFact[];
-  /** Phone and email, as rows. */
-  contact: InfoItem[];
-  /** All bookings ("All bookings (14)"); the link is hidden when there are none. */
-  bookingsCount: number;
-  bookingsCountText: string;
-  bookings: CustomerBookingRow[];
-}
 
 /**
  * Customer profile (`/main/customers/:id`) — read-only view of `GET /customers/{id}`: who the

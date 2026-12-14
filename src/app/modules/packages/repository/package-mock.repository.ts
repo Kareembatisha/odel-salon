@@ -19,6 +19,7 @@ import {
   UpdatePackagePayload,
 } from "../model/package.model";
 import { IPackageRepository } from "./package.repository";
+import { Problem } from "../model/package-view.model";
 
 // ============================================================
 // Constants
@@ -26,12 +27,6 @@ import { IPackageRepository } from "./package.repository";
 
 /** Simulated network latency applied to every mock response (ms). */
 const MOCK_DELAY_MS = 450;
-
-/** A rule that failed: the API field (shown in the toast) and the i18n key of the message. */
-interface Problem {
-  field: string;
-  key: string;
-}
 
 // ============================================================
 // Mock Repository

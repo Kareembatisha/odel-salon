@@ -1,15 +1,7 @@
 import { PaginationMeta } from "@shared/model/api_response.model";
-import { cairoToday } from "../../offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import { CouponStatus, CouponsSummary } from "../model/coupon.model";
-
-/** What decides a coupon's status. */
-export interface CouponStatusInput {
-  startDate: string;
-  endDate: string | null;
-  usageLimit: number | null;
-  usedCount: number;
-  stoppedAt: string | null;
-}
+import { CouponStatusInput, CouponTab } from "../model/coupon-view.model";
 
 /**
  * Status as the backend calculates it, from the dates (Cairo time), the usage limit and the stop
@@ -28,9 +20,6 @@ export function deriveCouponStatus(
   if (coupon.startDate > today) return CouponStatus.Scheduled;
   return CouponStatus.Active;
 }
-
-/** The list tabs. "Ended" groups Ended and LimitReached (the contract's tabs). */
-export type CouponTab = "all" | "active" | "scheduled" | "ended" | "stopped";
 
 export const COUPON_TABS: readonly CouponTab[] = ["all", "active", "scheduled", "ended", "stopped"];
 

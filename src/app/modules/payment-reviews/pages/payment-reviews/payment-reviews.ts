@@ -25,14 +25,11 @@ import {
 import { PageHeaderComponent } from "@shared/components/page-header/page-header.component";
 import { PaginationComponent } from "@shared/components/pagination/pagination.component";
 import { SkeletonComponent } from "@shared/components/skeleton/skeleton.component";
-import {
-  StatusBadgeComponent,
-  StatusBadgeVariant,
-} from "@shared/components/status-badge/status-badge.component";
+import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
 import { TabItem, TabsComponent } from "@shared/components/tabs/tabs.component";
 import { AuthService } from "../../../auth/service/auth.service";
-import { localizedName } from "../../../barbers/utils/barber-labels.util";
-import { formatBookingDate, formatBookingTime } from "../../../bookings/utils/booking-dates.util";
+import { localizedName } from "@shared/utils/localized-name.util";
+import { formatBookingDate, formatBookingTime } from "@shared/utils/booking-dates.util";
 import {
   bookingItemsLabel,
   bookingStatusKey,
@@ -44,7 +41,7 @@ import {
   paymentMethodKey,
 } from "../../../bookings/utils/booking-labels.util";
 import { BookingType } from "../../../bookings/model/booking.model";
-import { formatDuration, formatPrice } from "../../../services/utils/service-price.util";
+
 import {
   PaymentReviewItem,
   PaymentReviewTab,
@@ -52,7 +49,9 @@ import {
 } from "../../model/payment-review.model";
 import { PaymentReviewsService } from "../../service/payment-reviews.service";
 import { ProofViewerComponent } from "../../components/proof-viewer/proof-viewer.component";
-import { RejectDialogComponent } from "../../components/reject-dialog/reject-dialog.component";
+import { RejectDialogComponent } from "@shared/components/reject-dialog/reject-dialog.component";
+import { ReviewCard } from "../../model/payment-review-view.model";
+import { formatDuration, formatPrice } from "@shared/utils/price.util";
 
 /** The one panel the tabs control (`aria-controls` / `aria-labelledby`). */
 const PANEL_ID = "reviews-panel";
@@ -84,35 +83,6 @@ const EMPTY_KEYS: Record<PaymentReviewTab, [string, string]> = {
 };
 
 const SKELETON_CARDS = [1, 2, 3, 4];
-
-/** Everything one review card shows, worked out once per response and language. */
-export interface ReviewCard {
-  id: number;
-  /** `#489` — the list has no booking number, only the id. */
-  idLabel: string;
-  /** Regular bookings show no badge — only VIP and Home do. */
-  typeLabel: string | null;
-  typeVariant: StatusBadgeVariant;
-  startDate: string;
-  startTime: string;
-  customerName: string;
-  customerPhone: string;
-  services: string;
-  methodLabel: string;
-  methodIcon: string;
-  /** The amount to transfer — what the screenshot has to be compared with (0 with points). */
-  amount: string;
-  /** Paid fully with points: nothing to transfer, so no screenshot — only Approve / Reject. */
-  paidWithPoints: boolean;
-  /** The transfer screenshot; null when there is none (always so when paid with points). */
-  proofUrl: string | null;
-  /** "12 min" / "1 h 5 min" — ToReview only. */
-  waiting: string | null;
-  isLate: boolean;
-  /** Current status of the booking (shown on the reviewed tabs). */
-  statusLabel: string;
-  statusVariant: StatusBadgeVariant;
-}
 
 /**
  * PaymentReviewsPage — the queue of bookings waiting for a payment review in ONE branch (the first

@@ -33,38 +33,11 @@ import { HideDialogComponent } from "../../components/hide-dialog/hide-dialog.co
 import { RatingStarsComponent } from "../../components/rating-stars/rating-stars.component";
 import { REVIEW_NOTE_MAX_LENGTH, ReviewListItem } from "../../model/review.model";
 import { ReviewsService } from "../../service/reviews.service";
-import { REVIEW_TABS, ReviewTabKey, TAB_COUNT_KEY } from "../../utils/review-tabs.util";
+import { REVIEW_TABS, TAB_COUNT_KEY } from "../../utils/review-tabs.util";
+import { ReviewCard, ReviewTabKey } from "../../model/review-view.model";
 
 const STARS_OPTIONS = [5, 4, 3, 2, 1];
 const TAB_PANEL = "reviews-panel";
-
-/** One review card, formatted once per page and language. */
-export interface ReviewCard {
-  id: number;
-  customerId: number;
-  customerName: string;
-  bookingId: number;
-  bookingNumber: string;
-  /** "Oct 18, 2026, 3:20 PM" (Cairo). */
-  date: string;
-  barberName: string;
-  barberRating: number;
-  branchName: string;
-  branchRating: number;
-  barberStarsLabel: string;
-  branchStarsLabel: string;
-  /** "Haircut · Beard trim". */
-  items: string;
-  /** The same items one by one — shown as chips. */
-  itemList: string[];
-  comment: string | null;
-  isLowRating: boolean;
-  isHidden: boolean;
-  /** "Hidden by Mona Samir · Oct 16, 2026" while hidden. */
-  hiddenText: string | null;
-  /** The internal note, while hidden. */
-  hideNote: string | null;
-}
 
 /**
  * Reviews screen — every customer review, newest first, with the barber's and the branch's stars,

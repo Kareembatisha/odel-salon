@@ -1,4 +1,5 @@
 import { PermissionModule } from "../model/role.model";
+import { ModuleState } from "../model/role-view.model";
 
 /** All enabled permission values, in matrix order — the body for Update Role Permissions. */
 export function enabledValues(modules: PermissionModule[] | null | undefined): string[] {
@@ -31,8 +32,6 @@ export function setModule(
       : m,
   );
 }
-
-export type ModuleState = "none" | "some" | "all";
 
 export function moduleState(m: PermissionModule): ModuleState {
   const on = m.permissions.filter((p) => p.isEnabled).length;

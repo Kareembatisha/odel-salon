@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { BranchListItem } from "../../../branches/model/branch.model";
 import { BRANCH_REPOSITORY } from "../../../branches/repository/branch.repository";
-import { cairoToday } from "../../../offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import { CouponDetails, CouponPayload, CouponStatus, DiscountType } from "../../model/coupon.model";
 import { COUPON_REPOSITORY } from "../../repository/coupon.repository";
 import { CouponForm } from "./coupon-form";

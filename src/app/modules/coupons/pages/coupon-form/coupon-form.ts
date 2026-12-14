@@ -28,7 +28,7 @@ import { SwitchComponent } from "@shared/components/switch/switch.component";
 import { BookingType } from "@modules/bookings/model/booking.model";
 import { BranchesService } from "@modules/branches/service/branches.service";
 import { BreadcrumbService } from "../../../../layout/main-layout/components/header/breadcrumb.service";
-import { cairoToday } from "../../../offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import { CouponDetails, DiscountType } from "../../model/coupon.model";
 import { CouponsService } from "../../service/coupons.service";
 import {
@@ -36,19 +36,13 @@ import {
   couponBookingTypeKey,
   discountText,
 } from "../../utils/coupon-labels.util";
-import { CouponFormValue, createCouponForm } from "../../utils/coupon-form.factory";
+import { createCouponForm } from "../../utils/coupon-form.factory";
 import { applyCouponToForm, buildCouponPayload } from "../../utils/coupon-form.mapper";
 import { limitValidator, parseNumber } from "../../utils/coupon-form.validators";
 import { describeCouponRule } from "../../utils/coupon-summary.util";
+import { BranchOption, CouponFormValue } from "../../model/coupon-view.model";
 
 const LIST_ROUTE = "/main/coupons";
-
-/** A branch as the picker needs it. */
-interface BranchOption {
-  id: number;
-  nameAr: string;
-  nameEn: string;
-}
 
 /** Field → validation error → translation key. */
 const ERRORS: Record<string, Record<string, string>> = {

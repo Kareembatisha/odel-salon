@@ -9,8 +9,9 @@ import { BranchDayOfWeek } from "./model/branch.model";
 import { BRANCH_REPOSITORY } from "./repository/branch.repository";
 import { BranchesService } from "./service/branches.service";
 import { createBranchForm } from "./utils/branch-form.factory";
-import { BranchFormValue, buildBranchPayload } from "./utils/branch-form.mapper";
+import { buildBranchPayload } from "./utils/branch-form.mapper";
 import { workingHourValidator } from "./utils/branch-form.validators";
+import { BranchFormValue } from "./model/branch-view.model";
 
 /**
  * Branches — QA suite (black-box boundaries + confirmed defects).

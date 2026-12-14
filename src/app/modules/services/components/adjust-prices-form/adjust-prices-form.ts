@@ -9,13 +9,7 @@ import {
   signal,
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from "@angular/forms";
+import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { startWith } from "rxjs";
 
@@ -32,38 +26,21 @@ import {
   SERVICE_PERCENTAGE_MIN,
   ServiceListItem,
 } from "../../model/service.model";
-import { ServiceBranchOption, ServicesService } from "../../service/services.service";
+import { ServicesService } from "../../service/services.service";
 import { localizedName } from "../../utils/service-labels.util";
 import {
   applyPercentage,
   exceedsMaxPrice,
-  formatPrice,
   isValidPercentage,
 } from "../../utils/service-price.util";
+import { PreviewPrice, PreviewRow, ServiceBranchOption } from "../../model/service-view.model";
+import { percentageValidator } from "../../utils/service-adjust.validators";
+import { formatPrice } from "@shared/utils/price.util";
 
 /** How many services the preview lists before "and N more". */
 const PREVIEW_ROWS = 6;
 /** Shown if a targeted service has no regular / VIP price (the list only offers priced ones). */
 const NO_PRICE: PreviewPrice = { from: "", to: "" };
-
-function percentageValidator(control: AbstractControl): ValidationErrors | null {
-  const text = String(control.value ?? "").trim();
-  if (text === "") return { required: true };
-  return isValidPercentage(Number(text)) ? null : { percentage: true };
-}
-
-/** One line of the preview: the three prices before → after (`null` = not offered). */
-interface PreviewPrice {
-  from: string;
-  to: string;
-}
-interface PreviewRow {
-  id: number;
-  name: string;
-  regular: PreviewPrice;
-  vip: PreviewPrice;
-  home: PreviewPrice | null;
-}
 
 /**
  * "Change prices by %" (rendered inside a drawer).

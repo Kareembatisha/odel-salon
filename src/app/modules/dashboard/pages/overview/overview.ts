@@ -30,16 +30,9 @@ import {
 } from "@shared/components/status-badge/status-badge.component";
 import { AuthService } from "../../../auth/service/auth.service";
 import { BranchesService } from "../../../branches/service/branches.service";
-import { localizedName } from "../../../barbers/utils/barber-labels.util";
-import { formatOfferDate } from "../../../offers/utils/offer-dates.util";
-import {
-  count,
-  hourLabel,
-  money,
-  percent,
-  rating,
-  signedPercent,
-} from "../../../reports/utils/report-format.util";
+import { localizedName } from "@shared/utils/localized-name.util";
+import { formatSalonDate } from "@shared/utils/salon-date.util";
+
 import { HoursChartComponent } from "../../components/hours-chart/hours-chart.component";
 import {
   OverviewBarberStatus,
@@ -51,76 +44,20 @@ import {
 } from "../../model/overview.model";
 import { DashboardService } from "../../service/dashboard.service";
 import { salonTime } from "../../utils/overview-time.util";
+import {
+  AttentionItem,
+  BoardRow,
+  Link,
+  NextVm,
+  Segment,
+  SessionVm,
+  TypeTag,
+} from "../../model/overview-view.model";
+import { signedValue } from "../../utils/overview-format.util";
+import { count, hourLabel, money, percent, rating, signedPercent } from "@shared/utils/format.util";
 
 /** How often the page reads the overview again (the contract suggests about a minute). */
 const REFRESH_MS = 60_000;
-
-/** A link into another page, with the filters that make it show what the figure counts. */
-interface Link {
-  path: string;
-  query: Params;
-}
-
-interface TypeTag {
-  label: string;
-  variant: StatusBadgeVariant;
-}
-
-interface AttentionItem {
-  id: string;
-  icon: string;
-  tone: "danger" | "warning" | "info" | "neutral";
-  title: string;
-  sub: string;
-  count: number;
-  link: Link | null;
-}
-
-interface SessionVm {
-  id: number;
-  number: string;
-  customer: string;
-  items: string;
-  tag: TypeTag | null;
-  started: string;
-  ends: string;
-  address: string | null;
-  link: Link | null;
-}
-
-interface NextVm {
-  id: number;
-  number: string;
-  customer: string;
-  items: string;
-  tag: TypeTag | null;
-  time: string;
-  price: string;
-  address: string | null;
-  isLate: boolean;
-  pending: boolean;
-  canStart: boolean;
-  link: Link | null;
-}
-
-interface BoardRow {
-  id: number;
-  name: string;
-  /** `null` for a barber the response only mentions on a booking (no status to show). */
-  status: { label: string; variant: StatusBadgeVariant } | null;
-  sessions: SessionVm[];
-  upcoming: NextVm[];
-}
-
-interface Segment {
-  key: "done" | "inSession" | "left" | "missed";
-  label: string;
-  count: number;
-  countText: string;
-  /** Share of the bar, in percent. */
-  width: number;
-  link: Link | null;
-}
 
 /**
  * Overview (`/main/overview`) — today's picture of ONE branch, read from `GET /overview`.
@@ -245,7 +182,7 @@ export class Overview {
     const o = this.overview();
     return o
       ? this.t("OVERVIEW.TODAY_DATE", {
-          date: formatOfferDate(o.date, this.language.currentLang()),
+          date: formatSalonDate(o.date, this.language.currentLang()),
         })
       : "";
   });
@@ -625,13 +562,4 @@ export class Overview {
   protected readonly viewAllBookings = computed(() =>
     this.link(PERMISSIONS.Booking.View, "/main/bookings", { tab: 1 }),
   );
-}
-
-/** "+1.1" / "−0.4" — a point change with its sign, the minus a real minus. */
-function signedValue(value: number, lang: string): string {
-  const abs = new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-US", {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  }).format(Math.abs(value));
-  return `${value > 0 ? "+" : value < 0 ? "−" : ""}${abs}`;
 }

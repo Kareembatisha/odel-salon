@@ -2,17 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 
 import { RevenueGranularity } from "../model/report.model";
 import { filenameFromDisposition, downloadBlob } from "./report-download.util";
+import { barHeight, barLabel, heatLevel, isGoodChange } from "./report-format.util";
 import {
-  barHeight,
-  barLabel,
   dateLabel,
-  heatLevel,
   hourLabel,
-  isGoodChange,
   percent,
   signedPercent,
   weekdayName,
-} from "./report-format.util";
+} from "@shared/utils/format.util";
 
 describe("report formatting", () => {
   it("writes percents with one decimal and a real minus", () => {

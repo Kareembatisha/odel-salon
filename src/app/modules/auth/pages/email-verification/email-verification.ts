@@ -16,22 +16,11 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { TranslateModule } from "@ngx-translate/core";
 
 import { AuthService } from "../../service/auth.service";
+import { OtpKey } from "../../model/auth-view.model";
+import { digitsOf } from "../../utils/auth-otp.util";
 
 /** The verification code is exactly this many digits (one box each). */
 export const OTP_LENGTH = 6;
-
-type OtpKey = "d0" | "d1" | "d2" | "d3" | "d4" | "d5";
-
-/**
- * Western digits of a text: Arabic-Indic (٠-٩) and Persian (۰-۹) digits — what an Arabic keyboard
- * types — are converted, every other character (spaces, dashes, letters) is dropped.
- */
-function digitsOf(text: string): string {
-  return text
-    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
-    .replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x06f0))
-    .replace(/\D/g, "");
-}
 
 /**
  * Email verification (OTP) — one box per digit of the {@link OTP_LENGTH}-digit code.

@@ -7,8 +7,8 @@ import { pointsBalanceOf, pointsHistoryOf } from "@core/mock/mock-points";
 import { mockNotFoundBody, mockReply, mockReplyWithMeta } from "@core/mock/mock-responses";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { BookingStatus } from "../../bookings/model/booking.model";
-import { bookingDay } from "../../bookings/utils/booking-dates.util";
-import { addDays, cairoToday } from "../../offers/utils/offer-dates.util";
+import { bookingDay } from "@shared/utils/booking-dates.util";
+import { addDays, cairoToday } from "@shared/utils/salon-date.util";
 import {
   CustomerBooking,
   CustomerDetails,
@@ -19,6 +19,7 @@ import {
   CustomersQuery,
 } from "../model/customer.model";
 import { ICustomerRepository } from "./customer.repository";
+import { CustomerStats } from "../model/customer-view.model";
 
 /** Largest page the API serves. */
 const MAX_PAGE_SIZE = 100;
@@ -28,17 +29,6 @@ const LATEST_BOOKINGS = 5;
 
 /** A customer who last visited MORE than this many days ago is "not back". */
 const NOT_BACK_DAYS = 60;
-
-/** What the list needs to know about one customer, worked out from the bookings in scope. */
-interface CustomerStats {
-  customer: MockCustomer;
-  visitsCount: number;
-  missedCount: number;
-  lastVisitDate: string | null;
-  /** `startAt` of the latest booking of any status (the list order), or null without bookings. */
-  latestStartAt: string | null;
-  visitedThisMonth: boolean;
-}
 
 /**
  * In-memory implementation of {@link ICustomerRepository}.

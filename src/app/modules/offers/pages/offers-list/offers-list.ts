@@ -31,7 +31,7 @@ import { PaginationComponent } from "@shared/components/pagination/pagination.co
 import { SearchInputComponent } from "@shared/components/search-input/search-input.component";
 import { SkeletonComponent } from "@shared/components/skeleton/skeleton.component";
 import { TabItem, TabsComponent } from "@shared/components/tabs/tabs.component";
-import { localizedName } from "../../../packages/utils/package-labels.util";
+
 import { ServiceOption } from "../../../services/model/service.model";
 import { ServicesService } from "../../../services/service/services.service";
 import { OfferCard } from "../../components/offer-card/offer-card";
@@ -43,8 +43,10 @@ import {
   UpdateOfferPayload,
 } from "../../model/offer.model";
 import { OffersService } from "../../service/offers.service";
-import { OFFER_TABS, OfferTab } from "../../utils/offer-status.util";
+import { OFFER_TABS } from "../../utils/offer-status.util";
 import { tabCount } from "../../utils/offer-summary.util";
+import { OfferTab } from "../../model/offer-view.model";
+import { pickName } from "@shared/utils/localized-name.util";
 
 /** Placeholder cards while the first page loads. */
 const SKELETON_CARDS = 6;
@@ -146,7 +148,7 @@ export class OffersList implements OnInit {
     const lang = this.language.currentLang();
     return this.offersService
       .branches()
-      .map((b) => ({ value: String(b.id), label: localizedName(b.nameAr, b.nameEn, lang) }));
+      .map((b) => ({ value: String(b.id), label: pickName(b.nameAr, b.nameEn, lang) }));
   });
 
   /** A search or a tab other than "All" is active → an empty result means "no matches". */
@@ -155,7 +157,7 @@ export class OffersList implements OnInit {
   /** The selected branch's name: the form shows where the offer goes. */
   protected readonly branchName = computed(() => {
     const branch = this.offersService.selectedBranch();
-    return branch ? localizedName(branch.nameAr, branch.nameEn, this.language.currentLang()) : "";
+    return branch ? pickName(branch.nameAr, branch.nameEn, this.language.currentLang()) : "";
   });
 
   /**
@@ -190,7 +192,7 @@ export class OffersList implements OnInit {
   protected readonly pendingDelete = signal<OfferListItem | null>(null);
   protected readonly deleteName = computed(() => {
     const offer = this.pendingDelete();
-    return offer ? localizedName(offer.nameAr, offer.nameEn, this.language.currentLang()) : "";
+    return offer ? pickName(offer.nameAr, offer.nameEn, this.language.currentLang()) : "";
   });
 
   /** A mutation may remove the card that had focus (stopped / deleted / edited out of the tab). */

@@ -26,13 +26,10 @@ import { AppButtonComponent } from "@shared/components/app-button/app-button.com
 import { FloatLabelInput } from "@shared/components/float-label-input/float-label-input";
 import { maxTrimmedLength, notBlank } from "@shared/validators/text.validators";
 import { ServiceOption } from "../../../services/model/service.model";
-import {
-  ServicePicker,
-  UnavailableService,
-} from "../../../services/components/service-picker/service-picker";
+import { ServicePicker } from "../../../services/components/service-picker/service-picker";
 import { ServiceTotals } from "../../../services/components/service-totals/service-totals";
 import { savingsAmount, servicesTotals } from "../../../services/utils/service-option.util";
-import { formatPrice, isValidPrice } from "../../../services/utils/service-price.util";
+import { isValidPrice } from "../../../services/utils/service-price.util";
 import {
   CreatePackagePayload,
   PACKAGE_MIN_SERVICES,
@@ -40,14 +37,10 @@ import {
   PackageDetails,
   UpdatePackagePayload,
 } from "../../model/package.model";
-
-type PriceField = "regularPrice" | "vipPrice" | "homePrice";
-
-/** Number typed into a text field → `NaN` when empty or not a number (never 0 for ""). */
-function toNumber(value: unknown): number {
-  const text = String(value ?? "").trim();
-  return text === "" ? NaN : Number(text);
-}
+import { UnavailableService } from "../../../services/model/service-view.model";
+import { PriceField } from "../../model/package-view.model";
+import { toNumber } from "../../utils/package-number.util";
+import { formatPrice } from "@shared/utils/price.util";
 
 /**
  * Create / edit package form (rendered inside a drawer).

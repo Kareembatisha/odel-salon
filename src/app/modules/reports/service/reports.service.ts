@@ -12,19 +12,8 @@ import {
 } from "../model/report.model";
 import { REPORT_REPOSITORY } from "../repository/report.repository";
 import { downloadBlob } from "../utils/report-download.util";
-import { RangeProblem, validateCustomRange } from "../utils/report-range.util";
-
-/** The filters on top of the page. Every one of them but the period is optional. */
-export interface ReportFilters {
-  /** Undefined = every branch. */
-  branchId?: number;
-  period: ReportPeriod;
-  /** Custom period only (`yyyy-MM-dd`). */
-  from: string;
-  to: string;
-  /** Booking type; undefined = every type. */
-  type?: BookingType;
-}
+import { validateCustomRange } from "../utils/report-range.util";
+import { RangeProblem, ReportFilters } from "../model/report-view.model";
 
 const DEFAULT_FILTERS: ReportFilters = { period: ReportPeriod.Last30Days, from: "", to: "" };
 

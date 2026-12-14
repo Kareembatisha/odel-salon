@@ -13,10 +13,9 @@ import { LanguageService } from "@core/services/language.service";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
 import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
 import { savingsAmount } from "../../../services/utils/service-option.util";
-import { formatPrice } from "../../../services/utils/service-price.util";
-import { localizedName } from "../../../packages/utils/package-labels.util";
+
 import { OfferListItem } from "../../model/offer.model";
-import { formatOfferDateRange } from "../../utils/offer-dates.util";
+import { formatSalonDateRange } from "@shared/utils/salon-date.util";
 import {
   canToggleOffer,
   isOfferStopped,
@@ -24,15 +23,9 @@ import {
   offerStatusKey,
   offerStatusVariant,
 } from "../../utils/offer-labels.util";
-
-/** One price line: the offer price, the services' total apart (struck through) and the saving. */
-interface PriceLine {
-  key: "REGULAR" | "VIP" | "HOME";
-  /** Formatted offer price, or `null` for "In branch only" (home). */
-  price: string | null;
-  /** Formatted "before discount" total — only when the offer is actually cheaper. */
-  original: string | null;
-}
+import { PriceLine } from "../../model/offer-view.model";
+import { formatPrice } from "@shared/utils/price.util";
+import { pickName } from "@shared/utils/localized-name.util";
 
 /**
  * OfferCard — one offer in the list grid.
@@ -73,12 +66,12 @@ export class OfferCard {
 
   protected readonly name = computed(() => {
     const o = this.offer();
-    return localizedName(o.nameAr, o.nameEn, this.language.currentLang());
+    return pickName(o.nameAr, o.nameEn, this.language.currentLang());
   });
 
   protected readonly otherName = computed(() => {
     const o = this.offer();
-    return localizedName(o.nameEn, o.nameAr, this.language.currentLang());
+    return pickName(o.nameEn, o.nameAr, this.language.currentLang());
   });
   protected readonly otherLang = computed(() =>
     this.language.currentLang() === "ar" ? "en" : "ar",
@@ -91,7 +84,7 @@ export class OfferCard {
 
   protected readonly dates = computed(() => {
     const o = this.offer();
-    return formatOfferDateRange(
+    return formatSalonDateRange(
       o.startDate,
       o.endDate,
       this.language.currentLang(),
@@ -108,7 +101,7 @@ export class OfferCard {
     const lang = this.language.currentLang();
     return this.offer().services.map((s) => ({
       id: s.serviceId,
-      name: localizedName(s.nameAr, s.nameEn, lang),
+      name: pickName(s.nameAr, s.nameEn, lang),
     }));
   });
 

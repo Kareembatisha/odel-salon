@@ -7,20 +7,11 @@ import { StatusBadgeComponent } from "@shared/components/status-badge/status-bad
 import { SwitchComponent } from "@shared/components/switch/switch.component";
 import { activeBadgeVariant } from "@shared/utils/status-badge.util";
 import { savingsAmount } from "../../../services/utils/service-option.util";
-import { formatDuration, formatPrice } from "../../../services/utils/service-price.util";
-import { PackageListItem } from "../../model/package.model";
-import { localizedName } from "../../utils/package-labels.util";
 
-/** One price line of the card: what the package costs, what the services cost apart, and the saving. */
-interface PriceLine {
-  key: "REGULAR" | "VIP" | "HOME";
-  /** Formatted package price, or `null` for "In branch only" (home). */
-  price: string | null;
-  /** Formatted "before discount" total — shown struck through only when there is a saving. */
-  original: string | null;
-  /** Formatted saving ("EGP 20"), or `null` when the package isn't cheaper. */
-  saving: string | null;
-}
+import { PackageListItem } from "../../model/package.model";
+import { pickName } from "@shared/utils/localized-name.util";
+import { PriceLine } from "../../model/package-view.model";
+import { formatDuration, formatPrice } from "@shared/utils/price.util";
 
 /**
  * PackageCard — one package in the list grid (same anatomy as ChairCard / BranchCard).
@@ -57,13 +48,13 @@ export class PackageCard {
 
   protected readonly name = computed(() => {
     const p = this.pkg();
-    return localizedName(p.nameAr, p.nameEn, this.language.currentLang());
+    return pickName(p.nameAr, p.nameEn, this.language.currentLang());
   });
 
   /** The name in the other language, shown muted under the main one. */
   protected readonly otherName = computed(() => {
     const p = this.pkg();
-    return localizedName(p.nameEn, p.nameAr, this.language.currentLang());
+    return pickName(p.nameEn, p.nameAr, this.language.currentLang());
   });
   protected readonly otherLang = computed(() =>
     this.language.currentLang() === "ar" ? "en" : "ar",
@@ -73,7 +64,7 @@ export class PackageCard {
     const lang = this.language.currentLang();
     return this.pkg().services.map((s) => ({
       id: s.serviceId,
-      name: localizedName(s.nameAr, s.nameEn, lang),
+      name: pickName(s.nameAr, s.nameEn, lang),
     }));
   });
 

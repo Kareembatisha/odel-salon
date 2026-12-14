@@ -4,7 +4,7 @@ import { Observable, of } from "rxjs";
 import { MockDb } from "@core/mock/mock-db";
 import { mockReply } from "@core/mock/mock-responses";
 import { ApiResponse } from "@shared/model/api_response.model";
-import { cairoToday } from "../../offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import {
   OverviewBarberStatus,
   OverviewBookingStatus,

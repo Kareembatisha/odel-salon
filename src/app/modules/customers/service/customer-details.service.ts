@@ -1,19 +1,8 @@
 import { Injectable, inject } from "@angular/core";
 import { Observable, catchError, map, of } from "rxjs";
 
-import { PaginationMeta } from "@shared/model/api_response.model";
-import { CustomerDetails, CustomerPointsEntry } from "../model/customer.model";
 import { CUSTOMER_REPOSITORY } from "../repository/customer.repository";
-
-/** What reading one customer can come to — "gone" is not the same as "couldn't load". */
-export type CustomerLoadResult =
-  { kind: "ok"; customer: CustomerDetails } | { kind: "notFound" } | { kind: "failed" };
-
-/** One page of the points history. */
-export type CustomerPointsResult =
-  | { kind: "ok"; entries: CustomerPointsEntry[]; meta: PaginationMeta | null; balance: number }
-  | { kind: "notFound" }
-  | { kind: "failed" };
+import { CustomerLoadResult, CustomerPointsResult } from "../model/customer-view.model";
 
 /**
  * One customer (`/main/customers/:id`): read-only.

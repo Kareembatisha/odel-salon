@@ -2,10 +2,11 @@ import { FormBuilder } from "@angular/forms";
 import { describe, expect, it } from "vitest";
 
 import { BookingType } from "@modules/bookings/model/booking.model";
-import { cairoToday } from "../../offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import { CouponDetails, CouponStatus, DiscountType } from "../model/coupon.model";
-import { CouponFormValue, createCouponForm } from "./coupon-form.factory";
+import { createCouponForm } from "./coupon-form.factory";
 import { applyCouponToForm, buildCouponPayload } from "./coupon-form.mapper";
+import { CouponFormValue } from "../model/coupon-view.model";
 
 const fb = new FormBuilder();
 const TODAY = cairoToday();

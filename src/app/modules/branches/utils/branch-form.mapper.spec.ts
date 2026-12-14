@@ -3,13 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { BranchDayOfWeek, BranchDetails } from "../model/branch.model";
 import { createBranchForm } from "./branch-form.factory";
-import {
-  BranchFormValue,
-  applyBranchToForm,
-  buildBranchPayload,
-  toApiTime,
-  toFormTime,
-} from "./branch-form.mapper";
+import { applyBranchToForm, buildBranchPayload, toApiTime, toFormTime } from "./branch-form.mapper";
+import { BranchFormValue } from "../model/branch-view.model";
 
 const fb = new FormBuilder();
 

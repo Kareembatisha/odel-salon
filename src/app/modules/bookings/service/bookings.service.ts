@@ -3,18 +3,17 @@ import { Subscription, catchError, finalize, map, of } from "rxjs";
 
 import { PaginationMeta } from "@shared/model/api_response.model";
 import { BARBER_REPOSITORY } from "../../barbers/repository/barber.repository";
-import { BranchListItem } from "../../branches/model/branch.model";
+
 import { BranchesService } from "../../branches/service/branches.service";
-import {
-  BookingListItem,
-  BookingStatus,
-  BookingTab,
-  BookingType,
-  BookingsQuery,
-  RefundStatus,
-} from "../model/booking.model";
+import { BookingListItem, BookingTab, BookingsQuery } from "../model/booking.model";
 import { BOOKING_REPOSITORY } from "../repository/booking.repository";
 import { readBookingCounters } from "../utils/booking-counters.util";
+import {
+  BookingBarberOption,
+  BookingBranchOption,
+  BookingFilters,
+  BookingsPreset,
+} from "../model/booking-view.model";
 
 // ============================================================
 // Types and constants
@@ -25,31 +24,6 @@ export const BOOKINGS_PAGE_SIZE = 20;
 
 /** Most barbers one branch can list for the barber filter (the API's page-size ceiling). */
 const BARBER_OPTIONS_LIMIT = 100;
-
-/** Filters the list screen can change (everything in the query except paging and the branch). */
-export /** What a link into the list can pre-select (the Overview's cards): branch, tab and filters. */
-interface BookingsPreset {
-  branchId?: number;
-  tab?: BookingTab;
-  statuses?: BookingStatus[];
-  type?: BookingType;
-  refundStatus?: RefundStatus;
-}
-
-type BookingFilters = Partial<
-  Pick<
-    BookingsQuery,
-    "tab" | "barberId" | "type" | "statuses" | "dateFrom" | "dateTo" | "refundStatus" | "search"
-  >
->;
-
-export type BookingBranchOption = Pick<BranchListItem, "id" | "nameAr" | "nameEn">;
-
-/** A barber of the selected branch, for the barber filter (suspended ones too: old bookings keep them). */
-export interface BookingBarberOption {
-  id: number;
-  fullName: string;
-}
 
 // ============================================================
 // Service

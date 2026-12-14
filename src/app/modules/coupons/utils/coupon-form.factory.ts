@@ -15,25 +15,6 @@ import {
   startDateValidator,
 } from "./coupon-form.validators";
 
-/** The form's raw value. Numbers are strings because the text field is a string value accessor. */
-export interface CouponFormValue {
-  code: string;
-  nameAr: string;
-  nameEn: string;
-  discountType: DiscountType;
-  discountValue: string;
-  maxDiscountAmount: string;
-  minOrderAmount: string;
-  startDate: string;
-  endDate: string;
-  usageLimit: string;
-  perCustomerLimit: string;
-  firstBookingOnly: boolean;
-  allBranches: boolean;
-  branchIds: number[];
-  bookingTypes: BookingType[];
-}
-
 /**
  * The create / edit coupon form. `options.allowPastStart` is edit mode (a running coupon started
  * in the past); `options.usedCount` is how many times it was used (the usage limit can't go

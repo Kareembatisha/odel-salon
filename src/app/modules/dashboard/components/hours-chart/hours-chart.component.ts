@@ -2,17 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from "@an
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { LanguageService } from "@core/services/language.service";
-import { count, hourLabel } from "../../../reports/utils/report-format.util";
-import { OverviewHourItem, OverviewHourState } from "../../model/overview.model";
 
-interface Bar {
-  hour: string;
-  value: string;
-  /** Column height, % of the busiest hour. */
-  height: number;
-  state: "past" | "current" | "upcoming";
-  title: string;
-}
+import { OverviewHourItem, OverviewHourState } from "../../model/overview.model";
+import { Bar } from "../../model/overview-view.model";
+import { count, hourLabel } from "@shared/utils/format.util";
 
 /**
  * Today's bookings by hour: one column per hour the API sent — nothing is filled in. Past hours

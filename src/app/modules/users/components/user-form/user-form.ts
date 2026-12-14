@@ -8,13 +8,7 @@ import {
   output,
   signal,
 } from "@angular/core";
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from "@angular/forms";
+import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { LanguageService } from "@core/services/language.service";
@@ -28,12 +22,7 @@ import {
 } from "@shared/components/float-label-select/float-label-select";
 import { maxTrimmedLength, notBlank } from "@shared/validators/text.validators";
 import { CreateUserPayload, UpdateUserPayload, UserDetails } from "../../model/user.model";
-
-function passwordsMatch(group: AbstractControl): ValidationErrors | null {
-  const a = group.get("password")?.value ?? "";
-  const b = group.get("passwordConfirmation")?.value ?? "";
-  return b && a !== b ? { mismatch: true } : null;
-}
+import { passwordsMatch } from "../../utils/user-password.validators";
 
 /**
  * Create / edit user form (rendered inside a drawer).

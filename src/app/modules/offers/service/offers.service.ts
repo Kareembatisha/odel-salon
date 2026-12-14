@@ -4,29 +4,20 @@ import { Observable, Subscription, catchError, finalize, map, of, tap } from "rx
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse, PaginationMeta } from "@shared/model/api_response.model";
 import { CARD_PAGE_SIZE } from "@shared/model/pagination.constants";
-import { BranchListItem } from "@modules/branches/model/branch.model";
+
 import { BranchesService } from "@modules/branches/service/branches.service";
 import {
   CreateOfferPayload,
   DeleteOffersRequest,
   OfferDetails,
   OfferListItem,
-  OffersQuery,
   UpdateOfferPayload,
 } from "../model/offer.model";
 import { OFFER_REPOSITORY } from "../repository/offer.repository";
 import { isOfferStopped } from "../utils/offer-labels.util";
-import { OfferTab, statusesForTab } from "../utils/offer-status.util";
+import { statusesForTab } from "../utils/offer-status.util";
 import { readOffersSummary } from "../utils/offer-summary.util";
-
-// ============================================================
-// Constants
-// ============================================================
-
-/** A branch as the selector and the form need it. */
-export type OfferBranchOption = Pick<BranchListItem, "id" | "nameAr" | "nameEn">;
-
-type ListQuery = Omit<OffersQuery, "branchId" | "statuses">;
+import { ListQuery, OfferBranchOption, OfferTab } from "../model/offer-view.model";
 
 // ============================================================
 // Service

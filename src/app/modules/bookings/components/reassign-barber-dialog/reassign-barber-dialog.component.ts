@@ -2,12 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, input, output, signal } fro
 
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
 import { FocusTrapDirective } from "@shared/directives/focus-trap.directive";
-
-/** One barber the booking can be moved to. */
-export interface ReassignOption {
-  id: number;
-  label: string;
-}
+import { ReassignOption } from "../../model/booking-view.model";
 
 /**
  * Asks which barber a booking moves to (Reassign Booking Barber).

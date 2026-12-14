@@ -19,8 +19,9 @@ import {
   FloatLabelSelect,
   SelectOption,
 } from "@shared/components/float-label-select/float-label-select";
-import { ServiceBranchOption, ServicesService } from "../../service/services.service";
+import { ServicesService } from "../../service/services.service";
 import { localizedName } from "../../utils/service-labels.util";
+import { ServiceBranchOption } from "../../model/service-view.model";
 
 /**
  * "Copy prices from another branch" (rendered inside a drawer).

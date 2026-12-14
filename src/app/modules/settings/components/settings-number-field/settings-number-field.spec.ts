@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
 
 import ar from "../../../../../assets/i18n/ar.json";
 import en from "../../../../../assets/i18n/en.json";
-import { SettingsFormError } from "../../service/settings.service";
+
 import { SettingsNumberFieldComponent } from "./settings-number-field";
+import { SettingsFormError } from "../../model/settings-view.model";
 
 @Component({
   standalone: true,

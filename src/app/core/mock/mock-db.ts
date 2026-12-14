@@ -24,7 +24,7 @@ import { buildReviewSeed } from "./mock-reviews";
 import { buildPoliciesSeed, buildSettingsSeed } from "./mock-settings";
 import { buildMockBookingSeed, settleBookings, upcomingBookingsCount } from "./mock-bookings";
 import { ServiceBranchPayload } from "@modules/services/model/service.model";
-import { addDays, cairoToday } from "../../modules/offers/utils/offer-dates.util";
+import { addDays, cairoToday } from "@shared/utils/salon-date.util";
 
 // ============================================================
 // Types

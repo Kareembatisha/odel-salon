@@ -3,8 +3,9 @@ import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { LanguageService } from "@core/services/language.service";
-import { ServicesTotals } from "../../utils/service-option.util";
+
 import { ServiceTotals } from "./service-totals";
+import { ServicesTotals } from "../../model/service-view.model";
 
 describe("ServiceTotals", () => {
   let fixture: ComponentFixture<ServiceTotals>;

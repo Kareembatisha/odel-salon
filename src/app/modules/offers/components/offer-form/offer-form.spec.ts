@@ -11,7 +11,7 @@ import {
   OfferStatus,
   UpdateOfferPayload,
 } from "../../model/offer.model";
-import { addDays, cairoToday } from "../../utils/offer-dates.util";
+import { addDays, cairoToday } from "@shared/utils/salon-date.util";
 import { OfferForm } from "./offer-form";
 
 const opt = (id: number, over: Partial<ServiceOption> = {}): ServiceOption => ({

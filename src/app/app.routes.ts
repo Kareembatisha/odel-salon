@@ -22,12 +22,12 @@ export const routes: Routes = [
   // "No access" (403) — also reachable from inside /main (see permission.guard.ts).
   {
     path: "no-access",
-    loadComponent: () => import("./modules/no-access/no-access").then((m) => m.NoAccess),
+    loadComponent: () => import("./modules/no-access/pages/no-access/no-access").then((m) => m.NoAccess),
   },
 
   // Wildcard — must be last.
   {
     path: "**",
-    loadComponent: () => import("./modules/not-found/not-found").then((m) => m.NotFound),
+    loadComponent: () => import("./modules/not-found/pages/not-found/not-found").then((m) => m.NotFound),
   },
 ];

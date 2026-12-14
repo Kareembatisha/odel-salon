@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { upcomingBookingsFor } from "@core/mock/mock-bookings";
 import { MockBarber, MockDb } from "@core/mock/mock-db";
 import { NotificationService } from "@core/services/notification.service";
-import { cairoToday } from "../../offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import { BARBER_IMAGE_MAX_BYTES } from "../model/barber.model";
 import { BarberMockRepository } from "./barber-mock.repository";
 

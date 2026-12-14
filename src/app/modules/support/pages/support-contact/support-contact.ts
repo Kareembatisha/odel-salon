@@ -28,32 +28,19 @@ import { SkeletonComponent } from "@shared/components/skeleton/skeleton.componen
 import { SupportInfoService } from "../../service/support-info.service";
 import {
   SUPPORT_SOCIAL_FIELDS,
-  SupportDraft,
-  SupportField,
   isSupportDirty,
   supportFieldOf,
   toSupportDraft,
   toSupportPayload,
   validateSupportField,
 } from "../../utils/support-info.util";
-
-/** A row of the preview: one detail as the customer app shows it. */
-interface PreviewRow {
-  id: string;
-  icon: string;
-  label: string;
-  value: string;
-  /** `null` when the value isn't a valid link / number yet — shown as plain text. */
-  href: string | null;
-  ltr: boolean;
-}
-
-interface PreviewSocial {
-  id: SupportField;
-  icon: string;
-  label: string;
-  href: string | null;
-}
+import {
+  PreviewRow,
+  PreviewSocial,
+  SupportDraft,
+  SupportField,
+  SupportForm,
+} from "../../model/support-view.model";
 
 /** The icon of each social page (PrimeIcons has none for Snapchat). */
 const SOCIAL_ICONS: Record<(typeof SUPPORT_SOCIAL_FIELDS)[number], string> = {
@@ -64,8 +51,6 @@ const SOCIAL_ICONS: Record<(typeof SUPPORT_SOCIAL_FIELDS)[number], string> = {
   youtube: "pi pi-youtube",
   snapchat: "pi pi-camera",
 };
-
-type SupportForm = FormGroup<Record<SupportField, FormControl<string>>>;
 
 const FIELDS: SupportField[] = [
   "phone",

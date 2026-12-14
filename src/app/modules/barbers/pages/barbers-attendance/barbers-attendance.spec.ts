@@ -9,7 +9,7 @@ import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { AuthService } from "../../../auth/service/auth.service";
 import { BranchesService } from "../../../branches/service/branches.service";
-import { cairoToday } from "../../../offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import { BarberAttendanceRow, SetBarberAttendanceRequest } from "../../model/barber.model";
 import { BARBER_REPOSITORY } from "../../repository/barber.repository";
 import { BarbersAttendance } from "./barbers-attendance";

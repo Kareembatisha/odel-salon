@@ -36,7 +36,7 @@ import { SkeletonComponent } from "@shared/components/skeleton/skeleton.componen
 import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
 import { BookingType } from "@modules/bookings/model/booking.model";
 import { BranchesService } from "../../../branches/service/branches.service";
-import { addDays, cairoToday } from "../../../offers/utils/offer-dates.util";
+import { addDays, cairoToday } from "@shared/utils/salon-date.util";
 import { PeakHoursComponent } from "../../components/peak-hours/peak-hours.component";
 import { RevenueChartComponent } from "../../components/revenue-chart/revenue-chart.component";
 import {
@@ -47,15 +47,9 @@ import {
   RevenueGranularity,
 } from "../../model/report.model";
 import { ReportsService } from "../../service/reports.service";
-import {
-  count,
-  dateLabel,
-  isGoodChange,
-  money,
-  percent,
-  rating,
-  signedPercent,
-} from "../../utils/report-format.util";
+import { isGoodChange } from "../../utils/report-format.util";
+import { Kpi, ShareRow } from "../../model/report-view.model";
+import { count, dateLabel, money, percent, rating, signedPercent } from "@shared/utils/format.util";
 
 const PERIODS: ReadonlyArray<[ReportPeriod, string]> = [
   [ReportPeriod.Today, "TODAY"],
@@ -80,30 +74,6 @@ const RANGE_ERROR_KEYS = {
   order: "REPORTS.VALIDATION.RANGE_ORDER",
   tooLong: "REPORTS.VALIDATION.RANGE_TOO_LONG",
 } as const;
-
-/** One figure of the top row. */
-export interface Kpi {
-  id: string;
-  label: string;
-  icon: string;
-  value: string;
-  /** A second line under the value ("258 completed · 9 cancelled"). */
-  detail: string | null;
-  /** "+9.0% vs previous period"; null when there is nothing to compare. */
-  change: string | null;
-  /** The change is an improvement (green), a worsening (red), or neutral (null / no change). */
-  good: boolean | null;
-}
-
-/** A line of a share list (booking types, most booked). */
-export interface ShareRow {
-  key: string;
-  label: string;
-  badge: string | null;
-  value: string;
-  /** 0 – 100: the width of its bar. */
-  width: number;
-}
 
 /**
  * Reports screen — the salon's figures for a period, in one page.

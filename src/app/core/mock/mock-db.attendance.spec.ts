@@ -1,7 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { describe, expect, it } from "vitest";
 
-import { cairoToday } from "../../modules/offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import { MOCK_MANAGER_PERMISSIONS, MockDb } from "./mock-db";
 
 describe("MockDb attendance seed", () => {

@@ -2,7 +2,8 @@ import { Component, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { describe, expect, it } from "vitest";
 
-import { ReassignBarberDialogComponent, ReassignOption } from "./reassign-barber-dialog.component";
+import { ReassignBarberDialogComponent } from "./reassign-barber-dialog.component";
+import { ReassignOption } from "../../model/booking-view.model";
 
 @Component({
   standalone: true,

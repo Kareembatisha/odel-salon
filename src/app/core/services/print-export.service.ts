@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal } from "@angular/core";
 
 /**
  * "PDF export" strategy: instead of a heavy client-side PDF library,
@@ -10,7 +10,7 @@ import { Injectable, signal } from '@angular/core';
  *   <div id="invoice" class="print-section">...</div>
  *   <button (click)="printExport.printElement('invoice')">Export PDF</button>
  */
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class PrintExportService {
   readonly isPrinting = signal(false);
 
@@ -22,8 +22,8 @@ export class PrintExportService {
     }
 
     // Ensure only this element matches .print-section during print.
-    document.querySelectorAll('.print-section').forEach((n) => n.classList.remove('print-section'));
-    el.classList.add('print-section');
+    document.querySelectorAll(".print-section").forEach((n) => n.classList.remove("print-section"));
+    el.classList.add("print-section");
 
     const previousTitle = document.title;
     if (documentTitle) document.title = documentTitle;
@@ -33,7 +33,7 @@ export class PrintExportService {
       window.print();
       this.isPrinting.set(false);
       document.title = previousTitle;
-      el.classList.remove('print-section');
+      el.classList.remove("print-section");
     });
   }
 

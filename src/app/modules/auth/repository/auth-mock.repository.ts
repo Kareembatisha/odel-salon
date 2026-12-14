@@ -15,55 +15,11 @@ import {
   VerifyPasswordCodeRequest,
   VerifyPasswordCodeResponseData,
 } from "../model/auth.model";
-import { ALL_PERMISSIONS, Permission } from "@core/auth/permissions";
-import { MOCK_MANAGER_PERMISSIONS, MOCK_RECEPTIONIST_PERMISSIONS } from "@core/mock/mock-db";
-import { IAuthRepository } from "./auth.repository";
 
-/**
- * Two demo identities so permission-driven UI (sidebar filtering, route
- * guards, no-access page) can be exercised without a backend:
- *   admin@odel.com    → SuperAdmin   (everything)
- *   manager@odel.com  → BranchManager (operations only: no catalog edits,
- *                        reports export, settings, users or roles)
- *   receptionist@odel.com → Receptionist (can look at bookings, cannot review payments
- *                        or end sessions — a view-only user)
- * Any email starting with "manager" / "receptionist" gets that session. Password: 6+ chars.
- */
-const MANAGER_PERMISSIONS: Permission[] = MOCK_MANAGER_PERMISSIONS as Permission[];
-const RECEPTIONIST_PERMISSIONS: Permission[] = MOCK_RECEPTIONIST_PERMISSIONS as Permission[];
+import { IAuthRepository } from "./auth.repository";
+import { MOCK_DELAY_MS, displayName, persistedEmail, sessionFor } from "../utils/auth-mock.util";
 
 let MOCK_EMAIL = "admin@odel.com";
-
-/** After a page reload the module state above resets — recover the email from the persisted session. */
-function persistedEmail(): string {
-  try {
-    const raw = localStorage.getItem("odl_user");
-    return raw ? ((JSON.parse(raw) as { email?: string }).email ?? MOCK_EMAIL) : MOCK_EMAIL;
-  } catch {
-    return MOCK_EMAIL;
-  }
-}
-
-function sessionFor(email: string): { role: string; permissions: string[] } {
-  const name = email.toLowerCase();
-  if (name.startsWith("manager"))
-    return { role: "BranchManager", permissions: MANAGER_PERMISSIONS };
-  if (name.startsWith("receptionist")) {
-    return { role: "Receptionist", permissions: RECEPTIONIST_PERMISSIONS };
-  }
-  return { role: "SuperAdmin", permissions: ALL_PERMISSIONS };
-}
-
-/** Name shown for each demo identity. */
-function displayName(email: string): string {
-  const name = email.toLowerCase();
-  if (name.startsWith("manager")) return "Layla Hassan";
-  if (name.startsWith("receptionist")) return "Nour Elsayed";
-  return "Omar Khaled";
-}
-
-/** Simulated network latency so loading/skeleton states are visible during dev. */
-const MOCK_DELAY_MS = 600;
 
 /**
  * AuthMockRepository
@@ -134,8 +90,8 @@ export class AuthMockRepository implements IAuthRepository {
       data: {
         accessToken: "mock-access-token.refreshed",
         refreshToken: "mock-refresh-token.refreshed",
-        role: sessionFor(persistedEmail()).role,
-        permissions: sessionFor(persistedEmail()).permissions,
+        role: sessionFor(persistedEmail(MOCK_EMAIL)).role,
+        permissions: sessionFor(persistedEmail(MOCK_EMAIL)).permissions,
       },
     }).pipe(delay(MOCK_DELAY_MS));
   }

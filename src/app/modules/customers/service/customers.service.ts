@@ -2,16 +2,15 @@ import { Injectable, computed, inject, signal } from "@angular/core";
 import { Subscription, catchError, finalize, map, of } from "rxjs";
 
 import { PaginationMeta } from "@shared/model/api_response.model";
-import { BranchListItem } from "../../branches/model/branch.model";
+
 import { BranchesService } from "../../branches/service/branches.service";
 import { CustomerListItem, CustomerTab, CustomersQuery } from "../model/customer.model";
 import { CUSTOMER_REPOSITORY } from "../repository/customer.repository";
 import { readCustomerCounters } from "../utils/customer-counters.util";
+import { CustomerBranchOption } from "../model/customer-view.model";
 
 /** The API's default page size. */
 export const CUSTOMERS_PAGE_SIZE = 20;
-
-export type CustomerBranchOption = Pick<BranchListItem, "id" | "nameAr" | "nameEn">;
 
 /**
  * State of the Customers list (`/main/customers`).

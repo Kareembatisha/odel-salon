@@ -1,5 +1,6 @@
-import { addDays } from "../../offers/utils/offer-dates.util";
+import { addDays } from "@shared/utils/salon-date.util";
 import { CustomerTab } from "../model/customer.model";
+import { LastVisit } from "../model/customer-view.model";
 
 /** `CUSTOMERS.TAB.*` key of each tab, in display order. */
 export const CUSTOMER_TABS: ReadonlyArray<[CustomerTab, string]> = [
@@ -8,10 +9,6 @@ export const CUSTOMER_TABS: ReadonlyArray<[CustomerTab, string]> = [
   [CustomerTab.HasMissedBookings, "CUSTOMERS.TAB.HAS_MISSED"],
   [CustomerTab.NotBackIn60Days, "CUSTOMERS.TAB.NOT_BACK"],
 ];
-
-/** A last visit is shown as "Never", "Today", "Yesterday" or a date. */
-export type LastVisit =
-  { kind: "never" } | { kind: "today" } | { kind: "yesterday" } | { kind: "date"; day: string };
 
 /**
  * Classifies a salon date (`yyyy-MM-dd`, no time) against today's salon date. Null means the

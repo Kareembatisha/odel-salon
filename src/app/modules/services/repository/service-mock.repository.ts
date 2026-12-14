@@ -30,6 +30,7 @@ import {
   isValidPrice,
 } from "../utils/service-price.util";
 import { IServiceRepository } from "./service.repository";
+import { Problem } from "../model/service-view.model";
 
 // ============================================================
 // Constants
@@ -37,12 +38,6 @@ import { IServiceRepository } from "./service.repository";
 
 /** Simulated network latency applied to every mock response (ms). */
 const MOCK_DELAY_MS = 450;
-
-/** A validation problem: the field label key (`VALIDATION_FIELDS.*`) and the i18n message key. */
-interface Problem {
-  field: string;
-  key: string;
-}
 
 // ============================================================
 // Mock Repository

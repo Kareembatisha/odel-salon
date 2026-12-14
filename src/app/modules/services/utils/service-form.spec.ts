@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { ServiceDetails } from "../model/service.model";
 import { branchesArray, createServiceForm } from "./service-form.factory";
-import { ServiceFormValue, applyServiceToForm, buildServicePayload } from "./service-form.mapper";
+import { applyServiceToForm, buildServicePayload } from "./service-form.mapper";
+import { ServiceFormValue } from "../model/service-view.model";
 
 const details: ServiceDetails = {
   id: 7,

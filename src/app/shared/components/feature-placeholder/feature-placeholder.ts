@@ -1,40 +1,40 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
+import { ActivatedRoute } from "@angular/router";
+import { TranslateModule } from "@ngx-translate/core";
 
-import { LanguageService } from '../../../core/services/language.service';
-import { PageHeaderComponent } from '../page-header/page-header.component';
-import { StatusBadgeComponent } from '../status-badge/status-badge.component';
+import { LanguageService } from "@core/services/language.service";
+import { PageHeaderComponent } from "../page-header/page-header.component";
+import { StatusBadgeComponent } from "../status-badge/status-badge.component";
 
 /** Sprint calendar from the delivery plan (Sprint 0 starts 5 Oct 2026, two weeks each). */
 const SPRINT_DATES: Record<number, [string, string]> = {
-  1: ['2026-10-19', '2026-11-01'],
-  2: ['2026-11-02', '2026-11-15'],
-  3: ['2026-11-16', '2026-11-29'],
-  4: ['2026-11-30', '2026-12-13'],
-  5: ['2026-12-14', '2026-12-27'],
-  6: ['2026-12-28', '2027-01-10'],
-  7: ['2027-01-11', '2027-01-24'],
+  1: ["2026-10-19", "2026-11-01"],
+  2: ["2026-11-02", "2026-11-15"],
+  3: ["2026-11-16", "2026-11-29"],
+  4: ["2026-11-30", "2026-12-13"],
+  5: ["2026-12-14", "2026-12-27"],
+  6: ["2026-12-28", "2027-01-10"],
+  7: ["2027-01-11", "2027-01-24"],
 };
 
 /** Which sprint delivers each section, plus its icon. Key = route `data.feature`. */
 const FEATURES: Record<string, { sprint: number; icon: string }> = {
-  branches: { sprint: 1, icon: 'pi pi-map-marker' },
-  users: { sprint: 1, icon: 'pi pi-user-edit' },
-  roles: { sprint: 1, icon: 'pi pi-shield' },
-  services: { sprint: 2, icon: 'pi pi-book' },
-  barbers: { sprint: 2, icon: 'pi pi-users' },
-  chairs: { sprint: 2, icon: 'pi pi-stop' },
-  offers: { sprint: 2, icon: 'pi pi-percentage' },
-  availability: { sprint: 3, icon: 'pi pi-clock' },
-  bookings: { sprint: 4, icon: 'pi pi-calendar' },
-  sessions: { sprint: 4, icon: 'pi pi-play-circle' },
-  'booking-rules': { sprint: 4, icon: 'pi pi-sliders-h' },
-  points: { sprint: 5, icon: 'pi pi-star' },
-  'points-rules': { sprint: 5, icon: 'pi pi-star' },
-  reviews: { sprint: 6, icon: 'pi pi-comments' },
-  reports: { sprint: 6, icon: 'pi pi-chart-bar' },
-  notifications: { sprint: 7, icon: 'pi pi-bell' },
+  branches: { sprint: 1, icon: "pi pi-map-marker" },
+  users: { sprint: 1, icon: "pi pi-user-edit" },
+  roles: { sprint: 1, icon: "pi pi-shield" },
+  services: { sprint: 2, icon: "pi pi-book" },
+  barbers: { sprint: 2, icon: "pi pi-users" },
+  chairs: { sprint: 2, icon: "pi pi-stop" },
+  offers: { sprint: 2, icon: "pi pi-percentage" },
+  availability: { sprint: 3, icon: "pi pi-clock" },
+  bookings: { sprint: 4, icon: "pi pi-calendar" },
+  sessions: { sprint: 4, icon: "pi pi-play-circle" },
+  "booking-rules": { sprint: 4, icon: "pi pi-sliders-h" },
+  points: { sprint: 5, icon: "pi pi-star" },
+  "points-rules": { sprint: 5, icon: "pi pi-star" },
+  reviews: { sprint: 6, icon: "pi pi-comments" },
+  reports: { sprint: 6, icon: "pi pi-chart-bar" },
+  notifications: { sprint: 7, icon: "pi pi-bell" },
 };
 
 /**
@@ -45,7 +45,7 @@ const FEATURES: Record<string, { sprint: number; icon: string }> = {
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-feature-placeholder',
+  selector: "app-feature-placeholder",
   standalone: true,
   imports: [TranslateModule, PageHeaderComponent, StatusBadgeComponent],
   template: `
@@ -69,20 +69,20 @@ const FEATURES: Record<string, { sprint: number; icon: string }> = {
       </section>
     </div>
   `,
-  styleUrl: './feature-placeholder.scss',
+  styleUrl: "./feature-placeholder.scss",
 })
 export class FeaturePlaceholder {
   private readonly route = inject(ActivatedRoute);
   private readonly language = inject(LanguageService);
 
-  protected readonly feature: string = this.route.snapshot.data['feature'];
-  protected readonly meta = FEATURES[this.feature] ?? { sprint: 1, icon: 'pi pi-box' };
+  protected readonly feature: string = this.route.snapshot.data["feature"];
+  protected readonly meta = FEATURES[this.feature] ?? { sprint: 1, icon: "pi pi-box" };
 
   protected readonly dates = computed(() => {
     const [from, to] = SPRINT_DATES[this.meta.sprint] ?? SPRINT_DATES[1];
-    const fmt = new Intl.DateTimeFormat(this.language.currentLang() === 'ar' ? 'ar-EG' : 'en-GB', {
-      day: 'numeric',
-      month: 'short',
+    const fmt = new Intl.DateTimeFormat(this.language.currentLang() === "ar" ? "ar-EG" : "en-GB", {
+      day: "numeric",
+      month: "short",
     });
     return `\u2068${fmt.format(new Date(from))} – ${fmt.format(new Date(to))}\u2069`;
   });

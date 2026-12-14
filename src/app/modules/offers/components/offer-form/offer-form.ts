@@ -27,10 +27,7 @@ import { AppButtonComponent } from "@shared/components/app-button/app-button.com
 import { FloatLabelInput } from "@shared/components/float-label-input/float-label-input";
 import { createPreviewUrl, revokePreviewUrl } from "@shared/utils/image-preview.util";
 import { maxTrimmedLength, notBlank } from "@shared/validators/text.validators";
-import {
-  ServicePicker,
-  UnavailableService,
-} from "../../../services/components/service-picker/service-picker";
+import { ServicePicker } from "../../../services/components/service-picker/service-picker";
 import { ServiceTotals } from "../../../services/components/service-totals/service-totals";
 import { ServiceOption } from "../../../services/model/service.model";
 import { savingPercent, servicesTotals } from "../../../services/utils/service-option.util";
@@ -44,16 +41,11 @@ import {
   OfferDetails,
   UpdateOfferPayload,
 } from "../../model/offer.model";
-import { cairoToday, isValidDate } from "../../utils/offer-dates.util";
+import { cairoToday, isValidDate } from "@shared/utils/salon-date.util";
 import { validateOfferImage } from "../../utils/offer-image.util";
-
-type PriceField = "regularPrice" | "vipPrice" | "homePrice";
-
-/** Number typed into a field → `NaN` when empty or not a number (never 0 for ""). */
-function toNumber(value: unknown): number {
-  const text = String(value ?? "").trim();
-  return text === "" ? NaN : Number(text);
-}
+import { UnavailableService } from "../../../services/model/service-view.model";
+import { PriceField } from "../../model/offer-view.model";
+import { toNumber } from "../../utils/offer-number.util";
 
 /**
  * Create / edit offer form (rendered inside a drawer).

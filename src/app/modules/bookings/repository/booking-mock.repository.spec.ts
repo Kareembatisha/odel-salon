@@ -18,7 +18,7 @@ import {
 } from "../model/booking.model";
 import { SettingsMockRepository } from "../../settings/repository/settings-mock.repository";
 import { toDraft, toUpdatePayload } from "../../settings/utils/settings-payload.util";
-import { addMinutesToStartAt, cairoNow } from "../utils/booking-dates.util";
+import { addMinutesToStartAt, cairoNow } from "@shared/utils/booking-dates.util";
 import { BookingMockRepository } from "./booking-mock.repository";
 
 // 12:00 in Cairo (UTC+2 in November): every relative seed offset stays inside this one day.

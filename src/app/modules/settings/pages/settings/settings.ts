@@ -35,12 +35,7 @@ import { SettingsNotificationsCard } from "../../components/notifications-card/n
 import { SettingsCancelReasonsCard } from "../../components/cancel-reasons-card/cancel-reasons-card";
 import { SettingsCustomersCard } from "../../components/customers-card/customers-card";
 import { SettingsPaymentCard } from "../../components/payment-card/payment-card";
-
-/** The two pages of Settings: the cards, and the Terms / Privacy policy editors. */
-export type SettingsTab = "settings" | "policies";
-
-/** What the badge next to "Save settings" says. */
-export type SaveBadge = "unsaved" | "saved" | "never";
+import { SaveBadge, SettingsTab } from "../../model/settings-view.model";
 
 /**
  * Settings (`/main/settings`) — the salon-wide settings (one record for all branches).

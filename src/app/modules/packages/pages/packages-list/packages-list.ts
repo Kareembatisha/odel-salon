@@ -38,7 +38,7 @@ import {
 import { ServiceOption } from "../../../services/model/service.model";
 import { ServicesService } from "../../../services/service/services.service";
 import { PackagesService } from "../../service/packages.service";
-import { localizedName } from "../../utils/package-labels.util";
+import { pickName } from "@shared/utils/localized-name.util";
 
 /** Placeholder cards while the first page loads. */
 const SKELETON_CARDS = 6;
@@ -127,7 +127,7 @@ export class PackagesList implements OnInit {
     const lang = this.language.currentLang();
     return this.packagesService
       .branches()
-      .map((b) => ({ value: String(b.id), label: localizedName(b.nameAr, b.nameEn, lang) }));
+      .map((b) => ({ value: String(b.id), label: pickName(b.nameAr, b.nameEn, lang) }));
   });
 
   protected readonly statusFilterOptions = computed<FilterOption[]>(() => {
@@ -158,7 +158,7 @@ export class PackagesList implements OnInit {
   /** The selected branch's name: the summary cards count the whole branch, and the form shows where the package goes. */
   protected readonly branchName = computed(() => {
     const branch = this.packagesService.selectedBranch();
-    return branch ? localizedName(branch.nameAr, branch.nameEn, this.language.currentLang()) : "";
+    return branch ? pickName(branch.nameAr, branch.nameEn, this.language.currentLang()) : "";
   });
 
   // ── Create / edit drawer ─────────────────────────────
@@ -178,7 +178,7 @@ export class PackagesList implements OnInit {
   protected readonly pendingDelete = signal<PackageListItem | null>(null);
   protected readonly deleteName = computed(() => {
     const pkg = this.pendingDelete();
-    return pkg ? localizedName(pkg.nameAr, pkg.nameEn, this.language.currentLang()) : "";
+    return pkg ? pickName(pkg.nameAr, pkg.nameEn, this.language.currentLang()) : "";
   });
 
   ngOnInit(): void {

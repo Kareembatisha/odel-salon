@@ -7,23 +7,7 @@ import {
   ServicePayload,
 } from "../model/service.model";
 import { branchesArray, createBranchPricingGroup } from "./service-form.factory";
-
-/** Raw value of one branch group (numbers as text). */
-export interface BranchPricingFormValue {
-  branchId: number;
-  durationMinutes: string;
-  regularPrice: string;
-  vipPrice: string;
-  isHomeAvailable: boolean;
-  homePrice: string;
-  isActive: boolean;
-}
-
-export interface ServiceFormValue {
-  nameAr: string;
-  nameEn: string;
-  branches: BranchPricingFormValue[];
-}
+import { ServiceFormValue } from "../model/service-view.model";
 
 const text = (value: number | null): string => (value === null ? "" : String(value));
 

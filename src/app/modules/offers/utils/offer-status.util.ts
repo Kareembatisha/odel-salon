@@ -1,14 +1,6 @@
 import { OfferStatus } from "../model/offer.model";
-import { cairoToday } from "./offer-dates.util";
-
-/** What decides an offer's status. */
-export interface OfferStatusInput {
-  startDate: string;
-  endDate: string | null;
-  maxBookings: number | null;
-  bookingsCount: number;
-  stoppedAt: string | null;
-}
+import { cairoToday } from "@shared/utils/salon-date.util";
+import { OfferStatusInput, OfferTab } from "../model/offer-view.model";
 
 /**
  * Status as the backend calculates it, from the dates (Cairo time) and the stop button:
@@ -26,9 +18,6 @@ export function deriveOfferStatus(
   if (offer.startDate > today) return OfferStatus.Scheduled;
   return OfferStatus.Active;
 }
-
-/** The list tabs. "Ended or full" groups Ended, LimitReached and Stopped. */
-export type OfferTab = "all" | "active" | "scheduled" | "endedOrFull";
 
 export const OFFER_TABS: readonly OfferTab[] = ["all", "active", "scheduled", "endedOrFull"];
 

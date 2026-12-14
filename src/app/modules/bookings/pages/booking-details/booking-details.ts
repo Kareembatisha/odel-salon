@@ -20,11 +20,8 @@ import { AvatarComponent } from "@shared/components/avatar/avatar.component";
 import { DetailsHeroComponent } from "@shared/components/details-hero/details-hero.component";
 import { DetailsSectionComponent } from "@shared/components/details-section/details-section.component";
 import { InfoItem, InfoListComponent } from "@shared/components/info-list/info-list.component";
-import { KeyFact, KeyFactsComponent } from "@shared/components/key-facts/key-facts.component";
-import {
-  BannerTone,
-  StatusBannerComponent,
-} from "@shared/components/status-banner/status-banner.component";
+import { KeyFactsComponent } from "@shared/components/key-facts/key-facts.component";
+import { StatusBannerComponent } from "@shared/components/status-banner/status-banner.component";
 import {
   StatusStepperComponent,
   StepGroup,
@@ -33,34 +30,27 @@ import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-
 import { EmptyStateComponent } from "@shared/components/empty-state/empty-state.component";
 import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
 import { SkeletonComponent } from "@shared/components/skeleton/skeleton.component";
-import {
-  StatusBadgeComponent,
-  StatusBadgeVariant,
-} from "@shared/components/status-badge/status-badge.component";
+import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
 import { BreadcrumbService } from "../../../../layout/main-layout/components/header/breadcrumb.service";
-import { localizedName } from "../../../barbers/utils/barber-labels.util";
+import { localizedName } from "@shared/utils/localized-name.util";
 import { AuthService } from "../../../auth/service/auth.service";
-import { RejectDialogComponent } from "../../../payment-reviews/components/reject-dialog/reject-dialog.component";
-import { formatDuration, formatPrice } from "../../../services/utils/service-price.util";
-import {
-  ReassignBarberDialogComponent,
-  ReassignOption,
-} from "../../components/reassign-barber-dialog/reassign-barber-dialog.component";
+import { RejectDialogComponent } from "@shared/components/reject-dialog/reject-dialog.component";
+
+import { ReassignBarberDialogComponent } from "../../components/reassign-barber-dialog/reassign-barber-dialog.component";
 import {
   BookingDetails,
   BookingStatus,
-  BookingType,
   PaymentMethod,
   RefundStatus,
 } from "../../model/booking.model";
-import { BookingDetailsService, BookingLoadResult } from "../../service/booking-details.service";
+import { BookingDetailsService } from "../../service/booking-details.service";
 import {
   addMinutesToStartAt,
   formatBookingDateLong,
   formatBookingDateShort,
   formatBookingTime,
   formatCairoDateTime,
-} from "../../utils/booking-dates.util";
+} from "@shared/utils/booking-dates.util";
 import {
   bookingStatusKey,
   bookingStatusVariant,
@@ -73,128 +63,24 @@ import {
   refundStatusKey,
   refundStatusVariant,
 } from "../../utils/booking-labels.util";
+import {
+  BookingLoadResult,
+  BookingView,
+  ReassignOption,
+  ViewState,
+} from "../../model/booking-view.model";
+import { formatDuration, formatPrice } from "@shared/utils/price.util";
 
 const LIST_ROUTE = "/main/bookings";
 
 /** The longest reason the API accepts for a cancellation. */
 const CANCEL_REASON_MAX = 500;
 
-type ViewState = "loading" | "ready" | "notFound" | "failed";
-
 /** The route of the payment-review queue, where a waiting booking is approved or rejected. */
 const REVIEWS_ROUTE = "/main/bookings/payment-reviews";
 
 /** Which steps of the booking's life are shown, in order (`BOOKINGS.DETAILS.STEP.*`). */
 const STEPS = ["PAYMENT_REVIEW", "CONFIRMED", "IN_PROGRESS", "COMPLETED"] as const;
-
-/** The note shown for a booking that ended without being completed (cancelled, rejected…). */
-export interface BookingBanner {
-  tone: BannerTone;
-  icon: string;
-  title: string;
-  /** What happened (may be empty — a cancellation has its own card). */
-  text: string | null;
-}
-
-/** Everything the page shows, formatted once per booking and language. */
-export interface BookingView {
-  number: string;
-  dateLong: string;
-  time: string;
-  duration: string;
-  statusLabel: string;
-  statusVariant: StatusBadgeVariant;
-  typeLabel: string;
-  /** Regular bookings show no type badge (like the list); VIP and Home do. */
-  showType: boolean;
-  typeVariant: StatusBadgeVariant;
-  barber: string;
-  /** "4.9", or `null` while the barber has no reviews. */
-  rating: string | null;
-  /** Home bookings have no chair. */
-  chair: string | null;
-  branch: string;
-  /** Home bookings only. In the CUSTOMER's language, so it is shown with `dir="auto"`. */
-  homeAddress: string | null;
-  /** The customer's notes for the barber (Home bookings only). */
-  homeNotes: string | null;
-  /** Opens the home pin in Google Maps (`https://maps.google.com/?q=lat,lng`); null without a pin. */
-  mapUrl: string | null;
-  items: Array<{ name: string; duration: string; price: string }>;
-  subtotal: string;
-  total: string;
-  /** Paid fully with points: nothing was transferred, so the total reads "Paid with points". */
-  paidWithPoints: boolean;
-  /** The subtotal row shows when there are several services OR points took something off. */
-  showSubtotal: boolean;
-  /** "−EGP 50" — the coupon discount; null when no coupon was used. */
-  couponDiscount: string | null;
-  /** The code of that coupon ("SUMMER20"). */
-  couponCode: string | null;
-  /** "−EGP 40" — the points discount; null when no points were used. */
-  pointsDiscount: string | null;
-  /** "400 points" — what the discount cost; null when no points were used. */
-  pointsUsed: string | null;
-  /** What happened to the points of a booking that ended without a visit; null otherwise. */
-  pointsNote: string | null;
-  methodLabel: string;
-  methodIcon: string;
-  customerId: number;
-  customerName: string;
-  customerPhone: string;
-  visits: string;
-  missed: string;
-  /** The customer has missed at least one booking. */
-  hasMissed: boolean;
-  refund: {
-    statusLabel: string;
-    statusVariant: StatusBadgeVariant;
-    amount: string;
-    fee: string | null;
-  } | null;
-  /** The server allows "Start session" right now (`actions.canStart`). */
-  canStart: boolean;
-  /** The server allows "End session" right now. */
-  canEnd: boolean;
-  /** The server allows "Missed" right now (`actions.canNoShow`): not once the session was started. */
-  canNoShow: boolean;
-  /** Pending / confirmed and not ended: the branch may cancel it. */
-  canCancel: boolean;
-  /** The server allows "Change barber" right now (`actions.canReassign`). */
-  canReassign: boolean;
-  /** A refund is owed and the branch can record that it sent it (`actions.canMarkRefunded`). */
-  canRefund: boolean;
-  /** Cancelled bookings only. */
-  cancellation: {
-    byBranch: boolean;
-    /** The staff member (branch cancellations only). */
-    by: string | null;
-    when: string;
-    /** What the staff wrote, or the reason the customer picked; null when there is none. */
-    reason: string | null;
-  } | null;
-  /** "Friday, November 20, 2026 · 7:00 PM – 7:50 PM". */
-  subtitle: string;
-  /** What state the booking is in and what can be done — one short sentence (none once it ended). */
-  message: string | null;
-  /** "2 services". */
-  servicesCount: string;
-  /** The cancellation details (Cancelled bookings only). */
-  cancellationRows: InfoItem[];
-  /** Amount and fee of the refund (when the booking has one). */
-  refundRows: InfoItem[];
-  /** The four overview tiles: date & time, duration, barber, total. */
-  facts: KeyFact[];
-  /** Index in {@link STEPS} the booking is at, or `null` when it ended another way (banner). */
-  step: number | null;
-  /** A Completed booking: every step is finished. */
-  stepsDone: boolean;
-  banner: BookingBanner | null;
-  /** Where the booking is: branch, chair or home address. */
-  location: InfoItem[];
-  /** Initials-based avatar of the customer, the phone to call. */
-  customerContact: string;
-}
 
 /**
  * Booking details (`/main/bookings/:id`) — everything `GET /bookings/{id}` returns (header,

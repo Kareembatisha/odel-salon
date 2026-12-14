@@ -8,7 +8,7 @@ import { LanguageService } from "@core/services/language.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { BranchListItem } from "../../../branches/model/branch.model";
 import { BRANCH_REPOSITORY } from "../../../branches/repository/branch.repository";
-import { addDays, cairoToday } from "../../../offers/utils/offer-dates.util";
+import { addDays, cairoToday } from "@shared/utils/salon-date.util";
 import {
   BarberReportRow,
   ExportFormat,

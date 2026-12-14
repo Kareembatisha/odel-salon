@@ -1,8 +1,9 @@
 import { FormGroup } from "@angular/forms";
 
 import { CouponDetails, CouponPayload, DiscountType } from "../model/coupon.model";
-import { CouponFormValue } from "./coupon-form.factory";
+
 import { parseNumber } from "./coupon-form.validators";
+import { CouponFormValue } from "../model/coupon-view.model";
 
 /** A saved coupon into the form (edit mode). */
 export function applyCouponToForm(form: FormGroup, coupon: CouponDetails): void {

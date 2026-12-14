@@ -11,8 +11,9 @@ import { TranslateModule } from "@ngx-translate/core";
 
 import { LanguageService } from "@core/services/language.service";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
-import { ServiceBranchOption, ServicesService } from "../../service/services.service";
+import { ServicesService } from "../../service/services.service";
 import { localizedName } from "../../utils/service-labels.util";
+import { ServiceBranchOption } from "../../model/service-view.model";
 
 /**
  * "Set status in several branches" (rendered inside a drawer) for the services ticked in the

@@ -14,7 +14,7 @@ import {
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { BookingType } from "@modules/bookings/model/booking.model";
-import { cairoToday, isValidDate } from "../../offers/utils/offer-dates.util";
+import { cairoToday, isValidDate } from "@shared/utils/salon-date.util";
 import {
   COUPON_AMOUNT_MAX,
   COUPON_CODE_MAX_LENGTH,
@@ -35,17 +35,10 @@ import {
   UpdateCouponPayload,
 } from "../model/coupon.model";
 import { ICouponRepository } from "./coupon.repository";
-
-/** A rule that failed: the API field (shown in the toast) and the i18n key of the message. */
-interface Problem {
-  field: string;
-  key: string;
-}
+import { Problem } from "../model/coupon-view.model";
+import { hasAtMostTwoDecimals } from "../utils/coupon-number.util";
 
 const BOOKING_TYPES: readonly number[] = [BookingType.Regular, BookingType.Vip, BookingType.Home];
-
-/** Up to 2 decimals (EGP). */
-const hasAtMostTwoDecimals = (n: number): boolean => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
 
 /**
  * In-memory implementation of {@link ICouponRepository}.

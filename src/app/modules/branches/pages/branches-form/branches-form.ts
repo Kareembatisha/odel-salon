@@ -15,11 +15,8 @@ import { BranchDetails } from "../../model/branch.model";
 import { dayKey } from "../../utils/branch-hours.util";
 import { BranchesService } from "../../service/branches.service";
 import { createBranchForm } from "../../utils/branch-form.factory";
-import {
-  BranchFormValue,
-  applyBranchToForm,
-  buildBranchPayload,
-} from "../../utils/branch-form.mapper";
+import { applyBranchToForm, buildBranchPayload } from "../../utils/branch-form.mapper";
+import { BranchFormValue } from "../../model/branch-view.model";
 
 const LIST_ROUTE = "/main/branches";
 

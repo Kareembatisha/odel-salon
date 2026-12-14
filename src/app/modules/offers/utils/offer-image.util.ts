@@ -1,7 +1,5 @@
 import { OFFER_IMAGE_MAX_BYTES, OFFER_IMAGE_TYPES } from "../model/offer.model";
-
-/** Why a banner was refused client-side (the backend answers `400 Invalid image` otherwise). */
-export type OfferImageError = "type" | "size";
+import { OfferImageError } from "../model/offer-view.model";
 
 /**
  * Checks a chosen banner against the contract: JPG / PNG / WebP, up to 5 MB.

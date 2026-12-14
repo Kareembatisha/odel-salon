@@ -1,4 +1,4 @@
-import { isValidDate } from "../../offers/utils/offer-dates.util";
+import { isValidDate } from "@shared/utils/salon-date.util";
 
 /**
  * The attendance sheet's date (`yyyy-MM-dd`, Cairo calendar day) as a long, localized line,

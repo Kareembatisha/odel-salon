@@ -7,8 +7,8 @@ import { ApiErrors } from "@shared/model/api_response.model";
 import { AuthService } from "../../auth/service/auth.service";
 import { SupportInfo } from "../model/support.model";
 import { SUPPORT_REPOSITORY } from "../repository/support.repository";
-
-export type SupportLoadState = "loading" | "ready" | "failed";
+import { SupportLoadState } from "../model/support-view.model";
+import { textsOf } from "../utils/support-errors.util";
 
 /**
  * SupportInfoService — the contact details the customer app shows (`/settings/support`): read once
@@ -70,14 +70,4 @@ export class SupportInfoService {
     this._loadState.set("failed");
     return false;
   }
-}
-
-/** `{ "Social.Instagram": "Must be a valid http(s) URL" }` → text per field (an array keeps its first text). */
-function textsOf(errors: ApiErrors | null | undefined): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [field, value] of Object.entries(errors ?? {})) {
-    const text = Array.isArray(value) ? value[0] : value;
-    if (typeof text === "string" && text) out[field] = text;
-  }
-  return out;
 }

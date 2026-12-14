@@ -1,36 +1,7 @@
 import { FormArray, FormGroup } from "@angular/forms";
 
-import { BranchDayOfWeek, BranchDetails, BranchPayload } from "../model/branch.model";
-
-// ============================================================
-// Branch form ⇄ API mapping
-// ============================================================
-
-/** Shape of `form.getRawValue()` for the form built by `createBranchForm`. */
-export interface BranchFormValue {
-  basicInfo: {
-    nameAr: string;
-    nameEn: string;
-    address: string;
-    phone: string;
-    mapUrl: string;
-  };
-  payment: {
-    instaPayAccount: string;
-    walletNumber: string;
-  };
-  bookingTypes: {
-    allowsRegular: boolean;
-    allowsVip: boolean;
-    allowsHome: boolean;
-  };
-  workingHours: Array<{
-    dayOfWeek: BranchDayOfWeek;
-    isOpen: boolean;
-    openTime: string | null;
-    closeTime: string | null;
-  }>;
-}
+import { BranchDetails, BranchPayload } from "../model/branch.model";
+import { BranchFormValue } from "../model/branch-view.model";
 
 /** API `HH:mm:ss` → time input `HH:mm`. */
 export function toFormTime(time: string | null): string | null {

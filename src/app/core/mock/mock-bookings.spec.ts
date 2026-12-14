@@ -9,7 +9,7 @@ import {
   PaymentMethod,
   RefundStatus,
 } from "@modules/bookings/model/booking.model";
-import { cairoToday } from "../../modules/offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import {
   bookingDuration,
   bookingEndAt,

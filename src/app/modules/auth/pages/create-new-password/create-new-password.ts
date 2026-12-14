@@ -1,13 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  ValidatorFn,
-  Validators,
-} from "@angular/forms";
+import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { TranslateModule } from "@ngx-translate/core";
 
@@ -19,15 +12,7 @@ import {
   passedPasswordRules,
   passwordPolicyValidator,
 } from "@shared/validators/password-policy.validator";
-
-function passwordMatchValidator(): ValidatorFn {
-  return (group: AbstractControl): ValidationErrors | null => {
-    const password = group.get("password")?.value ?? "";
-    const confirm = group.get("confirmPassword")?.value ?? "";
-    if (!confirm) return null;
-    return password === confirm ? null : { mismatch: true };
-  };
-}
+import { passwordMatchValidator } from "../../utils/auth-password.validators";
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

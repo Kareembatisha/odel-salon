@@ -17,16 +17,13 @@ import { DetailsHeroComponent } from "@shared/components/details-hero/details-he
 import { DetailsSectionComponent } from "@shared/components/details-section/details-section.component";
 import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
 import { InfoItem, InfoListComponent } from "@shared/components/info-list/info-list.component";
-import { KeyFact, KeyFactsComponent } from "@shared/components/key-facts/key-facts.component";
+import { KeyFactsComponent } from "@shared/components/key-facts/key-facts.component";
 import { SkeletonComponent } from "@shared/components/skeleton/skeleton.component";
-import {
-  StatusBadgeComponent,
-  StatusBadgeVariant,
-} from "@shared/components/status-badge/status-badge.component";
+import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
 import { BreadcrumbService } from "../../../../layout/main-layout/components/header/breadcrumb.service";
 import { AuthService } from "../../../auth/service/auth.service";
-import { formatOfferDate } from "../../../offers/utils/offer-dates.util";
-import { formatPrice } from "../../../services/utils/service-price.util";
+import { formatSalonDate } from "@shared/utils/salon-date.util";
+
 import { CouponDetails } from "../../model/coupon.model";
 import { CouponsService } from "../../service/coupons.service";
 import {
@@ -42,27 +39,10 @@ import {
   COUPON_BOOKING_TYPES,
 } from "../../utils/coupon-labels.util";
 import { describeCouponRule, ruleOf } from "../../utils/coupon-summary.util";
+import { CouponView, ViewState } from "../../model/coupon-view.model";
+import { formatPrice } from "@shared/utils/price.util";
 
 const LIST_ROUTE = "/main/coupons";
-
-type ViewState = "loading" | "ready" | "failed";
-
-/** Everything the template shows, formatted once per coupon and language. */
-export interface CouponView {
-  code: string;
-  name: string;
-  /** "20%" or "EGP 30" with the cap ("Up to EGP 50") when there is one. */
-  discount: string;
-  statusLabel: string;
-  statusVariant: StatusBadgeVariant;
-  facts: KeyFact[];
-  rule: string[];
-  info: InfoItem[];
-  canToggle: boolean;
-  stopped: boolean;
-  canDelete: boolean;
-  usedCount: number;
-}
 
 /**
  * Coupon details (`/coupons/:id`): the code and its status, how much it was used and how much it
@@ -193,10 +173,10 @@ export class CouponDetailsPage implements OnInit {
     const info: InfoItem[] = [
       { label: t("COUPONS.FORM.NAME_AR"), value: c.nameAr },
       { label: t("COUPONS.FORM.NAME_EN"), value: c.nameEn },
-      { label: t("COUPONS.FORM.START_DATE"), value: formatOfferDate(c.startDate, lang) },
+      { label: t("COUPONS.FORM.START_DATE"), value: formatSalonDate(c.startDate, lang) },
       {
         label: t("COUPONS.FORM.END_DATE"),
-        value: c.endDate ? formatOfferDate(c.endDate, lang) : t("COUPONS.NO_END"),
+        value: c.endDate ? formatSalonDate(c.endDate, lang) : t("COUPONS.NO_END"),
       },
       {
         label: t("COUPONS.FORM.PER_CUSTOMER"),

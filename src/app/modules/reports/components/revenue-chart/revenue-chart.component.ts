@@ -3,18 +3,9 @@ import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { LanguageService } from "@core/services/language.service";
 import { RevenueReport } from "../../model/report.model";
-import { barHeight, barLabel, dateLabel, money, weekdayName } from "../../utils/report-format.util";
-
-/** One bar, ready to draw. */
-export interface ChartBar {
-  height: number;
-  label: string;
-  /** Written on hover and read by screen readers: "Oct 15 — EGP 11,550". */
-  title: string;
-  closed: boolean;
-  best: boolean;
-  showLabel: boolean;
-}
+import { barHeight, barLabel } from "../../utils/report-format.util";
+import { ChartBar } from "../../model/report-view.model";
+import { dateLabel, money, weekdayName } from "@shared/utils/format.util";
 
 /** About this many labels fit under the bars; the others are skipped. */
 const MAX_LABELS = 12;

@@ -13,13 +13,7 @@ import {
   UpdateBarberPayload,
 } from "../model/barber.model";
 import { BARBER_REPOSITORY } from "../repository/barber.repository";
-
-// ============================================================
-// Constants
-// ============================================================
-
-/** Filters the list screen can change (everything in the query except paging). */
-export type BarberFilters = Partial<Pick<BarbersQuery, "search" | "branchId" | "isActive">>;
+import { BarberFilters } from "../model/barber-view.model";
 
 // ============================================================
 // Service

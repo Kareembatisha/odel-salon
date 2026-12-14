@@ -1,12 +1,13 @@
 import { SETTINGS_LIMITS, SettingsPolicies, UpdatePoliciesPayload } from "../model/settings.model";
-import { FieldError } from "./settings-validation.util";
+import { FieldError, PoliciesDraft, PolicyField } from "../model/settings-view.model";
 
 /** The four editors of the Terms / Privacy policy tab, in page order. */
-export const POLICY_FIELDS = ["termsEn", "termsAr", "privacyPolicyEn", "privacyPolicyAr"] as const;
-export type PolicyField = (typeof POLICY_FIELDS)[number];
-
-/** What the page edits: one HTML string per editor ("" = nothing written). */
-export type PoliciesDraft = Record<PolicyField, string>;
+export const POLICY_FIELDS: readonly PolicyField[] = [
+  "termsEn",
+  "termsAr",
+  "privacyPolicyEn",
+  "privacyPolicyAr",
+];
 
 /**
  * True for an editor left empty: no text and no image — `""`, `<p><br></p>`, `<p>&nbsp;</p>`, spaces.

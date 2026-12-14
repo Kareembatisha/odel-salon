@@ -7,7 +7,7 @@ import { FailedStateComponent } from "@shared/components/failed-state/failed-sta
 import { RichTextEditorComponent } from "@shared/components/rich-text-editor/rich-text-editor.component";
 import { SkeletonComponent } from "@shared/components/skeleton/skeleton.component";
 import { SettingsPoliciesService } from "../../service/settings-policies.service";
-import { PolicyField } from "../../utils/settings-policies.util";
+import { PolicyField } from "../../model/settings-view.model";
 
 /**
  * Settings → Terms & privacy: the Terms and the Privacy policy, each written in English and in

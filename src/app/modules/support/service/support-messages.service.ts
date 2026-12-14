@@ -6,7 +6,8 @@ import { ApiResponse, PaginationMeta } from "@shared/model/api_response.model";
 import { TABLE_PAGE_SIZE } from "@shared/model/pagination.constants";
 import { SupportMessage } from "../model/support.model";
 import { SUPPORT_REPOSITORY } from "../repository/support.repository";
-import { SupportTabKey, readSupportSummary, supportTabStatus } from "../utils/support-tabs.util";
+import { readSupportSummary, supportTabStatus } from "../utils/support-tabs.util";
+import { SupportTabKey } from "../model/support-view.model";
 
 /**
  * SupportMessagesService — state of the Support messages inbox: the tab (All / New / Handled, with

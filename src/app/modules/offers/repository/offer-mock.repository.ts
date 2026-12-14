@@ -22,10 +22,11 @@ import {
   OffersSummary,
   UpdateOfferPayload,
 } from "../model/offer.model";
-import { cairoToday, isValidDate } from "../utils/offer-dates.util";
+import { cairoToday, isValidDate } from "@shared/utils/salon-date.util";
 import { validateOfferImage } from "../utils/offer-image.util";
 import { deriveOfferStatus } from "../utils/offer-status.util";
 import { IOfferRepository } from "./offer.repository";
+import { OfferFields, PriceRow, Problem } from "../model/offer-view.model";
 
 // ============================================================
 // Constants
@@ -33,17 +34,6 @@ import { IOfferRepository } from "./offer.repository";
 
 /** Simulated network latency applied to every mock response (ms). */
 const MOCK_DELAY_MS = 450;
-
-/** A rule that failed: the API field (shown in the toast) and the i18n key of the message. */
-interface Problem {
-  field: string;
-  key: string;
-}
-
-type PriceRow = ServiceBranchPayload | undefined;
-
-/** The fields create and edit share (everything but the branch and the banner flags). */
-type OfferFields = Omit<CreateOfferPayload, "branchId">;
 
 // ============================================================
 // Mock Repository

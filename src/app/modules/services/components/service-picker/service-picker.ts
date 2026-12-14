@@ -3,17 +3,9 @@ import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { LanguageService } from "@core/services/language.service";
 import { ServiceOption } from "../../model/service.model";
-import { formatDuration, formatPrice } from "../../utils/service-price.util";
 
-/** A service the bundle already has but that is no longer active in the branch. */
-export type UnavailableService = Pick<ServiceOption, "id" | "nameAr" | "nameEn">;
-
-interface PickerItem {
-  id: number;
-  name: string;
-  meta: string;
-  unavailable: boolean;
-}
+import { PickerItem, UnavailableService } from "../../model/service-view.model";
+import { formatDuration, formatPrice } from "@shared/utils/price.util";
 
 let nextId = 0;
 

@@ -1,8 +1,6 @@
 import { PaginationMeta } from "@shared/model/api_response.model";
 import { ReviewTab, ReviewsSummary } from "../model/review.model";
-
-/** The list tabs, in order. */
-export type ReviewTabKey = "all" | "visible" | "hidden";
+import { ReviewTabKey } from "../model/review-view.model";
 
 export const REVIEW_TABS: readonly ReviewTabKey[] = ["all", "visible", "hidden"];
 

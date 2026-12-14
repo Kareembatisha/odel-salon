@@ -8,14 +8,18 @@ import { AuthService } from "../../auth/service/auth.service";
 import { SettingsPolicies } from "../model/settings.model";
 import { SETTINGS_REPOSITORY } from "../repository/settings.repository";
 import {
-  PoliciesDraft,
-  PolicyField,
   isPoliciesDirty,
   toPoliciesDraft,
   toPoliciesPayload,
   validatePolicies,
 } from "../utils/settings-policies.util";
-import { SettingsFormError, SettingsLoadState } from "./settings.service";
+import {
+  PoliciesDraft,
+  PolicyField,
+  SettingsFormError,
+  SettingsLoadState,
+} from "../model/settings-view.model";
+import { textsOf } from "../utils/settings-errors.util";
 
 /**
  * The Terms / Privacy policy tab of the Settings page: four rich-text documents (Terms and Privacy
@@ -161,12 +165,4 @@ export class SettingsPoliciesService {
     this.loadState.set("failed");
     return false;
   }
-}
-
-function textsOf(errors: ApiErrors | null | undefined): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [field, value] of Object.entries(errors ?? {})) {
-    out[field] = Array.isArray(value) ? value[0] : value;
-  }
-  return out;
 }

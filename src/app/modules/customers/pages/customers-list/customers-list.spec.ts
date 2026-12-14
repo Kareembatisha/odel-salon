@@ -10,7 +10,7 @@ import en from "../../../../../assets/i18n/en.json";
 import { LanguageService } from "@core/services/language.service";
 import { ApiResponse, PaginationMeta } from "@shared/model/api_response.model";
 import { BranchesService } from "../../../branches/service/branches.service";
-import { cairoToday } from "../../../offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import { CustomerListItem, CustomersQuery } from "../../model/customer.model";
 import { CUSTOMER_REPOSITORY } from "../../repository/customer.repository";
 import { CustomersList } from "./customers-list";

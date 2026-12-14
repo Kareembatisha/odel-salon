@@ -41,7 +41,7 @@ import {
   UpdateBarberPayload,
 } from "../../model/barber.model";
 import { BarbersService } from "../../service/barbers.service";
-import { localizedBranchName, localizedName } from "../../utils/barber-labels.util";
+import { localizedBranchName, localizedName } from "@shared/utils/localized-name.util";
 
 /**
  * Barbers screen — a Users-style table with server-side search, branch and status

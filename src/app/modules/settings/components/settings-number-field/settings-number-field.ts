@@ -14,10 +14,8 @@ import { TranslateService } from "@ngx-translate/core";
 
 import { LanguageService } from "@core/services/language.service";
 import { FloatLabelInput } from "@shared/components/float-label-input/float-label-input";
-import { SettingsFormError } from "../../service/settings.service";
-
-/** What the box holds → the number it stands for (an emptied box is NaN, which the check rejects). */
-const parse = (text: string): number => (text.trim() === "" ? NaN : Number(text));
+import { SettingsFormError } from "../../model/settings-view.model";
+import { parseNumberText } from "../../utils/settings-number.util";
 
 /**
  * One number of the Settings page: a floating-label box with a unit at its end, a hint and the
@@ -77,13 +75,14 @@ export class SettingsNumberFieldComponent {
     effect(() => {
       const v = this.value();
       untracked(() => {
-        if (!Object.is(parse(this.text()), v)) this.text.set(Number.isNaN(v) ? "" : String(v));
+        if (!Object.is(parseNumberText(this.text()), v))
+          this.text.set(Number.isNaN(v) ? "" : String(v));
       });
     });
   }
 
   protected onText(text: string): void {
     this.text.set(text ?? "");
-    this.valueChange.emit(parse(this.text()));
+    this.valueChange.emit(parseNumberText(this.text()));
   }
 }

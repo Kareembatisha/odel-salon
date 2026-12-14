@@ -3,14 +3,9 @@ import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { LanguageService } from "@core/services/language.service";
 import { PeakHours } from "../../model/report.model";
-import { count, heatLevel, hourLabel, weekdayName } from "../../utils/report-format.util";
-
-interface HeatCell {
-  /** The count with the language's digits; empty for a cell with no bookings. */
-  text: string;
-  level: 0 | 1 | 2 | 3 | 4;
-  title: string;
-}
+import { heatLevel } from "../../utils/report-format.util";
+import { HeatCell } from "../../model/report-view.model";
+import { count, hourLabel, weekdayName } from "@shared/utils/format.util";
 
 /**
  * The peak-hours heat map: a row per open day (Saturday first), a column per hour, every cell shaded

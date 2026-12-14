@@ -5,19 +5,7 @@ import {
   SETTINGS_LIMITS as L,
   SettingsDraft,
 } from "../model/settings.model";
-
-/** A problem with one field: a translation key under `SETTINGS.ERRORS` and its parameters. */
-export interface FieldError {
-  key: string;
-  params?: Record<string, number>;
-}
-
-/**
- * Errors by field name — the same keys the server answers 400 with (`minimumNoticeMinutes`,
- * `walletsEnabled`, `cancelReasons`, `cancelReasons[0].nameAr`), so a server error and a form error
- * land on the same field. An empty object means the draft can be sent.
- */
-export type SettingsErrors = Record<string, FieldError>;
+import { FieldError, SettingsErrors } from "../model/settings-view.model";
 
 const isWhole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n);
 

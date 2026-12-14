@@ -37,7 +37,7 @@ import {
   revokePreviewUrl,
   validateBarberImage,
 } from "../../utils/barber-image.util";
-import { localizedName } from "../../utils/barber-labels.util";
+import { localizedName } from "@shared/utils/localized-name.util";
 import { normalizeEgyptianPhone } from "../../utils/barber-phone.util";
 
 /**

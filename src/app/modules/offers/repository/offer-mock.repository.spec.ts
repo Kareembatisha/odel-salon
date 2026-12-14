@@ -11,7 +11,7 @@ import {
   OfferStatus,
   UpdateOfferPayload,
 } from "../model/offer.model";
-import { addDays } from "../utils/offer-dates.util";
+import { addDays } from "@shared/utils/salon-date.util";
 import { OfferMockRepository } from "./offer-mock.repository";
 
 const BRANCH = 1;

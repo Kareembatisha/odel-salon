@@ -16,7 +16,7 @@ import {
   SetBarberAttendanceRequest,
   UpdateBarberPayload,
 } from "../model/barber.model";
-import { cairoToday } from "../../offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import { validateBarberImage } from "../utils/barber-image.util";
 import { isValidEgyptianMobile } from "../utils/barber-phone.util";
 import { IBarberRepository } from "./barber.repository";

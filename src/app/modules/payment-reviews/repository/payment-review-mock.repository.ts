@@ -13,7 +13,7 @@ import { mockFail, mockInvalid, mockReply, mockReplyWithMeta } from "@core/mock/
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { BookingStatus } from "../../bookings/model/booking.model";
-import { cairoToday } from "../../offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import {
   PaymentReviewItem,
   PaymentReviewTab,

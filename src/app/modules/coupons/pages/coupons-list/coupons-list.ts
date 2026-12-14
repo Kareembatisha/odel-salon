@@ -25,14 +25,11 @@ import {
 } from "@shared/components/filter-select/filter-select.component";
 import { PageHeaderComponent } from "@shared/components/page-header/page-header.component";
 import { SearchInputComponent } from "@shared/components/search-input/search-input.component";
-import {
-  StatusBadgeComponent,
-  StatusBadgeVariant,
-} from "@shared/components/status-badge/status-badge.component";
+import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
 import { TabItem, TabsComponent } from "@shared/components/tabs/tabs.component";
 import { AuthService } from "../../../auth/service/auth.service";
 import { BranchesService } from "../../../branches/service/branches.service";
-import { formatOfferDateRange } from "../../../offers/utils/offer-dates.util";
+import { formatSalonDateRange } from "@shared/utils/salon-date.util";
 import { CouponListItem } from "../../model/coupon.model";
 import { CouponsService } from "../../service/coupons.service";
 import {
@@ -47,31 +44,8 @@ import {
   discountText,
   isCouponStopped,
 } from "../../utils/coupon-labels.util";
-import { COUPON_TABS, CouponTab } from "../../utils/coupon-status.util";
-
-/** One row of the table, formatted once per page and language. */
-export interface CouponRow {
-  id: number;
-  code: string;
-  name: string;
-  discount: string;
-  /** "Up to EGP 50" for a capped percent coupon. */
-  cap: string | null;
-  /** "Dec 1, 2026 – Dec 31, 2026" or "… – No end" (the card on a narrow screen). */
-  dates: string;
-  /** "Ends Dec 31, 2026" / "Starts Dec 20, 2026" — shown under the status badge. */
-  dateHint: string;
-  usage: string;
-  usagePercent: number;
-  hasLimit: boolean;
-  statusLabel: string;
-  statusVariant: StatusBadgeVariant;
-  usedCount: number;
-  canToggle: boolean;
-  stopped: boolean;
-  canDelete: boolean;
-  source: CouponListItem;
-}
+import { COUPON_TABS } from "../../utils/coupon-status.util";
+import { CouponRow, CouponTab } from "../../model/coupon-view.model";
 
 /**
  * Coupons screen — a table with status tabs (with the counts of every tab), server-side search and
@@ -257,7 +231,7 @@ export class CouponsList implements OnInit {
       name: lang === "ar" ? c.nameAr : c.nameEn,
       discount: discountText(c, lang, currency),
       cap: discountCapText(c, lang, currency, t),
-      dates: formatOfferDateRange(c.startDate, c.endDate, lang, t("COUPONS.NO_END")),
+      dates: formatSalonDateRange(c.startDate, c.endDate, lang, t("COUPONS.NO_END")),
       dateHint: couponDateHint(c, lang, t),
       usage: couponUsageText(c, lang, t("COUPONS.NO_LIMIT")),
       usagePercent: couponUsagePercent(c),

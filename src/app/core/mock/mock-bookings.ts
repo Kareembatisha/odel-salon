@@ -7,12 +7,8 @@ import {
   RefundStatus,
 } from "@modules/bookings/model/booking.model";
 import { ChairType } from "@modules/chairs/model/chair.model";
-import {
-  addMinutesToStartAt,
-  cairoNow,
-  cairoStartAt,
-} from "@modules/bookings/utils/booking-dates.util";
-import { addDays, cairoToday } from "../../modules/offers/utils/offer-dates.util";
+import { addMinutesToStartAt, cairoNow, cairoStartAt } from "@shared/utils/booking-dates.util";
+import { addDays, cairoToday } from "@shared/utils/salon-date.util";
 import { SEED_COUPON_SUMMER20, buildCouponSeed, couponDiscountFor } from "./mock-coupons";
 import type {
   MockBarber,

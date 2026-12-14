@@ -10,13 +10,7 @@ import {
   untracked,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from "@angular/forms";
+import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { TranslateModule } from "@ngx-translate/core";
 
 import { NotificationService } from "@core/services/notification.service";
@@ -40,21 +34,10 @@ import { PageHeaderComponent } from "@shared/components/page-header/page-header.
 import { SkeletonComponent } from "@shared/components/skeleton/skeleton.component";
 import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
 import { ProfileService } from "../../service/profile.service";
+import { differsFromCurrent, passwordsMatch } from "../../utils/profile-password.util";
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-
-function passwordsMatch(group: AbstractControl): ValidationErrors | null {
-  const next = group.get("newPassword")?.value ?? "";
-  const confirm = group.get("newPasswordConfirmation")?.value ?? "";
-  return confirm && next !== confirm ? { mismatch: true } : null;
-}
-
-function differsFromCurrent(group: AbstractControl): ValidationErrors | null {
-  const current = group.get("currentPassword")?.value ?? "";
-  const next = group.get("newPassword")?.value ?? "";
-  return current && next && current === next ? { sameAsCurrent: true } : null;
-}
 
 /**
  * Profile page — "who am I" (photo, name, contact) and "keep me safe" (password).

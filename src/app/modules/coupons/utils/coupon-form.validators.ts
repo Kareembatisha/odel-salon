@@ -1,6 +1,6 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from "@angular/forms";
 
-import { cairoToday, isValidDate } from "../../offers/utils/offer-dates.util";
+import { cairoToday, isValidDate } from "@shared/utils/salon-date.util";
 import {
   COUPON_AMOUNT_MAX,
   COUPON_CODE_MAX_LENGTH,

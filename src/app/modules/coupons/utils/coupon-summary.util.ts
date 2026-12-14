@@ -1,26 +1,9 @@
-import { BookingType } from "@modules/bookings/model/booking.model";
-import { formatOfferDate } from "../../offers/utils/offer-dates.util";
-import { formatPrice } from "../../services/utils/service-price.util";
+import { formatSalonDate } from "@shared/utils/salon-date.util";
+
 import { COUPON_BOOKING_TYPES, couponBookingTypeKey, discountText } from "./coupon-labels.util";
 import { CouponDetails, CouponListItem, DiscountType } from "../model/coupon.model";
-
-type Translate = (key: string, params?: object) => string;
-
-/** What the rule preview needs: the form's values, already parsed (null = not set / not valid yet). */
-export interface CouponRuleInput {
-  discountType: DiscountType;
-  discountValue: number | null;
-  maxDiscountAmount: number | null;
-  minOrderAmount: number | null;
-  startDate: string;
-  endDate: string | null;
-  usageLimit: number | null;
-  perCustomerLimit: number | null;
-  firstBookingOnly: boolean;
-  allBranches: boolean;
-  branchCount: number;
-  bookingTypes: BookingType[];
-}
+import { CouponRuleInput, Translate } from "../model/coupon-view.model";
+import { formatPrice } from "@shared/utils/price.util";
 
 /**
  * The rule as short sentences, for the form's side preview and the details page: what it takes
@@ -60,10 +43,10 @@ export function describeCouponRule(
     lines.push(
       rule.endDate
         ? t("COUPONS.RULE.BETWEEN", {
-            from: formatOfferDate(rule.startDate, lang),
-            to: formatOfferDate(rule.endDate, lang),
+            from: formatSalonDate(rule.startDate, lang),
+            to: formatSalonDate(rule.endDate, lang),
           })
-        : t("COUPONS.RULE.FROM", { from: formatOfferDate(rule.startDate, lang) }),
+        : t("COUPONS.RULE.FROM", { from: formatSalonDate(rule.startDate, lang) }),
     );
   }
   if (rule.firstBookingOnly) lines.push(t("COUPONS.RULE.FIRST_BOOKING"));

@@ -24,17 +24,15 @@ import { SkeletonComponent } from "@shared/components/skeleton/skeleton.componen
 import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
 import { TabItem, TabsComponent } from "@shared/components/tabs/tabs.component";
 import { AuthService } from "../../../auth/service/auth.service";
-import { cairoToday } from "../../../offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import { BarberAttendanceRow } from "../../model/barber.model";
 import { BarberAttendanceService } from "../../service/barber-attendance.service";
 import { formatAttendanceDate } from "../../utils/barber-attendance-date.util";
-import { localizedName } from "../../utils/barber-labels.util";
+import { localizedName } from "@shared/utils/localized-name.util";
+import { AttendanceFilter } from "../../model/barber-view.model";
 
 /** Skeleton cards shown while the first sheet loads. */
 const SKELETON_ROWS = [1, 2, 3, 4, 5, 6];
-
-/** The tabs over the sheet — a client-side filter, the sheet is one small page. */
-export type AttendanceFilter = "all" | "present" | "absent";
 const FILTERS: readonly AttendanceFilter[] = ["all", "present", "absent"];
 
 /**

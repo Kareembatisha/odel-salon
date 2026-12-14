@@ -5,20 +5,13 @@ import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse, PaginationMeta } from "@shared/model/api_response.model";
 import { TABLE_PAGE_SIZE } from "@shared/model/pagination.constants";
 import { BARBER_REPOSITORY } from "../../barbers/repository/barber.repository";
-import { ReviewListItem, ReviewsQuery } from "../model/review.model";
+import { ReviewListItem } from "../model/review.model";
 import { REVIEW_REPOSITORY } from "../repository/review.repository";
-import { ReviewTabKey, readReviewsSummary, reviewTabValue } from "../utils/review-tabs.util";
+import { readReviewsSummary, reviewTabValue } from "../utils/review-tabs.util";
+import { Filters, ReviewBarberOption, ReviewTabKey } from "../model/review-view.model";
 
 /** Most barbers one branch can list for the barber filter (the API's page-size ceiling). */
 const BARBER_OPTIONS_LIMIT = 100;
-
-/** A barber as the filter needs it. */
-export interface ReviewBarberOption {
-  id: number;
-  fullName: string;
-}
-
-type Filters = Pick<ReviewsQuery, "branchId" | "barberId" | "stars" | "lowRatingOnly" | "search">;
 
 /**
  * ReviewsService — state of the Reviews screen: the tab (with the counts of every tab), the

@@ -26,26 +26,10 @@ import { TABLE_PAGE_SIZE } from "@shared/model/pagination.constants";
 import { AuthService } from "../../../auth/service/auth.service";
 import { SupportMessage, SupportMessageStatus } from "../../model/support.model";
 import { SupportMessagesService } from "../../service/support-messages.service";
-import { SUPPORT_TABS, SupportTabKey } from "../../utils/support-tabs.util";
+import { SUPPORT_TABS } from "../../utils/support-tabs.util";
+import { SupportCard, SupportTabKey } from "../../model/support-view.model";
 
 const TAB_PANEL = "support-panel";
-
-/** One message card, formatted once per page and language. */
-export interface SupportCard {
-  id: number;
-  customerId: number;
-  customerName: string;
-  message: string;
-  isNew: boolean;
-  /** "Nov 30, 2026, 11:15 AM" (Cairo). */
-  date: string;
-  phone: string;
-  phoneHref: string | null;
-  email: string;
-  emailHref: string | null;
-  /** "Handled by Mona Adel · Nov 28, 2026, 9:02 PM"; `null` while New. */
-  handledText: string | null;
-}
 
 /**
  * Support messages (`/main/support/messages`) — what customers wrote from the app's Help & support.

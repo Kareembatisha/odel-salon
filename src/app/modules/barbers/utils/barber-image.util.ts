@@ -1,7 +1,5 @@
 import { BARBER_IMAGE_MAX_BYTES, BARBER_IMAGE_TYPES } from "../model/barber.model";
-
-/** Why a photo was refused client-side (the backend answers `400 Invalid image` otherwise). */
-export type BarberImageError = "type" | "size";
+import { BarberImageError } from "../model/barber-view.model";
 
 /**
  * Checks a chosen photo against the contract: JPG / PNG / WEBP, up to 5 MB.

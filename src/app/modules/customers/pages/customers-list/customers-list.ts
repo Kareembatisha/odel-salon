@@ -18,31 +18,19 @@ import {
 import { PageHeaderComponent } from "@shared/components/page-header/page-header.component";
 import { SearchInputComponent } from "@shared/components/search-input/search-input.component";
 import { TabItem, TabsComponent } from "@shared/components/tabs/tabs.component";
-import { formatBookingDate } from "../../../bookings/utils/booking-dates.util";
-import { localizedName } from "../../../barbers/utils/barber-labels.util";
-import { cairoToday } from "../../../offers/utils/offer-dates.util";
+import { formatBookingDate } from "@shared/utils/booking-dates.util";
+import { localizedName } from "@shared/utils/localized-name.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import { CustomerListItem, CustomerTab } from "../../model/customer.model";
 import { CustomersService } from "../../service/customers.service";
 import { CUSTOMER_TABS, lastVisitKey, lastVisitOf } from "../../utils/customer-labels.util";
+import { CustomerRow } from "../../model/customer-view.model";
 
 /** The one panel the tabs control (`aria-controls` / `aria-labelledby`). */
 const PANEL_ID = "customers-panel";
 
 /** Value of the "All branches" option (the API takes no branch then). */
 const ALL_BRANCHES = "";
-
-/** Everything one table row / card shows, worked out once per response and language. */
-export interface CustomerRow {
-  id: number;
-  name: string;
-  phone: string;
-  visits: string;
-  /** "Never", "Today", "Yesterday" or a date. */
-  lastVisit: string;
-  missed: string;
-  /** At least one no-show: the count is highlighted. */
-  hasMissed: boolean;
-}
 
 /**
  * CustomersList — the salon's customers (the app users who registered), with four tabs (All /

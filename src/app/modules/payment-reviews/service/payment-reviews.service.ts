@@ -3,7 +3,7 @@ import { Observable, Subscription, catchError, finalize, map, of, tap } from "rx
 
 import { NotificationService } from "@core/services/notification.service";
 import { PaginationMeta } from "@shared/model/api_response.model";
-import { BranchListItem } from "../../branches/model/branch.model";
+
 import { BranchesService } from "../../branches/service/branches.service";
 import { readPaymentReviewCounters } from "../../bookings/utils/booking-counters.util";
 import {
@@ -12,11 +12,10 @@ import {
   PaymentReviewsQuery,
 } from "../model/payment-review.model";
 import { PAYMENT_REVIEW_REPOSITORY } from "../repository/payment-review.repository";
+import { ReviewBranchOption } from "../model/payment-review-view.model";
 
 /** The API's default page size. */
 export const PAYMENT_REVIEWS_PAGE_SIZE = 20;
-
-export type ReviewBranchOption = Pick<BranchListItem, "id" | "nameAr" | "nameEn">;
 
 /**
  * State of the payment-review queue (`/main/bookings/payment-reviews`).

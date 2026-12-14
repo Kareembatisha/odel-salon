@@ -4,16 +4,9 @@ import { Observable, delay, of } from "rxjs";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { UpdateProfileRequest, UserProfile } from "../model/profile.model";
 import { IProfileRepository } from "./profile.repository";
+import { persistedUser } from "../utils/profile-mock.util";
 
 const MOCK_DELAY_MS = 600;
-
-function persistedUser(): { id?: number; fullName?: string; email?: string } {
-  try {
-    return JSON.parse(localStorage.getItem("odl_user") ?? "{}");
-  } catch {
-    return {};
-  }
-}
 
 /**
  * In-memory profile: seeded from the signed-in user, edits survive navigation

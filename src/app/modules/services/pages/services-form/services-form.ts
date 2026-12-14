@@ -26,17 +26,14 @@ import { ServiceBranchPricing, ServiceDetails } from "../../model/service.model"
 import { ServicesService } from "../../service/services.service";
 import { branchesArray, createServiceForm } from "../../utils/service-form.factory";
 import {
-  ServiceFormValue,
   applyBranchesToForm,
   applyServiceToForm,
   buildServicePayload,
 } from "../../utils/service-form.mapper";
 import { localizedName } from "../../utils/service-labels.util";
+import { FillField, ServiceFormValue } from "../../model/service-view.model";
 
 const LIST_ROUTE = "/main/services";
-
-/** The boxes of the "All branches" quick-fill row. */
-type FillField = "duration" | "regular" | "vip" | "home";
 
 /** Name field → validation error → translation key. */
 const NAME_ERRORS: Record<string, Record<string, string>> = {

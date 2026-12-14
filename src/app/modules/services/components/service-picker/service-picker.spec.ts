@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { LanguageService } from "@core/services/language.service";
 import { ServiceOption } from "../../model/service.model";
-import { ServicePicker, UnavailableService } from "./service-picker";
+import { ServicePicker } from "./service-picker";
+import { UnavailableService } from "../../model/service-view.model";
 
 const opt = (id: number, over: Partial<ServiceOption> = {}): ServiceOption => ({
   id,

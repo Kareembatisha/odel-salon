@@ -7,15 +7,9 @@ import { AppButtonComponent } from "@shared/components/app-button/app-button.com
 import { DetailsSectionComponent } from "@shared/components/details-section/details-section.component";
 import { FloatLabelInput } from "@shared/components/float-label-input/float-label-input";
 import { CancelReasonDraft, SETTINGS_LIMITS } from "../../model/settings.model";
-import { SettingsFormError, SettingsService } from "../../service/settings.service";
+import { SettingsService } from "../../service/settings.service";
 import { reasonNameError } from "../../utils/settings-validation.util";
-
-/** The reason being added (`index` null) or edited, as typed so far. */
-interface ReasonEditor {
-  index: number | null;
-  nameAr: string;
-  nameEn: string;
-}
+import { ReasonEditor, SettingsFormError } from "../../model/settings-view.model";
 
 const ITEM_ERROR = /^cancelReasons\[(\d+)\]\.(nameAr|nameEn)$/;
 

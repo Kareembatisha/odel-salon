@@ -1,22 +1,5 @@
 import { SUPPORT_LIMITS, SupportInfo } from "../model/support.model";
-
-/** The form's fields, all text: an empty box is a field that is not set. */
-export interface SupportDraft {
-  phone: string;
-  whatsapp: string;
-  email: string;
-  addressAr: string;
-  addressEn: string;
-  mapUrl: string;
-  facebook: string;
-  instagram: string;
-  tiktok: string;
-  x: string;
-  youtube: string;
-  snapchat: string;
-}
-
-export type SupportField = keyof SupportDraft;
+import { SupportDraft, SupportField } from "../model/support-view.model";
 
 export const SUPPORT_SOCIAL_FIELDS = [
   "facebook",

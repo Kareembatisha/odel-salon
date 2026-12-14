@@ -8,16 +8,9 @@ import { AuthService } from "../../auth/service/auth.service";
 import { SettingsData, SettingsDraft } from "../model/settings.model";
 import { SETTINGS_REPOSITORY } from "../repository/settings.repository";
 import { isDirty, toDraft, toUpdatePayload } from "../utils/settings-payload.util";
-import { FieldError, validateSettings } from "../utils/settings-validation.util";
-
-/** Where the page is: first read in flight, ready to edit, or the read failed (retry). */
-export type SettingsLoadState = "loading" | "ready" | "failed";
-
-/**
- * A problem to show under a field: one of ours (a key under `SETTINGS.ERRORS` + params, translated
- * by the page) or the server's own text (English only — shown as it came).
- */
-export type SettingsFormError = FieldError | { text: string };
+import { validateSettings } from "../utils/settings-validation.util";
+import { SettingsFormError, SettingsLoadState } from "../model/settings-view.model";
+import { textsOf } from "../utils/settings-errors.util";
 
 /**
  * The Settings page (`/main/settings`): reading the salon-wide settings, editing a draft of them and
@@ -181,13 +174,4 @@ export class SettingsService {
     );
     if (Object.keys(next).length !== Object.keys(current).length) this.serverErrors.set(next);
   }
-}
-
-/** The server's errors as one text per field (a framework may send a list of messages). */
-function textsOf(errors: ApiErrors | null | undefined): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [field, value] of Object.entries(errors ?? {})) {
-    out[field] = Array.isArray(value) ? value[0] : value;
-  }
-  return out;
 }

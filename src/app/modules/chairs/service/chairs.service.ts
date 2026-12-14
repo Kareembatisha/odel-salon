@@ -14,13 +14,7 @@ import {
 } from "../model/chair.model";
 import { CHAIR_REPOSITORY } from "../repository/chair.repository";
 import { readChairsSummary } from "../utils/chair-summary.util";
-
-// ============================================================
-// Constants
-// ============================================================
-
-/** Filters the list screen can change (everything in the query except paging). */
-export type ChairFilters = Partial<Pick<ChairsQuery, "search" | "branchId" | "type" | "isActive">>;
+import { ChairFilters } from "../model/chair-view.model";
 
 // ============================================================
 // Service

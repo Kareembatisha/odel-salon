@@ -18,7 +18,7 @@ import {
   OffersQuery,
   UpdateOfferPayload,
 } from "../../model/offer.model";
-import { addDays, cairoToday } from "../../utils/offer-dates.util";
+import { addDays, cairoToday } from "@shared/utils/salon-date.util";
 import { OFFER_REPOSITORY } from "../../repository/offer.repository";
 import { OffersList } from "./offers-list";
 

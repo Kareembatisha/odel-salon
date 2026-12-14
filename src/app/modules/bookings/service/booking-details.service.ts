@@ -6,11 +6,7 @@ import { ApiResponse } from "@shared/model/api_response.model";
 import { BARBER_REPOSITORY } from "../../barbers/repository/barber.repository";
 import { BookingDetails } from "../model/booking.model";
 import { BOOKING_REPOSITORY } from "../repository/booking.repository";
-import type { BookingBarberOption } from "./bookings.service";
-
-/** What reading one booking can come to — "gone" is not the same as "couldn't load". */
-export type BookingLoadResult =
-  { kind: "ok"; booking: BookingDetails } | { kind: "notFound" } | { kind: "failed" };
+import { BookingBarberOption, BookingLoadResult } from "../model/booking-view.model";
 
 /**
  * One booking (`/main/bookings/:id`): reading it and the actions on it — "End session", "Missed",

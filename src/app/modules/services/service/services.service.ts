@@ -13,7 +13,7 @@ import {
 
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse, PaginationMeta } from "@shared/model/api_response.model";
-import { BranchListItem } from "@modules/branches/model/branch.model";
+
 import { BRANCH_REPOSITORY } from "@modules/branches/repository/branch.repository";
 import { BranchesService } from "@modules/branches/service/branches.service";
 import {
@@ -26,12 +26,12 @@ import {
   ServiceOption,
   ServicePayload,
   SERVICES_MAX_PAGE_SIZE,
-  ServicesQuery,
   SetServiceStatusRequest,
 } from "../model/service.model";
 import { SERVICE_REPOSITORY } from "../repository/service.repository";
 import { toServiceOptions } from "../utils/service-option.util";
 import { readServicesSummary } from "../utils/service-summary.util";
+import { ListQuery, ServiceBranchOption, ServiceFilters } from "../model/service-view.model";
 
 // ============================================================
 // Constants
@@ -43,16 +43,6 @@ import { readServicesSummary } from "../utils/service-summary.util";
  * page-size standard (Step 02, decision D2). API contract: default 20, max 100.
  */
 const PAGE_SIZE = 20;
-
-/** A branch as the selector and the price grid need it. */
-export type ServiceBranchOption = Pick<BranchListItem, "id" | "nameAr" | "nameEn">;
-
-/** Filters the list screen can change (everything in the query except branch and paging). */
-export type ServiceFilters = Partial<
-  Pick<ServicesQuery, "search" | "isActive" | "isHomeAvailable">
->;
-
-type ListQuery = Omit<ServicesQuery, "branchId">;
 
 // ============================================================
 // Service

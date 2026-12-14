@@ -38,10 +38,9 @@ import { CopyPricesForm } from "../../components/copy-prices-form/copy-prices-fo
 import { ServiceListItem } from "../../model/service.model";
 import { ServicesService } from "../../service/services.service";
 import { localizedName } from "../../utils/service-labels.util";
-import { formatDuration, formatPrice } from "../../utils/service-price.util";
 
-/** The three bulk tools of the header / selection bar. */
-type BulkTool = "adjust" | "copy" | "status";
+import { BulkTool } from "../../model/service-view.model";
+import { formatDuration, formatPrice } from "@shared/utils/price.util";
 
 /** Placeholder stat cards shown until the first response brings the summary. */
 const SKELETON_STATS = [0, 1, 2, 3];

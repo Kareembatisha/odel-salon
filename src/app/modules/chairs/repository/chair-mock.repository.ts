@@ -17,6 +17,7 @@ import {
   UpdateChairPayload,
 } from "../model/chair.model";
 import { IChairRepository } from "./chair.repository";
+import { isChairType } from "../utils/chair-type.util";
 
 // ============================================================
 // Constants
@@ -24,23 +25,6 @@ import { IChairRepository } from "./chair.repository";
 
 /** Simulated network latency applied to every mock response (ms). */
 const MOCK_DELAY_MS = 450;
-
-// ============================================================
-// Mock Repository
-// ============================================================
-
-/**
- * In-memory implementation of {@link IChairRepository}.
- *
- * Reads from and writes to the shared {@link MockDb}, and keeps each branch's
- * `regularChairsCount` / `vipChairsCount` totals in sync so the Branches screen
- * stays consistent. It enforces the same business rules as the backend:
- * unique name per branch, and the "last active chair of an offered type in a
- * visible branch" lock (409) on deactivate / delete / change type.
- */
-/** The API's ChairTypeEnum only has Regular (0) and Vip (1). */
-const isChairType = (value: unknown): value is ChairType =>
-  value === ChairType.Regular || value === ChairType.Vip;
 
 @Injectable({ providedIn: "root" })
 export class ChairMockRepository implements IChairRepository {

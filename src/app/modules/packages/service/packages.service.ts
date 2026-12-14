@@ -4,30 +4,18 @@ import { Observable, Subscription, catchError, finalize, map, of, tap } from "rx
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse, PaginationMeta } from "@shared/model/api_response.model";
 import { CARD_PAGE_SIZE } from "@shared/model/pagination.constants";
-import { BranchListItem } from "@modules/branches/model/branch.model";
+
 import { BranchesService } from "@modules/branches/service/branches.service";
 import {
   CreatePackagePayload,
   DeletePackagesRequest,
   PackageDetails,
   PackageListItem,
-  PackagesQuery,
   UpdatePackagePayload,
 } from "../model/package.model";
 import { PACKAGE_REPOSITORY } from "../repository/package.repository";
 import { readPackagesSummary } from "../utils/package-summary.util";
-
-// ============================================================
-// Constants
-// ============================================================
-
-/** A branch as the selector and the form need it. */
-export type PackageBranchOption = Pick<BranchListItem, "id" | "nameAr" | "nameEn">;
-
-/** Filters the list screen can change (everything in the query except branch and paging). */
-export type PackageFilters = Partial<Pick<PackagesQuery, "search" | "isActive">>;
-
-type ListQuery = Omit<PackagesQuery, "branchId">;
+import { ListQuery, PackageBranchOption, PackageFilters } from "../model/package-view.model";
 
 // ============================================================
 // Service

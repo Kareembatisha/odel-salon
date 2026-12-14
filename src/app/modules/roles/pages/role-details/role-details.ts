@@ -23,13 +23,13 @@ import { RoleForm } from "../../components/role-form/role-form";
 import { PermissionModule, RoleDetails as RoleDetailsModel } from "../../model/role.model";
 import { RolesService } from "../../service/roles.service";
 import {
-  ModuleState,
   enabledValues,
   moduleState,
   sameSelection,
   setModule,
   setPermission,
 } from "../../utils/permission-matrix";
+import { ModuleState } from "../../model/role-view.model";
 
 /**
  * Role details — the permission matrix. The page edits a working copy; nothing is

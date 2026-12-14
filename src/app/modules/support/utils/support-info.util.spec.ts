@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { SupportInfo } from "../model/support.model";
 import {
-  SupportDraft,
   isSupportDirty,
   supportFieldOf,
   toSupportDraft,
@@ -10,6 +9,7 @@ import {
   validateSupport,
   validateSupportField,
 } from "./support-info.util";
+import { SupportDraft } from "../model/support-view.model";
 
 const INFO: SupportInfo = {
   phone: "19999",

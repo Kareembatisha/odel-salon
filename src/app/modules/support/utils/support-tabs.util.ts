@@ -1,8 +1,6 @@
 import { PaginationMeta } from "@shared/model/api_response.model";
 import { SupportMessageStatus, SupportMessagesSummary } from "../model/support.model";
-
-/** The inbox tabs, in order. */
-export type SupportTabKey = "all" | "new" | "handled";
+import { SupportTabKey } from "../model/support-view.model";
 
 export const SUPPORT_TABS: readonly SupportTabKey[] = ["all", "new", "handled"];
 

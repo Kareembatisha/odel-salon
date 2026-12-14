@@ -1,6 +1,6 @@
 import { PaginationMeta } from "@shared/model/api_response.model";
 import { OffersSummary } from "../model/offer.model";
-import { OfferTab } from "./offer-status.util";
+import { OfferTab } from "../model/offer-view.model";
 
 export const EMPTY_OFFERS_SUMMARY: OffersSummary = {
   all: 0,

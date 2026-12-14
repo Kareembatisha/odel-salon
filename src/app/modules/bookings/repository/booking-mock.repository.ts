@@ -29,7 +29,7 @@ import {
 } from "@core/mock/mock-responses";
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
-import { cairoToday } from "../../offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import {
   BookingDetails,
   BookingListItem,
@@ -38,7 +38,7 @@ import {
   BookingsQuery,
   RefundStatus,
 } from "../model/booking.model";
-import { bookingDay, cairoNow } from "../utils/booking-dates.util";
+import { bookingDay, cairoNow } from "@shared/utils/booking-dates.util";
 import { IBookingRepository } from "./booking.repository";
 
 /** Largest page the API serves. */

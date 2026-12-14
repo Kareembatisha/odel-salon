@@ -14,8 +14,10 @@ import {
   UpdatePoliciesPayload,
   UpdateSettingsPayload,
 } from "../model/settings.model";
-import { FieldError, validateSettings } from "../utils/settings-validation.util";
+import { validateSettings } from "../utils/settings-validation.util";
 import { ISettingsRepository } from "./settings.repository";
+import { FieldError } from "../model/settings-view.model";
+import { isoNow } from "../utils/settings-time.util";
 
 /** The messages the real API answers 400 with (English only, keyed by the field's error). */
 const MESSAGES: Record<string, (p?: Record<string, number>) => string> = {
@@ -30,8 +32,6 @@ const MESSAGES: Record<string, (p?: Record<string, number>) => string> = {
   REASONS_COUNT: (p) => `Add between ${p?.["min"]} and ${p?.["max"]} reasons`,
   REASONS_DUPLICATE: () => "Reason names must be unique",
 };
-
-const isoNow = (): string => new Date().toISOString();
 
 /**
  * In-memory implementation of {@link ISettingsRepository}.

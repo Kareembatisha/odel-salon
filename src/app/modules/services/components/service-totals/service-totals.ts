@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from "@an
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { LanguageService } from "@core/services/language.service";
-import { ServicesTotals } from "../../utils/service-option.util";
-import { formatDuration, formatPrice } from "../../utils/service-price.util";
+
+import { ServicesTotals } from "../../model/service-view.model";
+import { formatDuration, formatPrice } from "@shared/utils/price.util";
 
 /**
  * ServiceTotals — the "Before discount" box of a package / offer form: what the chosen

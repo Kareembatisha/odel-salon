@@ -1,4 +1,5 @@
 import { ServiceListItem, ServiceOption } from "../model/service.model";
+import { ServicesTotals } from "../model/service-view.model";
 
 /**
  * The services a package / offer can bundle for one branch: every ACTIVE, priced service,
@@ -19,15 +20,6 @@ export function toServiceOptions(rows: readonly ServiceListItem[]): ServiceOptio
       homePrice: row.pricing.isHomeAvailable ? row.pricing.homePrice : null,
     }))
     .sort((a, b) => a.id - b.id);
-}
-
-/** What the selected services cost on their own, per booking type ("Before discount"). */
-export interface ServicesTotals {
-  regular: number;
-  vip: number;
-  /** null when nothing is selected or any service isn't available for home visits. */
-  home: number | null;
-  durationMinutes: number;
 }
 
 /**

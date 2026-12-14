@@ -354,13 +354,13 @@ export const MAIN_ROUTES: Routes = [
   {
     path: "no-access",
     data: { breadcrumb: "NO_ACCESS.TITLE" },
-    loadComponent: () => import("./no-access/no-access").then((m) => m.NoAccess),
+    loadComponent: () => import("./no-access/pages/no-access/no-access").then((m) => m.NoAccess),
   },
 
   // Unknown URL under /main
   {
     path: "**",
     data: { breadcrumb: "NOT_FOUND.TITLE", inShell: true },
-    loadComponent: () => import("./not-found/not-found").then((m) => m.NotFound),
+    loadComponent: () => import("./not-found/pages/not-found/not-found").then((m) => m.NotFound),
   },
 ];

@@ -1,5 +1,6 @@
 import { BranchDayOfWeek, BranchWorkingHour } from "../model/branch.model";
 import { BRANCH_DAYS } from "./branch-form.factory";
+import { BranchOpenState } from "../model/branch-view.model";
 
 /** Working hours in the display order of the form (Saturday → Friday), whatever order the API used. */
 export function sortWorkingHours(hours: BranchWorkingHour[]): BranchWorkingHour[] {
@@ -50,18 +51,6 @@ function toMinutes(time: string | null): number {
 
   return h * 60 + m;
 }
-
-/**
- * Where the branch is right now, read from its working hours on the Cairo clock:
- *  - `open`    until `time` (HH:mm);
- *  - `closed`  and opens today at `time` (null when today's hours are over);
- *  - `dayOff`  today is a day off.
- * An overnight shift (closes after midnight) counts for the day it started on.
- */
-export type BranchOpenState =
-  | { status: "open"; time: string }
-  | { status: "closed"; time: string | null }
-  | { status: "dayOff"; time: null };
 
 export function branchOpenState(
   hours: BranchWorkingHour[],

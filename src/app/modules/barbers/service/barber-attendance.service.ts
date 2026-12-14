@@ -3,17 +3,12 @@ import { TranslateService } from "@ngx-translate/core";
 import { Observable, Subscription, catchError, finalize, map, of, tap } from "rxjs";
 
 import { NotificationService } from "@core/services/notification.service";
-import { BranchListItem } from "../../branches/model/branch.model";
+
 import { BranchesService } from "../../branches/service/branches.service";
-import { cairoToday } from "../../offers/utils/offer-dates.util";
+import { cairoToday } from "@shared/utils/salon-date.util";
 import { BarberAttendanceRow } from "../model/barber.model";
 import { BARBER_REPOSITORY } from "../repository/barber.repository";
-
-// ============================================================
-// Types
-// ============================================================
-
-export type AttendanceBranchOption = Pick<BranchListItem, "id" | "nameAr" | "nameEn">;
+import { AttendanceBranchOption } from "../model/barber-view.model";
 
 // ============================================================
 // Service

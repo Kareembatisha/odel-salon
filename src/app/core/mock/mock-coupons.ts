@@ -1,7 +1,7 @@
 import { BookingStatus, BookingType } from "@modules/bookings/model/booking.model";
 import { CouponStatus, DiscountType } from "@modules/coupons/model/coupon.model";
 import { deriveCouponStatus } from "@modules/coupons/utils/coupon-status.util";
-import { addDays, cairoToday } from "../../modules/offers/utils/offer-dates.util";
+import { addDays, cairoToday } from "@shared/utils/salon-date.util";
 import type { MockBooking, MockCoupon } from "./mock-db";
 
 /**

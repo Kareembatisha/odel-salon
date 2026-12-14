@@ -6,7 +6,6 @@ import {
   ViewEncapsulation,
   afterNextRender,
   effect,
-  inject,
   input,
   output,
   signal,

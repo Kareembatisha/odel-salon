@@ -7,16 +7,14 @@ import { TABLE_PAGE_SIZE } from "@shared/model/pagination.constants";
 import {
   CouponDetails,
   CouponListItem,
-  CouponsQuery,
   CreateCouponPayload,
   DeleteCouponsRequest,
   UpdateCouponPayload,
 } from "../model/coupon.model";
 import { COUPON_REPOSITORY } from "../repository/coupon.repository";
 import { isCouponStopped } from "../utils/coupon-labels.util";
-import { CouponTab, readCouponsSummary, statusesForTab } from "../utils/coupon-status.util";
-
-type ListQuery = Omit<CouponsQuery, "statuses">;
+import { readCouponsSummary, statusesForTab } from "../utils/coupon-status.util";
+import { CouponTab, ListQuery } from "../model/coupon-view.model";
 
 /**
  * CouponsService — state of the Coupons screen: the status tab (with the counts of every tab),

@@ -28,13 +28,10 @@ import {
 } from "@shared/components/filter-select/filter-select.component";
 import { PageHeaderComponent } from "@shared/components/page-header/page-header.component";
 import { SearchInputComponent } from "@shared/components/search-input/search-input.component";
-import {
-  StatusBadgeComponent,
-  StatusBadgeVariant,
-} from "@shared/components/status-badge/status-badge.component";
+import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
 import { TabItem, TabsComponent } from "@shared/components/tabs/tabs.component";
-import { localizedName } from "../../../barbers/utils/barber-labels.util";
-import { formatPrice } from "../../../services/utils/service-price.util";
+import { localizedName } from "@shared/utils/localized-name.util";
+
 import {
   BookingListItem,
   BookingStatus,
@@ -42,8 +39,8 @@ import {
   BookingType,
   RefundStatus,
 } from "../../model/booking.model";
-import { BookingsPreset, BookingsService } from "../../service/bookings.service";
-import { formatBookingDate, formatBookingTime } from "../../utils/booking-dates.util";
+import { BookingsService } from "../../service/bookings.service";
+import { formatBookingDate, formatBookingTime } from "@shared/utils/booking-dates.util";
 import {
   BOOKING_STATUSES,
   BOOKING_TYPES,
@@ -57,6 +54,8 @@ import {
   paymentMethodKey,
   refundStatusKey,
 } from "../../utils/booking-labels.util";
+import { BookingRow, BookingsPreset } from "../../model/booking-view.model";
+import { formatPrice } from "@shared/utils/price.util";
 
 /** The one panel the tabs control (`aria-controls` / `aria-labelledby`). */
 const PANEL_ID = "bookings-panel";
@@ -68,33 +67,6 @@ const TABS: ReadonlyArray<[BookingTab, string]> = [
   [BookingTab.Upcoming, "BOOKINGS.TAB.UPCOMING"],
   [BookingTab.Past, "BOOKINGS.TAB.PAST"],
 ];
-
-/** Everything one table row / card shows, worked out once per response and language. */
-export interface BookingRow {
-  id: number;
-  number: string;
-  /** Regular bookings show no badge — only VIP and Home do. */
-  typeLabel: string | null;
-  typeVariant: StatusBadgeVariant;
-  date: string;
-  time: string;
-  customerName: string;
-  customerPhone: string;
-  services: string;
-  barber: string;
-  /** What the customer transferred; "Paid with points" when nothing was (method Points). */
-  amount: string;
-  paidWithPoints: boolean;
-  methodLabel: string;
-  methodIcon: string;
-  statusLabel: string;
-  statusVariant: StatusBadgeVariant;
-  /** "Refund waiting · EGP 96" — Cancelled / Expired / Missed bookings only. */
-  refundText: string | null;
-  refundWaiting: boolean;
-  /** "EGP 24 fee" — missed bookings only. */
-  feeText: string | null;
-}
 
 /**
  * BookingsList — the bookings of ONE branch (the first one by default) with period tabs
