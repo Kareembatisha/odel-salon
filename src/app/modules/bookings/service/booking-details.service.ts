@@ -4,6 +4,7 @@ import { Observable, catchError, finalize, map, of, tap } from "rxjs";
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { BARBER_REPOSITORY } from "../../barbers/repository/barber.repository";
+import { CARD_REFUND_REPOSITORY } from "../../card-refunds/repository/card-refund.repository";
 import { BookingDetails } from "../model/booking.model";
 import { BOOKING_REPOSITORY } from "../repository/booking.repository";
 import { BookingBarberOption, BookingLoadResult } from "../model/booking-view.model";
@@ -26,6 +27,7 @@ import { BookingBarberOption, BookingLoadResult } from "../model/booking-view.mo
 export class BookingDetailsService {
   private readonly repository = inject(BOOKING_REPOSITORY);
   private readonly barberRepository = inject(BARBER_REPOSITORY);
+  private readonly cardRefundRepository = inject(CARD_REFUND_REPOSITORY);
   private readonly notify = inject(NotificationService);
 
   /** Counter, not a boolean: one finishing can't clear `saving` while another is still running. */
@@ -74,6 +76,16 @@ export class BookingDetailsService {
   /** Moves the booking to another barber at the same time. */
   reassignBarber(id: number, barberId: number): Observable<boolean> {
     return this.run(this.repository.reassignBarber(id, barberId), "BOOKINGS.BARBER_CHANGED");
+  }
+
+  /** "Retry refund" on a Card booking whose automatic refund to Paymob failed. */
+  retryCardRefund(paymentId: number): Observable<boolean> {
+    return this.run(this.cardRefundRepository.retryCardRefund(paymentId), "CARD_REFUNDS.RETRY_SUCCESS");
+  }
+
+  /** "Refunded from Paymob": records a refund already sent by hand; does not call Paymob. */
+  markCardRefunded(paymentId: number): Observable<boolean> {
+    return this.run(this.cardRefundRepository.markCardRefunded(paymentId), "CARD_REFUNDS.MARK_SUCCESS");
   }
 
   /**

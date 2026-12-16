@@ -90,6 +90,12 @@ function reportData(over: Partial<ReportData["summary"]> = {}): ReportData {
       { type: 1, count: 82, percent: 29.2 },
       { type: 2, count: 25, percent: 8.9 },
     ],
+    paymentMethods: [
+      { method: 0, revenue: 23535, percent: 45, bookingsCount: 126 },
+      { method: 1, revenue: 11506, percent: 22, bookingsCount: 62 },
+      { method: 3, revenue: 12029, percent: 23, bookingsCount: 65 },
+      { method: 2, revenue: 5230, percent: 10, bookingsCount: 28 },
+    ],
     mostBooked: [
       {
         itemType: ReportItemType.Service,

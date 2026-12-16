@@ -33,6 +33,8 @@ export function buildSettingsSeed(): SettingsData {
     noShowAlertThreshold: 3,
     instaPayEnabled: true,
     walletsEnabled: true,
+    cardEnabled: true,
+    cardGatewayConfigured: true,
     paymentReviewMinutes: 30,
     updatedAt: "2026-11-26T10:15:00Z",
   };

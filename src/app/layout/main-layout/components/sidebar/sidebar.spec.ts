@@ -118,7 +118,7 @@ describe("Sidebar", () => {
       const sidebar = create();
       expect(sidebar.badge(item("todayBookingsCount"))).toBeNull(); // not loaded yet
 
-      counters.set({ todayBookingsCount: 42, paymentReviewsCount: 0, lowRatingsCount: 120 });
+      counters.set({ todayBookingsCount: 42, paymentReviewsCount: 0, cardRefundIssuesCount: 0, lowRatingsCount: 120 });
       expect(sidebar.badge(item("todayBookingsCount"))).toBe("42");
       expect(sidebar.badge(item("paymentReviewsCount"))).toBeNull();
       expect(sidebar.badge(item("lowRatingsCount"))).toBe("99+");
@@ -127,7 +127,7 @@ describe("Sidebar", () => {
     it("writes the badge with the language's digits", () => {
       const sidebar = create();
       TestBed.inject(LanguageService).setLang("ar");
-      counters.set({ todayBookingsCount: 42, paymentReviewsCount: 0, lowRatingsCount: 120 });
+      counters.set({ todayBookingsCount: 42, paymentReviewsCount: 0, cardRefundIssuesCount: 0, lowRatingsCount: 120 });
 
       expect(sidebar.badge(item("todayBookingsCount"))).toBe("٤٢");
       expect(sidebar.badge(item("lowRatingsCount"))).toBe("٩٩+");

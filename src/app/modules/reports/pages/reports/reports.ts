@@ -34,7 +34,7 @@ import {
 } from "@shared/components/segmented/segmented.component";
 import { SkeletonComponent } from "@shared/components/skeleton/skeleton.component";
 import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
-import { BookingType } from "@modules/bookings/model/booking.model";
+import { BookingType, PaymentMethod } from "@modules/bookings/model/booking.model";
 import { BranchesService } from "../../../branches/service/branches.service";
 import { addDays, cairoToday } from "@shared/utils/salon-date.util";
 import { PeakHoursComponent } from "../../components/peak-hours/peak-hours.component";
@@ -63,6 +63,12 @@ const TYPES: ReadonlyArray<[BookingType, string]> = [
   [BookingType.Vip, "VIP"],
   [BookingType.Home, "HOME"],
 ];
+const PAYMENT_METHOD_KEYS: Record<PaymentMethod, string> = {
+  [PaymentMethod.InstaPay]: "BOOKINGS.PAYMENT_METHOD.INSTAPAY",
+  [PaymentMethod.MobileWallet]: "BOOKINGS.PAYMENT_METHOD.WALLET",
+  [PaymentMethod.Card]: "BOOKINGS.PAYMENT_METHOD.CARD",
+  [PaymentMethod.Points]: "BOOKINGS.PAYMENT_METHOD.POINTS",
+};
 const ITEM_TYPE_KEYS: Record<ReportItemType, string> = {
   [ReportItemType.Service]: "REPORTS.ITEM_TYPE.SERVICE",
   [ReportItemType.Package]: "REPORTS.ITEM_TYPE.PACKAGE",
@@ -206,6 +212,20 @@ export class ReportsPage implements OnInit {
       badge: null,
       value: `${count(t.count, lang)} · ${percent(t.percent, lang)}`,
       width: t.percent,
+    }));
+  });
+
+  protected readonly paymentMethodRows = computed<ShareRow[]>(() => {
+    const r = this.report();
+    if (!r) return [];
+    const lang = this.language.currentLang();
+    const currency = this.translate.instant("SERVICES.CURRENCY");
+    return r.paymentMethods.map((m) => ({
+      key: String(m.method),
+      label: this.translate.instant(PAYMENT_METHOD_KEYS[m.method]),
+      badge: null,
+      value: `${money(m.revenue, lang, currency)} · ${percent(m.percent, lang)}`,
+      width: m.percent,
     }));
   });
 

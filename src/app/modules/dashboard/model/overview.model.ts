@@ -102,7 +102,10 @@ export interface OverviewNeedsAction {
     oldestWaitingMinutes: number | null;
     targetMinutes: number;
   };
+  /** InstaPay / wallet refunds only — card refunds are automatic (see `cardRefundIssues`). */
   refunds: { count: number; amount: number };
+  /** Card refunds that failed in this branch; opens the failed card refunds list. */
+  cardRefundIssues: { count: number; amount: number };
   lowRatings: { count: number; days: number };
   homeVisits: {
     count: number;
@@ -156,4 +159,5 @@ export interface OverviewCounters {
   todayBookingsCount: number;
   paymentReviewsCount: number;
   lowRatingsCount: number;
+  cardRefundIssuesCount: number;
 }

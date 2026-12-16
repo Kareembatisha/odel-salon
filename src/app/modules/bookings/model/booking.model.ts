@@ -3,8 +3,8 @@
  * Mirrors API Contract — Admin Bookings (GET /bookings, GET /bookings/{id},
  * PATCH /bookings/{id}/complete) and its additions: Admin Booking Cancellation (PATCH
  * /bookings/{id}/cancel) and Admin Booking Actions (PATCH /bookings/{id}/no-show, PATCH
- * /bookings/{id}/barber). The payment-review queue shares these enums and building blocks (see
- * `modules/payment-reviews`).
+ * /bookings/{id}/barber). The payment-review queue and the "Failed card refunds" screen share
+ * these enums and building blocks (see `modules/payment-reviews` and `modules/card-refunds`).
  *
  * `startAt` is salon-local (Cairo) time WITHOUT an offset (`yyyy-MM-ddTHH:mm:ss`): never feed it to
  * `new Date()` — use `utils/booking-dates.util.ts`.
@@ -52,6 +52,17 @@ export enum PaymentMethod {
   MobileWallet = 1,
   /** Paid fully with loyalty points: nothing was transferred (`totalPrice` 0) and there is no proof. */
   Points = 2,
+  /** Visa / Mastercard / Meeza via Paymob. Confirmed and refunded automatically — see `payment.card`. */
+  Card = 3,
+}
+
+/** `payment.card.status` — set only when `payment.method` is Card. */
+export enum CardPaymentStatus {
+  Paid = 1,
+  /** Refunded back to the card. */
+  Refunded = 3,
+  /** The automatic refund failed; show `failureMessage` and the retry actions. */
+  RefundFailed = 4,
 }
 
 /** RefundStatusEnum — also the `refundStatus` filter of GET /bookings. */
@@ -88,6 +99,25 @@ export interface BookingListPayment {
   method: PaymentMethod;
   /** What the customer TRANSFERRED (after any coupon and points discount). 0 = paid fully with points. */
   totalPrice: number;
+}
+
+/** `payment.card` — set only when `payment.method` is Card, otherwise null. */
+export interface BookingCardPayment {
+  /** What the retry / mark-refunded actions and the failed-refunds list use. */
+  paymentId: number;
+  /** What to search for in the Paymob dashboard, along with `transactionId`. */
+  reference: string;
+  transactionId: number;
+  cardBrand: string;
+  cardLast4: string;
+  /** UTC ISO (an audit timestamp, unlike the salon-local `startAt`). */
+  paidAt: string;
+  status: CardPaymentStatus;
+  refundAmount: number;
+  /** UTC ISO; null until refunded. */
+  refundedAt: string | null;
+  /** Set only when `status` is RefundFailed. */
+  failureMessage: string | null;
 }
 
 /** GET /bookings → data[] */
@@ -135,6 +165,8 @@ export interface BookingsQuery {
   dateTo?: string;
   /** 0 (Waiting) is a real filter — omit the field for "all bookings". */
   refundStatus?: RefundStatus;
+  /** Repeated in the query string: `?paymentMethods=0&paymentMethods=3`. Empty/omitted = every method. */
+  paymentMethods?: PaymentMethod[];
   /** Booking number (`#OD-000482`, `OD-000482` or `482`), customer name or phone. */
   search?: string;
   /**
@@ -167,6 +199,8 @@ export interface BookingDetailsPayment extends BookingListPayment {
   pointsUsed: number;
   /** The discount those points gave, in EGP (0 when none). */
   pointsDiscount: number;
+  /** Set only when `method` is Card, otherwise null. */
+  card: BookingCardPayment | null;
 }
 
 export interface BookingDetailsCustomer extends BookingCustomerSummary {
@@ -211,8 +245,15 @@ export interface BookingActions {
   canComplete: boolean;
   /** Shows "Missed" (Mark Booking No-Show): refused (409) once the session was started. */
   canNoShow: boolean;
-  /** Shows "Refund sent" (Mark Booking Refunded): a refund is owed (`refund.status` is Waiting). */
+  /**
+   * Shows "Refund sent" (Mark Booking Refunded): a refund is owed (`refund.status` is Waiting).
+   * Always false for a Card booking — its refund is automatic (see `canRetryCardRefund` instead).
+   */
   canMarkRefunded: boolean;
+  /** Shows "Retry refund" on a Card booking whose automatic refund failed. */
+  canRetryCardRefund: boolean;
+  /** Shows "Refunded from Paymob" on a Card booking whose automatic refund failed. */
+  canMarkCardRefunded: boolean;
   /** Shows "Cancel booking": PendingReview / Confirmed and not ended yet. */
   canCancel: boolean;
   /** Shows "Change barber" (PATCH /bookings/{id}/barber): PendingReview / Confirmed, not ended — always equals `canCancel`. */

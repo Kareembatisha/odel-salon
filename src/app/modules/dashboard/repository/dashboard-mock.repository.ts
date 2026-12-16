@@ -5,6 +5,7 @@ import { MockDb } from "@core/mock/mock-db";
 import { mockReply } from "@core/mock/mock-responses";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { cairoToday } from "@shared/utils/salon-date.util";
+import { CardPaymentStatus } from "../../bookings/model/booking.model";
 import {
   OverviewBarberStatus,
   OverviewBookingStatus,
@@ -37,6 +38,7 @@ export class DashboardMockRepository implements IDashboardRepository {
     const date = cairoToday();
     const at = (time: string): string => `${date}T${time}:00`;
     const name = (nameEn: string, nameAr: string) => ({ nameAr, nameEn });
+    const cardRefundIssues = this.cardRefundIssues(branchId);
 
     return mockReply<OverviewData>({
       branch: { id: branch.id, nameAr: branch.nameAr, nameEn: branch.nameEn },
@@ -122,6 +124,7 @@ export class DashboardMockRepository implements IDashboardRepository {
       needsAction: {
         paymentReviews: { count: 5, lateCount: 2, oldestWaitingMinutes: 39, targetMinutes: 30 },
         refunds: { count: 3, amount: 376 },
+        cardRefundIssues,
         lowRatings: { count: 2, days: 7 },
         homeVisits: {
           count: 2,
@@ -170,7 +173,21 @@ export class DashboardMockRepository implements IDashboardRepository {
     return mockReply<OverviewCounters>({
       todayBookingsCount: 42,
       paymentReviewsCount: 5,
+      cardRefundIssuesCount: this.cardRefundIssues().count,
       lowRatingsCount: 2,
     });
+  }
+
+  /** Counts/sums `db.bookings` whose card refund failed, across every branch or just one. */
+  private cardRefundIssues(branchId?: number): { count: number; amount: number } {
+    const failed = this.db.bookings.filter(
+      (b) =>
+        b.cardPayment?.status === CardPaymentStatus.RefundFailed &&
+        (branchId === undefined || b.branchId === branchId),
+    );
+    return {
+      count: failed.length,
+      amount: failed.reduce((sum, b) => sum + (b.cardPayment?.refundAmount ?? 0), 0),
+    };
   }
 }

@@ -7,7 +7,7 @@
  * 0 = Sunday … 6 = Saturday.
  */
 
-import { BookingType } from "@modules/bookings/model/booking.model";
+import { BookingType, PaymentMethod } from "@modules/bookings/model/booking.model";
 
 /** A custom range is at most this many days (inclusive). */
 export const REPORT_MAX_CUSTOM_DAYS = 366;
@@ -141,6 +141,14 @@ export interface BookingTypeShare {
   percent: number;
 }
 
+/** Always four, in the order InstaPay, MobileWallet, Card, Points (count/revenue 0 when none). */
+export interface PaymentMethodShare {
+  method: PaymentMethod;
+  revenue: number;
+  percent: number;
+  bookingsCount: number;
+}
+
 export interface MostBookedItem {
   itemType: ReportItemType;
   id: number;
@@ -184,6 +192,7 @@ export interface ReportData {
   summary: ReportSummary;
   revenue: RevenueReport;
   bookingTypes: BookingTypeShare[];
+  paymentMethods: PaymentMethodShare[];
   /** Up to 6 booking lines, most booked first. */
   mostBooked: MostBookedItem[];
   peakHours: PeakHours;

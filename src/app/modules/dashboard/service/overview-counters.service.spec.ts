@@ -23,7 +23,14 @@ describe("OverviewCountersService", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     getCounters = vi.fn(() =>
-      of(ok({ todayBookingsCount: 42, paymentReviewsCount: 5, lowRatingsCount: 2 })),
+      of(
+        ok({
+          todayBookingsCount: 42,
+          paymentReviewsCount: 5,
+          cardRefundIssuesCount: 0,
+          lowRatingsCount: 2,
+        }),
+      ),
     );
     TestBed.configureTestingModule({
       providers: [{ provide: DASHBOARD_REPOSITORY, useValue: { getCounters } }],

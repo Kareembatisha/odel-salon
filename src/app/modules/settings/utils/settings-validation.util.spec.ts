@@ -117,14 +117,27 @@ describe("validateSettings", () => {
   });
 
   it("keeps at least one payment method on, reporting it on walletsEnabled", () => {
-    expect(errorsOf({ instaPayEnabled: false, walletsEnabled: false })["walletsEnabled"]).toEqual({
+    expect(
+      errorsOf({ instaPayEnabled: false, walletsEnabled: false, cardEnabled: false })[
+        "walletsEnabled"
+      ],
+    ).toEqual({
       key: "PAYMENT_REQUIRED",
     });
     expect(
-      errorsOf({ instaPayEnabled: false, walletsEnabled: true })["walletsEnabled"],
+      errorsOf({ instaPayEnabled: false, walletsEnabled: true, cardEnabled: false })[
+        "walletsEnabled"
+      ],
     ).toBeUndefined();
     expect(
-      errorsOf({ instaPayEnabled: true, walletsEnabled: false })["walletsEnabled"],
+      errorsOf({ instaPayEnabled: true, walletsEnabled: false, cardEnabled: false })[
+        "walletsEnabled"
+      ],
+    ).toBeUndefined();
+    expect(
+      errorsOf({ instaPayEnabled: false, walletsEnabled: false, cardEnabled: true })[
+        "walletsEnabled"
+      ],
     ).toBeUndefined();
   });
 
@@ -178,6 +191,7 @@ describe("validateSettings", () => {
       noShowFeePercent: 500,
       instaPayEnabled: false,
       walletsEnabled: false,
+      cardEnabled: false,
     });
 
     expect(Object.keys(errors).sort()).toEqual([

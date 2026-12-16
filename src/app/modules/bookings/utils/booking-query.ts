@@ -19,6 +19,7 @@ export function buildBookingsParams(q: BookingsQuery): HttpParams {
   if (q.dateFrom) params = params.set("dateFrom", q.dateFrom);
   if (q.dateTo) params = params.set("dateTo", q.dateTo);
   if (q.refundStatus !== undefined) params = params.set("refundStatus", q.refundStatus);
+  for (const method of new Set(q.paymentMethods ?? [])) params = params.append("paymentMethods", method);
   if (q.customerId !== undefined) params = params.set("customerId", q.customerId);
   if (q.couponId !== undefined) params = params.set("couponId", q.couponId);
   const search = q.search?.trim();

@@ -28,6 +28,8 @@ import { CustomerApiRepository } from "@modules/customers/repository/customer-ap
 import { CUSTOMER_REPOSITORY } from "@modules/customers/repository/customer.repository";
 import { PaymentReviewApiRepository } from "@modules/payment-reviews/repository/payment-review-api.repository";
 import { PAYMENT_REVIEW_REPOSITORY } from "@modules/payment-reviews/repository/payment-review.repository";
+import { CardRefundApiRepository } from "@modules/card-refunds/repository/card-refund-api.repository";
+import { CARD_REFUND_REPOSITORY } from "@modules/card-refunds/repository/card-refund.repository";
 import { UserApiRepository } from "@modules/users/repository/user-api.repository";
 import { USER_REPOSITORY } from "@modules/users/repository/user.repository";
 import { RoleApiRepository } from "@modules/roles/repository/role-api.repository";
@@ -62,6 +64,7 @@ export const DATA_PROVIDERS: Provider[] = [
   { provide: BOOKING_REPOSITORY, useClass: BookingApiRepository },
   { provide: CUSTOMER_REPOSITORY, useClass: CustomerApiRepository },
   { provide: PAYMENT_REVIEW_REPOSITORY, useClass: PaymentReviewApiRepository },
+  { provide: CARD_REFUND_REPOSITORY, useClass: CardRefundApiRepository },
   { provide: USER_REPOSITORY, useClass: UserApiRepository },
   { provide: ROLE_REPOSITORY, useClass: RoleApiRepository },
   { provide: PROFILE_REPOSITORY, useClass: ProfileApiRepository },

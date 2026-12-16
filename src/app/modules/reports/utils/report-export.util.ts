@@ -22,6 +22,11 @@ export function reportLines(report: ReportData, barbers: BarberReportRow[]): str
     "BY BOOKING TYPE",
     ...report.bookingTypes.map((t) => `Type ${t.type}: ${t.count} (${t.percent} %)`),
     "",
+    "BY PAYMENT METHOD",
+    ...report.paymentMethods.map(
+      (m) => `Method ${m.method}: EGP ${m.revenue}, ${m.bookingsCount} bookings (${m.percent} %)`,
+    ),
+    "",
     "MOST BOOKED",
     ...report.mostBooked.map((m) => `${m.nameEn}: ${m.count}`),
     "",
@@ -57,6 +62,11 @@ export function reportCsv(report: ReportData, barbers: BarberReportRow[]): strin
       "By booking type",
       ["Type", "Count", "Percent"],
       report.bookingTypes.map((t) => [t.type, t.count, t.percent]),
+    ),
+    ...table(
+      "By payment method",
+      ["Method", "Revenue", "Bookings", "Percent"],
+      report.paymentMethods.map((m) => [m.method, m.revenue, m.bookingsCount, m.percent]),
     ),
     ...table(
       "Most booked",

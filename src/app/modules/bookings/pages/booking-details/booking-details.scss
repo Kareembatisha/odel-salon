@@ -243,6 +243,25 @@
   margin-bottom: v.$space-3;
 }
 
+.card-number {
+  margin: v.$space-2 0 0;
+  font-variant-numeric: tabular-nums;
+  color: v.$text-secondary;
+}
+
+.card-failure {
+  margin: v.$space-2 0 0;
+  color: v.$danger-text;
+  font-size: v.$text-sm;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2;
+  margin-top: v.$space-3;
+}
+
 // ── Customer ────────────────────────────────────────────
 .customer {
   display: flex;

@@ -269,6 +269,19 @@ export class Overview {
         link: this.link(BOOKING, "/main/bookings", { refundStatus: 0 }),
       },
       {
+        id: "cardRefundIssues",
+        icon: "pi pi-credit-card",
+        tone: n.cardRefundIssues.count > 0 ? "danger" : "neutral",
+        title: this.t("OVERVIEW.METRIC.CARD_REFUND_ISSUES"),
+        sub: this.t("OVERVIEW.ACTION.CARD_REFUNDS_TO_SEND", {
+          count: count(n.cardRefundIssues.count, lang),
+          amount: money(n.cardRefundIssues.amount, lang, currency),
+        }),
+        count: n.cardRefundIssues.count,
+        countText: count(n.cardRefundIssues.count, lang),
+        link: this.link(BOOKING, "/main/bookings/card-refunds"),
+      },
+      {
         id: "lowRatings",
         icon: "pi pi-star",
         tone: n.lowRatings.count > 0 ? "warning" : "neutral",

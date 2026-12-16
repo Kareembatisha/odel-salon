@@ -46,6 +46,8 @@ export class SettingsService {
   readonly saving = computed(() => this.pendingSaves() > 0);
   /** The read-only floor of "Minimum notice" (customers can cancel until this long before). */
   readonly cancellationCutoffMinutes = computed(() => this.saved()?.cancellationCutoffMinutes ?? 0);
+  /** The read-only "Paymob keys are set up on the server" flag behind the Card toggle. */
+  readonly cardGatewayConfigured = computed(() => this.saved()?.cardGatewayConfigured ?? false);
   /** UTC ISO of the last save (the "All saved" badge); null if never saved. */
   readonly updatedAt = computed(() => this.saved()?.updatedAt ?? null);
 
@@ -165,7 +167,7 @@ export class SettingsService {
 
     const touched = new Set(patched);
     // Turning one payment method on also fixes "at least one must stay enabled" (reported on wallets).
-    if (touched.has("instaPayEnabled")) touched.add("walletsEnabled");
+    if (touched.has("instaPayEnabled") || touched.has("cardEnabled")) touched.add("walletsEnabled");
 
     const next = Object.fromEntries(
       Object.entries(current).filter(

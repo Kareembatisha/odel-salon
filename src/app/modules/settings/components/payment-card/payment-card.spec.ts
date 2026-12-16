@@ -9,18 +9,32 @@ const switches = (c: Awaited<ReturnType<typeof mountCard>>) =>
   c.all("[role=switch]") as HTMLButtonElement[];
 
 describe("SettingsPaymentCard", () => {
-  it("shows InstaPay and mobile wallets, each with what it means", async () => {
+  it("shows InstaPay, mobile wallets and card, each with what it means", async () => {
     const c = await mountCard(SettingsPaymentCard);
 
     expect(c.all(".toggle__title").map((t) => t.textContent)).toEqual([
       "InstaPay",
       "Mobile wallets",
+      "Card (Visa / Mastercard / Meeza)",
     ]);
     expect(c.all(".toggle__hint")[0].textContent).toContain("InstaPay address");
     expect(c.all(".toggle__hint")[1].textContent).toBe(
       "Vodafone Cash · Orange Cash · Etisalat Cash",
     );
-    expect(switches(c).map((s) => s.getAttribute("aria-checked"))).toEqual(["true", "true"]);
+    expect(c.all(".toggle__hint")[2].textContent).toContain("Paymob");
+    expect(switches(c).map((s) => s.getAttribute("aria-checked"))).toEqual([
+      "true",
+      "true",
+      "true",
+    ]);
+  });
+
+  it("shows the not-configured hint when Paymob isn't set up on the server", async () => {
+    const c = await mountCard(SettingsPaymentCard, {
+      data: settingsFixture({ cardGatewayConfigured: false }),
+    });
+
+    expect(c.all(".toggle__hint")[2].textContent).toBe("Paymob isn’t set up on the server yet");
   });
 
   it("shows the review time with its explanation, and writes what is typed", async () => {
@@ -45,12 +59,14 @@ describe("SettingsPaymentCard", () => {
     expect(c.q(".problem")).toBeNull();
   });
 
-  it("warns at once when both are off, and the warning goes when one is back on", async () => {
+  it("warns at once when every method is off, and the warning goes when one is back on", async () => {
     const c = await mountCard(SettingsPaymentCard);
 
     switches(c)[0].click();
     await c.settle();
     switches(c)[1].click();
+    await c.settle();
+    switches(c)[2].click();
     await c.settle();
     expect(c.q(".problem")?.textContent?.trim()).toBe("Keep at least one payment method on");
 
@@ -59,9 +75,9 @@ describe("SettingsPaymentCard", () => {
     expect(c.q(".problem")).toBeNull();
   });
 
-  it("does not send both off: Save stops and the warning stays", async () => {
+  it("does not send every method off: Save stops and the warning stays", async () => {
     const c = await mountCard(SettingsPaymentCard, {
-      data: settingsFixture({ instaPayEnabled: false, walletsEnabled: true }),
+      data: settingsFixture({ instaPayEnabled: false, walletsEnabled: true, cardEnabled: false }),
     });
     switches(c)[1].click();
     await c.settle();
@@ -118,6 +134,7 @@ describe("SettingsPaymentCard", () => {
     expect(c.all(".toggle__title").map((t) => t.textContent)).toEqual([
       "إنستا باي",
       "المحافظ الإلكترونية",
+      "بطاقة (فيزا / ماستركارد / ميزة)",
     ]);
   });
 });

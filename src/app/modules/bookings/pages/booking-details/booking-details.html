@@ -179,6 +179,31 @@
             }
           </app-details-section>
         }
+
+        <!-- Card bookings only: Paymob's own confirmation / refund status. -->
+        @if (view()!.card; as card) {
+          <app-details-section [title]="'BOOKINGS.DETAILS.CARD_PAYMENT' | translate">
+            <app-status-badge dsAction [variant]="card.statusVariant">{{ card.statusLabel }}</app-status-badge>
+            <p class="card-number" dir="ltr">{{ card.cardLabel }}</p>
+            @if (card.failureMessage) {
+              <p class="card-failure">{{ card.failureMessage }}</p>
+            }
+            @if (canManage() && (view()!.canRetryCardRefund || view()!.canMarkCardRefunded)) {
+              <div class="card-actions">
+                @if (view()!.canRetryCardRefund) {
+                  <app-button variant="primary" iconClass="pi pi-refresh" [disabled]="saving()" (clicked)="askRetryCardRefund()">
+                    {{ 'CARD_REFUNDS.RETRY' | translate }}
+                  </app-button>
+                }
+                @if (view()!.canMarkCardRefunded) {
+                  <app-button variant="secondary" iconClass="pi pi-check" [disabled]="saving()" (clicked)="askMarkCardRefunded()">
+                    {{ 'CARD_REFUNDS.MARK_REFUNDED' | translate }}
+                  </app-button>
+                }
+              </div>
+            }
+          </app-details-section>
+        }
       </div>
 
       <aside class="side">
@@ -287,6 +312,18 @@
       [busy]="saving()"
       (confirm)="confirmNoShow()"
       (cancel)="noShowOpen.set(false)"
+    />
+
+    <app-confirm-modal
+      [isOpen]="markCardRefundedOpen()"
+      variant="primary"
+      [title]="'CARD_REFUNDS.MARK_TITLE' | translate"
+      [message]="markCardRefundedMessage()"
+      [confirmLabel]="'CARD_REFUNDS.MARK_CONFIRM' | translate"
+      [cancelLabel]="'COMMON.CANCEL' | translate"
+      [busy]="saving()"
+      (confirm)="confirmMarkCardRefunded()"
+      (cancel)="markCardRefundedOpen.set(false)"
     />
 
     <app-reject-dialog

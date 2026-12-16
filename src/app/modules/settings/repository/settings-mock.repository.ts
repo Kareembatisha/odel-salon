@@ -67,8 +67,9 @@ export class SettingsMockRepository implements ISettingsRepository {
     this.db.settings = {
       ...current,
       ...payload,
-      // the read-only value and the discount value (ignored when there is no limit)
+      // the read-only values and the discount value (ignored when there is no limit)
       cancellationCutoffMinutes: current.cancellationCutoffMinutes,
+      cardGatewayConfigured: current.cardGatewayConfigured,
       pointsDiscountLimitValue:
         payload.pointsDiscountLimit === PointsDiscountLimit.None
           ? null

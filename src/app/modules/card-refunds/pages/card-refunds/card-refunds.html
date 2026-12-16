@@ -1,0 +1,165 @@
+<div class="odl-page">
+  <app-page-header
+    [title]="'CARD_REFUNDS.TITLE' | translate"
+    [subtitle]="'CARD_REFUNDS.SUBTITLE' | translate"
+  />
+
+  <div class="toolbar">
+    <app-filter-select
+      [label]="'CARD_REFUNDS.BRANCH' | translate"
+      [options]="branchOptions()"
+      [value]="branchValue()"
+      (changed)="onBranch($event)"
+    />
+    @if (totalOwedText()) {
+      <span class="chip chip--total">
+        <i class="pi pi-credit-card" aria-hidden="true"></i>
+        {{ totalOwedText() }}
+      </span>
+    }
+  </div>
+
+  <!-- Polite live region: says what the list shows after every branch / page change. -->
+  <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement() }}</p>
+
+  @if (hasError() && !rows().length) {
+    <div class="odl-card"><app-failed-state (retry)="reload()" /></div>
+  } @else {
+    <!-- A reload failed but the last page is still on screen: say so, keep the rows. -->
+    @if (hasError()) {
+      <div class="odl-card stale"><app-failed-state [compact]="true" (retry)="reload()" /></div>
+    }
+
+    <app-data-table
+      [data]="tableRows()"
+      [totalRecords]="meta()?.totalCount ?? 0"
+      [page]="meta()?.currentPage ?? 1"
+      [pageSize]="meta()?.pageSize ?? 20"
+      [loading]="busy()"
+      [caption]="'CARD_REFUNDS.TITLE' | translate"
+      [emptyTitle]="'CARD_REFUNDS.EMPTY_TITLE' | translate"
+      [emptyDescription]="'CARD_REFUNDS.EMPTY_TEXT' | translate"
+      emptyIcon="pi pi-credit-card"
+      (pageChange)="onPage($event)"
+    >
+      <ng-template odlCol="booking" [label]="'CARD_REFUNDS.COL.BOOKING' | translate" width="140px" let-row>
+        @if (row.canOpenBooking) {
+          <a
+            class="number"
+            [routerLink]="['/main/bookings', row.bookingId]"
+            [attr.aria-label]="'CARD_REFUNDS.VIEW_BOOKING' | translate: { number: row.bookingNumber }"
+          >{{ row.bookingNumber }}</a>
+        } @else {
+          <span class="cell-text">{{ row.bookingNumber }}</span>
+        }
+      </ng-template>
+      <ng-template odlCol="branch" [label]="'CARD_REFUNDS.COL.BRANCH' | translate" width="130px" let-row>
+        <span class="cell-text">{{ row.branch }}</span>
+      </ng-template>
+      <ng-template odlCol="customer" [label]="'CARD_REFUNDS.COL.CUSTOMER' | translate" width="180px" let-row>
+        <span class="stack">
+          <span class="cell-text strong" [attr.title]="row.customerName">{{ row.customerName }}</span>
+          <a class="phone muted" dir="ltr" [attr.href]="'tel:' + row.customerPhone">{{ row.customerPhone }}</a>
+        </span>
+      </ng-template>
+      <ng-template odlCol="card" [label]="'CARD_REFUNDS.COL.CARD' | translate" width="140px" let-row>
+        <span class="cell-text" dir="ltr">{{ row.cardLabel }}</span>
+      </ng-template>
+      <ng-template odlCol="amount" [label]="'CARD_REFUNDS.COL.AMOUNT' | translate" width="110px" let-row>
+        <span class="strong u-num">{{ row.amount }}</span>
+      </ng-template>
+      <ng-template odlCol="failure" [label]="'CARD_REFUNDS.COL.FAILURE' | translate" width="22%" let-row>
+        <span class="cell-text" [attr.title]="row.failureMessage">{{ row.failureMessage }}</span>
+      </ng-template>
+      <ng-template odlCol="dates" [label]="'CARD_REFUNDS.COL.FAILED_AT' | translate" width="170px" let-row>
+        <span class="stack">
+          <span class="cell-text u-num">{{ row.failedAt }}</span>
+          <span class="muted u-num">{{ 'CARD_REFUNDS.COL.PAID_AT' | translate }}: {{ row.paidAt }}</span>
+        </span>
+      </ng-template>
+      <ng-template odlCol="actions" label="" width="230px" let-row>
+        <div class="row-actions">
+          <app-button
+            variant="secondary"
+            size="sm"
+            iconClass="pi pi-refresh"
+            [loading]="isPending(row)"
+            [disabled]="isPending(row)"
+            (clicked)="retry(row)"
+          >
+            {{ 'CARD_REFUNDS.RETRY' | translate }}
+          </app-button>
+          <app-button
+            variant="ghost"
+            size="sm"
+            iconClass="pi pi-check"
+            [disabled]="isPending(row)"
+            (clicked)="askMarkRefunded(row)"
+          >
+            {{ 'CARD_REFUNDS.MARK_REFUNDED' | translate }}
+          </app-button>
+        </div>
+      </ng-template>
+
+      <!-- Narrow viewport (< 768px): same data, laid out as a card. -->
+      <ng-template odlCard let-row>
+        <div class="card__top">
+          @if (row.canOpenBooking) {
+            <a class="number" [routerLink]="['/main/bookings', row.bookingId]">{{ row.bookingNumber }}</a>
+          } @else {
+            <span class="cell-text">{{ row.bookingNumber }}</span>
+          }
+          <span class="card__spacer"></span>
+          <span class="strong u-num">{{ row.amount }}</span>
+        </div>
+
+        <div class="card__who">
+          <span class="strong">{{ row.customerName }}</span>
+          <a class="phone muted" dir="ltr" [attr.href]="'tel:' + row.customerPhone">{{ row.customerPhone }}</a>
+        </div>
+
+        <div class="card__meta">
+          <span><i class="pi pi-building" aria-hidden="true"></i>{{ row.branch }}</span>
+          <span dir="ltr"><i class="pi pi-credit-card" aria-hidden="true"></i>{{ row.cardLabel }}</span>
+          <span class="card__failure"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ row.failureMessage }}</span>
+        </div>
+
+        <div class="row-actions">
+          <app-button
+            variant="secondary"
+            size="sm"
+            iconClass="pi pi-refresh"
+            [fullWidth]="true"
+            [loading]="isPending(row)"
+            [disabled]="isPending(row)"
+            (clicked)="retry(row)"
+          >
+            {{ 'CARD_REFUNDS.RETRY' | translate }}
+          </app-button>
+          <app-button
+            variant="ghost"
+            size="sm"
+            iconClass="pi pi-check"
+            [fullWidth]="true"
+            [disabled]="isPending(row)"
+            (clicked)="askMarkRefunded(row)"
+          >
+            {{ 'CARD_REFUNDS.MARK_REFUNDED' | translate }}
+          </app-button>
+        </div>
+      </ng-template>
+    </app-data-table>
+  }
+
+  <app-confirm-modal
+    [isOpen]="markTarget() !== null"
+    variant="primary"
+    [title]="'CARD_REFUNDS.MARK_TITLE' | translate"
+    [message]="markMessage()"
+    [confirmLabel]="'CARD_REFUNDS.MARK_CONFIRM' | translate"
+    [cancelLabel]="'COMMON.CANCEL' | translate"
+    [busy]="markTarget() !== null && isPending(markTarget()!)"
+    (confirm)="confirmMarkRefunded()"
+    (cancel)="cancelMarkRefunded()"
+  />
+</div>

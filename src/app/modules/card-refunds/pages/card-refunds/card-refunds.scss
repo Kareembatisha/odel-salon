@@ -1,0 +1,112 @@
+@use "styles/variables" as v;
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-3;
+  min-height: 42px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  height: 42px;
+  padding-inline: v.$space-3;
+  border-radius: v.$radius-md;
+  font-size: v.$text-base;
+
+  &--total {
+    background: v.$warning-bg;
+    color: v.$warning-text;
+    font-weight: v.$fw-medium;
+  }
+}
+
+.stale {
+  padding: 0;
+}
+
+// Two-line cells: the main value, then a muted detail.
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  line-height: v.$lh-snug;
+}
+.strong {
+  font-weight: v.$fw-semibold;
+}
+.muted {
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
+}
+
+.number {
+  color: inherit;
+  font-weight: v.$fw-semibold;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  unicode-bidi: isolate;
+}
+a.number:hover {
+  color: v.$primary-text;
+  text-decoration: underline;
+}
+a.number:focus-visible {
+  outline: 2px solid v.$primary;
+  outline-offset: 2px;
+  border-radius: v.$radius-xs;
+}
+.phone {
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  unicode-bidi: isolate;
+  &:hover {
+    color: v.$primary-text;
+    text-decoration: underline;
+  }
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2;
+}
+
+// ── Card layout (narrow viewport) ─────────────────────
+.card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-2;
+}
+.card__spacer {
+  flex: 1;
+}
+.card__who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-block: v.$space-2;
+}
+.card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
+  margin-bottom: v.$space-3;
+
+  .pi {
+    margin-inline-end: v.$space-2;
+    color: v.$text-muted;
+  }
+}
+.card__failure {
+  color: v.$danger-text;
+}

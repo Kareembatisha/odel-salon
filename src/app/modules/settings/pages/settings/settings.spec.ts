@@ -435,7 +435,12 @@ describe("SettingsPage", () => {
     it("focuses the first field that needs attention, in page order, and sends nothing", async () => {
       await open();
       // problems in Booking (slot) and Payment (both methods off): Booking comes first
-      service().update({ slotMinutes: 1, instaPayEnabled: false, walletsEnabled: false });
+      service().update({
+        slotMinutes: 1,
+        instaPayEnabled: false,
+        walletsEnabled: false,
+        cardEnabled: false,
+      });
       await settle();
 
       button("Save settings")!.click();
@@ -451,7 +456,7 @@ describe("SettingsPage", () => {
 
     it("scrolls to a problem under no box, like the payment warning", async () => {
       await open();
-      service().update({ instaPayEnabled: false, walletsEnabled: false });
+      service().update({ instaPayEnabled: false, walletsEnabled: false, cardEnabled: false });
       await settle();
 
       button("Save settings")!.click();

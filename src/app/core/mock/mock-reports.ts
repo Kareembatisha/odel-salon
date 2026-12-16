@@ -1,9 +1,10 @@
-import { BookingType } from "@modules/bookings/model/booking.model";
+import { BookingType, PaymentMethod } from "@modules/bookings/model/booking.model";
 import {
   BarberReportRow,
   BookingTypeShare,
   BranchComparisonRow,
   MostBookedItem,
+  PaymentMethodShare,
   PeakHours,
   REPORT_DAILY_BARS_MAX_DAYS,
   ReportData,
@@ -42,6 +43,19 @@ const TYPE_SHARE: Record<BookingType, number> = {
   [BookingType.Regular]: 0.62,
   [BookingType.Vip]: 0.29,
   [BookingType.Home]: 0.09,
+};
+/** In the contract's fixed order: InstaPay, MobileWallet, Card, Points. */
+const PAYMENT_METHOD_ORDER = [
+  PaymentMethod.InstaPay,
+  PaymentMethod.MobileWallet,
+  PaymentMethod.Card,
+  PaymentMethod.Points,
+];
+const PAYMENT_METHOD_SHARE: Record<PaymentMethod, number> = {
+  [PaymentMethod.InstaPay]: 0.45,
+  [PaymentMethod.MobileWallet]: 0.22,
+  [PaymentMethod.Card]: 0.23,
+  [PaymentMethod.Points]: 0.1,
 };
 /** Average income of one completed booking, and the no-show fee. */
 const AVG_TICKET = 210;
@@ -183,6 +197,28 @@ function bookingTypeShares(stats: Stats, type: BookingType | undefined): Booking
   return order.map((t, i) => ({
     type: t,
     count: counts[i],
+    percent: stats.bookings > 0 ? round1((counts[i] / stats.bookings) * 100) : 0,
+  }));
+}
+
+function paymentMethodShares(stats: Stats): PaymentMethodShare[] {
+  const counts = PAYMENT_METHOD_ORDER.map((m) =>
+    Math.round(stats.bookings * PAYMENT_METHOD_SHARE[m]),
+  );
+  // rounding must not change the total: the difference goes to the biggest group
+  const diff = stats.bookings - counts.reduce((a, b) => a + b, 0);
+  if (counts.length) counts[counts.indexOf(Math.max(...counts))] += diff;
+
+  const revenues = PAYMENT_METHOD_ORDER.map((m) =>
+    Math.round(stats.revenue * PAYMENT_METHOD_SHARE[m] * 100) / 100,
+  );
+  const revenueDiff = Math.round((stats.revenue - revenues.reduce((a, b) => a + b, 0)) * 100) / 100;
+  if (revenues.length) revenues[revenues.indexOf(Math.max(...revenues))] += revenueDiff;
+
+  return PAYMENT_METHOD_ORDER.map((method, i) => ({
+    method,
+    revenue: revenues[i],
+    bookingsCount: counts[i],
     percent: stats.bookings > 0 ? round1((counts[i] / stats.bookings) * 100) : 0,
   }));
 }
@@ -350,6 +386,7 @@ export function buildMockReport(db: MockDb, q: ReportQuery, today?: string): Rep
       closedDays: [FRIDAY],
     },
     bookingTypes: bookingTypeShares(stats, q.type),
+    paymentMethods: paymentMethodShares(stats),
     mostBooked: mostBooked(db, stats),
     peakHours: peakHours(stats),
     branches: branchRows(db, period, q.type),

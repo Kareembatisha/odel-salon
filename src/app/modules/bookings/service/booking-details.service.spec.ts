@@ -33,6 +33,7 @@ const details = (): BookingDetails => ({
     couponDiscount: 0,
     pointsUsed: 0,
     pointsDiscount: 0,
+    card: null,
   },
   customer: {
     fullName: "Ahmed Hassan",
@@ -48,6 +49,8 @@ const details = (): BookingDetails => ({
     canStart: false,
     canNoShow: true,
     canMarkRefunded: false,
+    canRetryCardRefund: false,
+    canMarkCardRefunded: false,
     canCancel: false,
     canReassign: false,
   },

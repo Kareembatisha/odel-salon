@@ -1,0 +1,185 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from "@angular/core";
+import { Router, RouterLink } from "@angular/router";
+import { TranslateModule, TranslateService } from "@ngx-translate/core";
+
+import { LanguageService } from "@core/services/language.service";
+import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
+import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
+import {
+  DataTableCardDirective,
+  DataTableColumnDirective,
+  DataTableComponent,
+} from "@shared/components/data-table/data-table.component";
+import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
+import {
+  FilterOption,
+  FilterSelectComponent,
+} from "@shared/components/filter-select/filter-select.component";
+import { PageHeaderComponent } from "@shared/components/page-header/page-header.component";
+import { formatCairoDateTime } from "@shared/utils/booking-dates.util";
+import { localizedName } from "@shared/utils/localized-name.util";
+import { formatPrice } from "@shared/utils/price.util";
+
+import { CardRefundRow } from "../../model/card-refund-view.model";
+import { FailedCardRefund } from "../../model/card-refund.model";
+import { CardRefundsService } from "../../service/card-refunds.service";
+
+/**
+ * "Failed card refunds" (`/main/bookings/card-refunds`) — card refunds Paymob couldn't send
+ * automatically, across every branch by default. Each row offers "Retry refund" (tries Paymob
+ * again) or "Refunded from Paymob" (records a refund already sent by hand from the dashboard,
+ * behind a confirm dialog — it does not call Paymob).
+ *
+ * The service reloads the list itself once either action resolves (success or failure): a row's
+ * refund either just succeeded (it leaves the list) or the row was already out of date.
+ */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: "app-card-refunds",
+  standalone: true,
+  imports: [
+    RouterLink,
+    TranslateModule,
+    PageHeaderComponent,
+    FilterSelectComponent,
+    DataTableComponent,
+    DataTableColumnDirective,
+    DataTableCardDirective,
+    FailedStateComponent,
+    AppButtonComponent,
+    ConfirmModalComponent,
+  ],
+  templateUrl: "./card-refunds.html",
+  styleUrl: "./card-refunds.scss",
+})
+export class CardRefundsPage implements OnInit {
+  private readonly service = inject(CardRefundsService);
+  private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
+  private readonly language = inject(LanguageService);
+
+  protected readonly rows = this.service.rows;
+  protected readonly meta = this.service.meta;
+  protected readonly branches = this.service.branches;
+  protected readonly loading = this.service.loading;
+  protected readonly branchesLoading = this.service.branchesLoading;
+  protected readonly hasError = this.service.hasError;
+  protected readonly branchId = this.service.branchId;
+  protected readonly counters = this.service.counters;
+
+  protected readonly busy = computed(() => this.loading() || this.branchesLoading());
+
+  protected readonly branchOptions = computed<FilterOption[]>(() => {
+    const lang = this.language.currentLang();
+    return [
+      { value: "", label: this.translate.instant("CARD_REFUNDS.ALL_BRANCHES") },
+      ...this.branches().map((b) => ({ value: String(b.id), label: localizedName(b, lang) })),
+    ];
+  });
+
+  protected readonly branchValue = computed(() => {
+    const id = this.branchId();
+    return id === undefined ? "" : String(id);
+  });
+
+  protected readonly tableRows = computed<CardRefundRow[]>(() => {
+    const lang = this.language.currentLang();
+    const currency = this.translate.instant("SERVICES.CURRENCY");
+    return this.rows().map((r) => this.toRow(r, lang, currency));
+  });
+
+  protected readonly totalOwedText = computed(() => {
+    const c = this.counters();
+    if (!c) return "";
+    const lang = this.language.currentLang();
+    const currency = this.translate.instant("SERVICES.CURRENCY");
+    return this.translate.instant("CARD_REFUNDS.TOTAL_OWED", {
+      count: c.count,
+      amount: formatPrice(c.amount, lang, currency),
+    });
+  });
+
+  protected readonly announcement = computed(() => {
+    const meta = this.meta();
+    if (this.loading() || this.hasError() || meta === null) return "";
+    this.language.currentLang();
+    return this.translate.instant(
+      meta.totalCount === 0 ? "CARD_REFUNDS.RESULTS_NONE" : "CARD_REFUNDS.RESULTS",
+      { count: this.rows().length, total: meta.totalCount },
+    );
+  });
+
+  /** The row whose "Refunded from Paymob" confirm dialog is open, or `null`. */
+  protected readonly markTarget = signal<CardRefundRow | null>(null);
+
+  ngOnInit(): void {
+    this.service.initialize();
+  }
+
+  protected onBranch(value: string): void {
+    this.service.selectBranch(value === "" ? undefined : Number(value));
+  }
+
+  protected onPage(page: number): void {
+    this.service.setPage(page);
+  }
+
+  protected reload(): void {
+    this.service.load();
+  }
+
+  protected isPending(row: CardRefundRow): boolean {
+    return this.service.isPending(row.paymentId);
+  }
+
+  protected retry(row: CardRefundRow): void {
+    this.service.retry(row.paymentId).subscribe();
+  }
+
+  protected askMarkRefunded(row: CardRefundRow): void {
+    this.markTarget.set(row);
+  }
+
+  protected cancelMarkRefunded(): void {
+    this.markTarget.set(null);
+  }
+
+  protected confirmMarkRefunded(): void {
+    const row = this.markTarget();
+    if (!row) return;
+    this.service.markRefunded(row.paymentId).subscribe(() => this.markTarget.set(null));
+  }
+
+  protected markMessage(): string {
+    const row = this.markTarget();
+    if (!row) return "";
+    return this.translate.instant("CARD_REFUNDS.MARK_MESSAGE", {
+      amount: row.amount,
+      name: row.customerName,
+      number: row.bookingNumber,
+    });
+  }
+
+  protected openBooking(row: CardRefundRow): void {
+    if (!row.canOpenBooking) return;
+    this.router.navigate(["/main/bookings", row.bookingId]);
+  }
+
+  private toRow(r: FailedCardRefund, lang: string, currency: string): CardRefundRow {
+    return {
+      id: r.paymentId,
+      paymentId: r.paymentId,
+      bookingId: r.bookingId,
+      bookingNumber: r.bookingNumber,
+      canOpenBooking: r.canOpenBooking,
+      branch: localizedName(r.branch, lang),
+      customerName: r.customer.fullName,
+      customerPhone: r.customer.phoneNumber,
+      cardLabel: `${r.cardBrand} •••• ${r.cardLast4}`,
+      amount: formatPrice(r.amount, lang, currency),
+      failureMessage: r.failureMessage,
+      paidAt: formatCairoDateTime(r.paidAt, lang),
+      failedAt: formatCairoDateTime(r.failedAt, lang),
+    };
+  }
+}

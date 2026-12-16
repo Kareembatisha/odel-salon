@@ -53,6 +53,7 @@ function details(over: Partial<BookingDetails> = {}): BookingDetails {
       couponDiscount: 0,
       pointsUsed: 0,
       pointsDiscount: 0,
+      card: null,
     },
     customer: {
       fullName: "Ahmed Hassan",
@@ -68,6 +69,8 @@ function details(over: Partial<BookingDetails> = {}): BookingDetails {
       canStart: false,
       canNoShow: true,
       canMarkRefunded: false,
+      canRetryCardRefund: false,
+      canMarkCardRefunded: false,
       canCancel: false,
       canReassign: false,
     },
@@ -195,6 +198,8 @@ describe("BookingDetailsPage", () => {
     canStart: false,
     canNoShow: false,
     canMarkRefunded: false,
+    canRetryCardRefund: false,
+    canMarkCardRefunded: false,
     canCancel: false,
     canReassign: false,
   };
@@ -562,6 +567,7 @@ describe("BookingDetailsPage", () => {
           couponDiscount: 0,
           pointsUsed: 0,
           pointsDiscount: 0,
+          card: null,
         },
       });
       await open();
@@ -582,6 +588,7 @@ describe("BookingDetailsPage", () => {
           couponDiscount: 0,
           pointsUsed: 400,
           pointsDiscount: 40,
+          card: null,
         },
       });
       await open();
@@ -605,6 +612,7 @@ describe("BookingDetailsPage", () => {
           couponDiscount: 50,
           pointsUsed: 400,
           pointsDiscount: 40,
+          card: null,
         },
       });
       await open();
@@ -629,6 +637,7 @@ describe("BookingDetailsPage", () => {
           couponDiscount: 50,
           pointsUsed: 0,
           pointsDiscount: 0,
+          card: null,
         },
       });
       await open();
@@ -658,6 +667,7 @@ describe("BookingDetailsPage", () => {
           couponDiscount: 0,
           pointsUsed: 3400,
           pointsDiscount: 340,
+          card: null,
         },
       });
       await open();
@@ -678,6 +688,7 @@ describe("BookingDetailsPage", () => {
           couponDiscount: 0,
           pointsUsed: 400,
           pointsDiscount: 40,
+          card: null,
         },
       });
       await open();
@@ -698,6 +709,7 @@ describe("BookingDetailsPage", () => {
           couponDiscount: 0,
           pointsUsed: 400,
           pointsDiscount: 40,
+          card: null,
         },
       });
       await open();
@@ -843,6 +855,8 @@ describe("BookingDetailsPage", () => {
           canStart: false,
           canNoShow: true,
           canMarkRefunded: false,
+          canRetryCardRefund: false,
+          canMarkCardRefunded: false,
           canCancel: true,
           canReassign: true,
         },
@@ -869,6 +883,8 @@ describe("BookingDetailsPage", () => {
           canStart: false,
           canNoShow: false,
           canMarkRefunded: false,
+          canRetryCardRefund: false,
+          canMarkCardRefunded: false,
           canCancel: true,
           canReassign: true,
         },
@@ -932,6 +948,8 @@ describe("BookingDetailsPage", () => {
           canStart: false,
           canNoShow: true,
           canMarkRefunded: false,
+          canRetryCardRefund: false,
+          canMarkCardRefunded: false,
           canCancel: true,
           canReassign: true,
         },

@@ -111,7 +111,7 @@ export function validateSettings(
 
   checkRange(errors, "noShowAlertThreshold", draft.noShowAlertThreshold, L.noShowAlertThreshold);
 
-  if (!draft.instaPayEnabled && !draft.walletsEnabled) {
+  if (!draft.instaPayEnabled && !draft.walletsEnabled && !draft.cardEnabled) {
     errors["walletsEnabled"] = { key: "PAYMENT_REQUIRED" };
   }
   checkRange(errors, "paymentReviewMinutes", draft.paymentReviewMinutes, L.paymentReviewMinutes);

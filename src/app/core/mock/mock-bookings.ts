@@ -1,8 +1,10 @@
 import {
+  BookingCardPayment,
   BookingRefund,
   BookingStatus,
   BookingType,
   CancelReason,
+  CardPaymentStatus,
   PaymentMethod,
   RefundStatus,
 } from "@modules/bookings/model/booking.model";
@@ -136,6 +138,23 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+/**
+ * Marks a Card booking's refund as sent to the card — the automatic refund on cancel / no-show
+ * (always succeeds in the mock), and a successful "Retry refund" / "Refunded from Paymob". Mirrors
+ * `refund.status` to Sent when the booking has one (cancel / no-show already gave it a refund row).
+ */
+export function settleCardRefund(b: MockBooking, now: Date): void {
+  if (!b.cardPayment) return;
+  b.cardPayment = {
+    ...b.cardPayment,
+    status: CardPaymentStatus.Refunded,
+    refundedAt: now.toISOString(),
+    failureMessage: null,
+  };
+  b.cardRefundFailedAt = null;
+  if (b.refund) b.refund = { ...b.refund, status: RefundStatus.Sent };
+}
+
 /** Refund still owed — the "Waiting" counter and the "Refund sent" action. */
 export function isRefundWaiting(b: MockBooking): boolean {
   return b.refund?.status === RefundStatus.Waiting;
@@ -202,21 +221,26 @@ const METHOD_LABEL: Record<PaymentMethod, string> = {
   [PaymentMethod.InstaPay]: "InstaPay transfer",
   [PaymentMethod.MobileWallet]: "Mobile wallet transfer",
   [PaymentMethod.Points]: "Points",
+  [PaymentMethod.Card]: "Card payment",
 };
 
 const METHOD_COLOR: Record<PaymentMethod, string> = {
   [PaymentMethod.InstaPay]: "#0f766e",
   [PaymentMethod.MobileWallet]: "#b45309",
   [PaymentMethod.Points]: "#475569",
+  [PaymentMethod.Card]: "#1d4ed8",
 };
 
 /**
  * A receipt-style image as a `data:` URL (works offline, no files to serve). The amount on it is the
  * amount due minus `proofShortfall`, so a "wrong amount" proof can be reviewed and rejected.
- * `null` for a booking paid fully with points — there is no screenshot.
+ * `null` for a booking paid fully with points or by card — there is no screenshot (a card booking is
+ * confirmed by the payment itself, never by a reviewed proof).
  */
 export function paymentProofUrl(b: MockBooking, branch: MockBranch | undefined): string | null {
-  if (b.paymentMethod === PaymentMethod.Points) return null;
+  if (b.paymentMethod === PaymentMethod.Points || b.paymentMethod === PaymentMethod.Card) {
+    return null;
+  }
   const sent = bookingTotal(b) - b.proofShortfall;
   const slug = (branch?.nameEn ?? "branch").toLowerCase().replace(/[^a-z0-9]/g, "");
   const target =
@@ -335,6 +359,10 @@ interface SeedRow {
   points?: number;
   /** The seed coupon the customer used (its discount is worked out from the booking's subtotal). */
   coupon?: number;
+  /** Card bookings only (`method: CARD`). Defaults to Paid. */
+  cardStatus?: CardPaymentStatus;
+  /** Card bookings with `cardStatus: RefundFailed` only — defaults to the contract's example message. */
+  cardFailure?: string;
 }
 
 const R = BookingType.Regular;
@@ -349,8 +377,15 @@ const CN = BookingStatus.Cancelled;
 const INSTA = PaymentMethod.InstaPay;
 const WALLET = PaymentMethod.MobileWallet;
 const POINTS = PaymentMethod.Points;
+const CARD = PaymentMethod.Card;
 const WAITING = RefundStatus.Waiting;
 const SENT = RefundStatus.Sent;
+const CARD_PAID = CardPaymentStatus.Paid;
+const CARD_REFUNDED = CardPaymentStatus.Refunded;
+const CARD_FAILED = CardPaymentStatus.RefundFailed;
+
+/** The contract's own example wording for a failed automatic card refund. */
+const DEFAULT_CARD_REFUND_FAILURE = "Paymob refused the refund or couldn't be reached.";
 
 const row = (
   when: number | string,
@@ -393,8 +428,12 @@ const BRANCH_CANCEL_NOTE = "The barber is sick and no other barber is available"
  * - 410 PendingReview, paid fully with points — no screenshot, no money to give back;
  * - 411 Confirmed, with the SUMMER20 coupon and EGP 40 off with 400 points — the transfer is the rest;
  * - 412 Cancelled by the customer, paid fully with points — the points came back, no refund.
+ * - 413 Confirmed, paid by Card — confirmed by the payment itself, no review needed;
+ * - 414 Cancelled by the branch, paid by Card — the automatic refund FAILED (Paymob), the failed
+ *   card refunds list and the "Retry refund" / "Refunded from Paymob" actions can be tried on it;
+ * - 415 Missed, paid by Card — the automatic refund (minus the no-show fee) already SUCCEEDED.
  *
- * (The three points bookings are the only ones beyond "one per status".)
+ * (The three points bookings and the three card bookings are the only ones beyond "one per status".)
  *
  * The open ones (401-403) belong to the first and third barbers, so the second one has no upcoming
  * bookings and its attendance can be toggled freely. The other branches have no bookings.
@@ -423,6 +462,13 @@ const SEED: ReadonlyArray<[number, SeedRow[]]> = [
         coupon: SEED_COUPON_SUMMER20,
       }),
       row("-1@17:00", 1, R, CN, [1], POINTS, 4),
+      row(180, 2, R, CF, [1, 2], CARD, 2, { approvedAgo: 10 }),
+      row("-2@11:00", 1, R, CN, [1], CARD, 5, {
+        refund: WAITING,
+        byBranch: "Mona Ibrahim",
+        cardStatus: CARD_FAILED,
+      }),
+      row(-300, 1, R, NS, [1], CARD, 6, { refund: SENT, cardStatus: CARD_REFUNDED }),
     ],
   ],
 ];
@@ -456,6 +502,7 @@ export function buildMockBookingSeed(
   const bookings: MockBooking[] = [];
   let nextId = FIRST_BOOKING_ID;
   let homeIndex = 0;
+  let nextCardPaymentId = 1;
 
   for (const [branchId, rows] of SEED) {
     const branch = db.branches.find((b) => b.id === branchId);
@@ -526,6 +573,27 @@ export function buildMockBookingSeed(
       const isHome = seedRow.type === BookingType.Home;
       const homeSlot = isHome ? homeIndex++ % HOME_ADDRESSES.length : 0;
 
+      let cardPayment: BookingCardPayment | null = null;
+      let cardRefundFailedAt: string | null = null;
+      if (seedRow.method === CARD) {
+        const status = seedRow.cardStatus ?? CARD_PAID;
+        const paidAt = ago((seedRow.approvedAgo ?? seedRow.rejectedAgo ?? 3 * DAY) + 20);
+        cardPayment = {
+          paymentId: nextCardPaymentId++,
+          reference: `${bookingNumberOf(id)}-1`,
+          transactionId: 280_000_000 + id * 37,
+          cardBrand: id % 2 === 0 ? "Visa" : "Mastercard",
+          cardLast4: id % 2 === 0 ? "4242" : "5100",
+          paidAt,
+          status,
+          refundAmount: total,
+          refundedAt: status === CARD_REFUNDED ? ago(30) : null,
+          failureMessage:
+            status === CARD_FAILED ? (seedRow.cardFailure ?? DEFAULT_CARD_REFUND_FAILURE) : null,
+        };
+        if (status === CARD_FAILED) cardRefundFailedAt = ago(45);
+      }
+
       bookings.push({
         id,
         bookingNumber: bookingNumberOf(id),
@@ -555,6 +623,8 @@ export function buildMockBookingSeed(
         rejectedAt: seedRow.status === RJ ? ago(seedRow.rejectedAgo ?? 2 * DAY) : null,
         rejectionReason: seedRow.status === RJ ? (seedRow.reason ?? DEFAULT_REJECT_REASON) : null,
         refund,
+        cardPayment,
+        cardRefundFailedAt,
         cancellation:
           seedRow.status === CN
             ? {
@@ -611,6 +681,8 @@ export function upcomingBookingsFor(barberId: number, count: number, branchId = 
     rejectedAt: null,
     rejectionReason: null,
     refund: null,
+    cardPayment: null,
+    cardRefundFailedAt: null,
     cancellation: null,
   }));
 }

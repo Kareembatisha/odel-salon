@@ -104,6 +104,18 @@
         </app-details-section>
       </div>
 
+      <!-- Payment methods -->
+      <app-details-section [title]="'REPORTS.PAYMENT_METHODS.TITLE' | translate">
+        <ul class="shares">
+          @for (row of paymentMethodRows(); track row.key) {
+            <li class="share">
+              <span class="share__head"><span>{{ row.label }}</span><span class="u-num">{{ row.value }}</span></span>
+              <span class="share__bar" aria-hidden="true"><span class="share__fill" [style.width.%]="row.width"></span></span>
+            </li>
+          }
+        </ul>
+      </app-details-section>
+
       <!-- Peak hours -->
       <app-details-section [title]="'REPORTS.PEAK.TITLE' | translate">
         <app-peak-hours [peakHours]="report()!.peakHours" />

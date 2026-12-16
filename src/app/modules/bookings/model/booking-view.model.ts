@@ -97,6 +97,23 @@ export interface BookingView {
   canReassign: boolean;
   /** A refund is owed and the branch can record that it sent it (`actions.canMarkRefunded`). */
   canRefund: boolean;
+  /** Card bookings only — null for InstaPay / wallet / points. */
+  card: {
+    /** "Visa •••• 4242". */
+    cardLabel: string;
+    statusLabel: string;
+    statusVariant: StatusBadgeVariant;
+    /** Set only when the automatic refund to Paymob failed. */
+    failureMessage: string | null;
+    /** The refund amount, formatted. */
+    refundAmount: string;
+    paidAt: string;
+    refundedAt: string | null;
+  } | null;
+  /** The automatic refund to Paymob failed: shows "Retry refund" (`actions.canRetryCardRefund`). */
+  canRetryCardRefund: boolean;
+  /** Shows "Refunded from Paymob" next to Retry (`actions.canMarkCardRefunded`). */
+  canMarkCardRefunded: boolean;
   /** Cancelled bookings only. */
   cancellation: {
     byBranch: boolean;
@@ -184,3 +201,4 @@ export interface BookingBarberOption {
   id: number;
   fullName: string;
 }
+

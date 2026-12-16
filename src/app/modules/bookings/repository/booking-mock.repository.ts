@@ -19,6 +19,7 @@ import {
   isRefundWaiting,
   isUpcomingBooking,
   noShowRefund,
+  settleCardRefund,
 } from "@core/mock/mock-bookings";
 import {
   mockFail,
@@ -36,6 +37,8 @@ import {
   BookingStatus,
   BookingTab,
   BookingsQuery,
+  CardPaymentStatus,
+  PaymentMethod,
   RefundStatus,
 } from "../model/booking.model";
 import { bookingDay, cairoNow } from "@shared/utils/booking-dates.util";
@@ -84,6 +87,7 @@ export class BookingMockRepository implements IBookingRepository {
 
     const today = cairoToday(now);
     const statuses = new Set(q.statuses ?? []);
+    const methods = new Set(q.paymentMethods ?? []);
     const term = (q.search ?? "").trim().replace(/^#/, "").toLowerCase();
     const tab = q.tab ?? BookingTab.All;
 
@@ -100,6 +104,7 @@ export class BookingMockRepository implements IBookingRepository {
         (!q.dateFrom || day >= q.dateFrom) &&
         (!q.dateTo || day <= q.dateTo) &&
         (q.refundStatus === undefined || b.refund?.status === q.refundStatus) &&
+        (!methods.size || methods.has(b.paymentMethod)) &&
         (!term || this.matchesSearch(b, term))
       );
     });
@@ -215,6 +220,8 @@ export class BookingMockRepository implements IBookingRepository {
     booking.status = BookingStatus.Cancelled;
     // a booking paid fully with points has no money to give back: its points return instead
     booking.refund = fullRefundOf(booking);
+    // a Card booking is refunded to the card right away, automatically
+    if (booking.paymentMethod === PaymentMethod.Card) settleCardRefund(booking, now);
     booking.cancellation = {
       cancelledAt: now.toISOString(),
       cancelledByBranch: true,
@@ -235,6 +242,9 @@ export class BookingMockRepository implements IBookingRepository {
 
     const booking = this.db.bookings.find((b) => b.id === id);
     if (!booking) return this.fail("BOOKINGS.ERRORS.NOT_FOUND", 404);
+    if (booking.paymentMethod === PaymentMethod.Card) {
+      return this.fail("BOOKINGS.ERRORS.CARD_AUTO_REFUND", 409);
+    }
     if (!booking.refund) return this.fail("BOOKINGS.ERRORS.NOT_ALLOWED", 409);
     if (booking.refund.status === RefundStatus.Sent) {
       return this.fail("BOOKINGS.ERRORS.REFUND_ALREADY_SENT", 409);
@@ -268,6 +278,8 @@ export class BookingMockRepository implements IBookingRepository {
             ...noShowRefund(bookingTotal(booking), this.db.settings.noShowFeePercent),
           }
         : null;
+    // a Card booking's refund (price minus the no-show fee) is sent to the card right away
+    if (booking.paymentMethod === PaymentMethod.Card) settleCardRefund(booking, now);
     return mockReply(null, "Booking Updated Successfully");
   }
 
@@ -423,6 +435,7 @@ export class BookingMockRepository implements IBookingRepository {
         pointsUsed: b.pointsUsed,
         pointsDiscount: b.pointsDiscount,
         totalPrice: bookingTotal(b),
+        card: b.cardPayment ? { ...b.cardPayment } : null,
       },
       customer: {
         fullName: customer?.fullName ?? "",
@@ -436,7 +449,9 @@ export class BookingMockRepository implements IBookingRepository {
         canStart: canStartBooking(b, now),
         canComplete: canCompleteBooking(b, now),
         canNoShow: canNoShowBooking(b, now),
-        canMarkRefunded: isRefundWaiting(b),
+        canMarkRefunded: isRefundWaiting(b) && b.paymentMethod !== PaymentMethod.Card,
+        canRetryCardRefund: b.cardPayment?.status === CardPaymentStatus.RefundFailed,
+        canMarkCardRefunded: b.cardPayment?.status === CardPaymentStatus.RefundFailed,
         canCancel: canCancelBooking(b, now),
         canReassign: canCancelBooking(b, now),
       },

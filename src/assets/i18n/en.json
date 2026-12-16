@@ -163,6 +163,7 @@
       "BARBER_ATTENDANCE": "Attendance",
       "BOOKINGS": "Bookings",
       "PAYMENT_REVIEWS": "Payment reviews",
+      "CARD_REFUNDS": "Failed card refunds",
       "CUSTOMERS": "Customers",
       "SETTINGS": "Settings",
       "COUPONS": "Coupons",
@@ -1215,11 +1216,18 @@
       "INSTAPAY": "InstaPay",
       "WALLET": "Mobile wallet",
       "UNKNOWN": "Unknown",
-      "POINTS": "Points"
+      "POINTS": "Points",
+      "CARD": "Card"
     },
     "REFUND": {
       "WAITING": "Refund waiting",
       "SENT": "Refund sent",
+      "UNKNOWN": "Unknown"
+    },
+    "CARD_PAYMENT": {
+      "PAID": "Paid",
+      "REFUNDED": "Refunded",
+      "REFUND_FAILED": "Refund failed",
       "UNKNOWN": "Unknown"
     },
     "ERRORS": {
@@ -1232,7 +1240,10 @@
       "BARBER_NOT_FOUND": "This barber doesn’t exist.",
       "BARBER_OTHER_BRANCH": "The barber must work in the booking’s branch.",
       "BARBER_UNAVAILABLE": "This barber isn’t available at this time. Please choose another barber or time.",
-      "REFUND_ALREADY_SENT": "This booking’s refund is already marked as paid."
+      "REFUND_ALREADY_SENT": "This booking’s refund is already marked as paid.",
+      "CARD_AUTO_REFUND": "Card bookings are refunded to the card automatically.",
+      "CARD_REFUND_NOT_WAITING": "This payment isn’t waiting for a refund.",
+      "PAYMENT_NOT_FOUND": "This payment doesn’t exist."
     },
     "SESSION_ENDED": "Session ended.",
     "DETAILS": {
@@ -1327,6 +1338,7 @@
       "SERVICE": "Service",
       "NO_SERVICES": "No services in this booking.",
       "REFUND_INFO": "Refund information",
+      "CARD_PAYMENT": "Card payment",
       "CANCEL_NOTE": "Note",
       "LOCATION_TITLE": "Appointment location",
       "STEP": {
@@ -1440,6 +1452,38 @@
       "REASON_TOO_LONG": "The reason can’t be longer than 500 characters."
     },
     "APPROVE_MESSAGE_POINTS": "{{id}} for {{name}} will be confirmed. It was paid fully with points, so there is no transfer to check."
+  },
+  "CARD_REFUNDS": {
+    "TITLE": "Failed card refunds",
+    "SUBTITLE": "Card refunds Paymob couldn't send automatically. Retry them, or mark them refunded if you already sent the money from the Paymob dashboard.",
+    "BREADCRUMB": "Failed card refunds",
+    "BRANCH": "Branch",
+    "ALL_BRANCHES": "All branches",
+    "TOTAL_OWED": "{{count}} failed · {{amount}} owed",
+    "EMPTY_TITLE": "No failed card refunds",
+    "EMPTY_TEXT": "Every card refund went through. New failures will appear here.",
+    "NO_RESULTS_TITLE": "No failed card refunds in this branch",
+    "NO_RESULTS_TEXT": "Try another branch, or clear the filter.",
+    "RESULTS": "Showing {{count}} of {{total}} failed refunds",
+    "RESULTS_NONE": "No failed refunds",
+    "COL": {
+      "BOOKING": "Booking",
+      "BRANCH": "Branch",
+      "CUSTOMER": "Customer",
+      "CARD": "Card",
+      "AMOUNT": "Amount",
+      "FAILURE": "Why it failed",
+      "PAID_AT": "Paid on",
+      "FAILED_AT": "Failed on"
+    },
+    "VIEW_BOOKING": "View booking {{number}}",
+    "RETRY": "Retry via Paymob",
+    "MARK_REFUNDED": "Mark as refunded manually",
+    "MARK_TITLE": "Did you refund this payment from the Paymob dashboard?",
+    "MARK_MESSAGE": "This records {{amount}} as refunded to {{name}}'s card for booking {{number}}. The dashboard itself isn't touched — only confirm once you already sent the money there.",
+    "MARK_CONFIRM": "Yes, mark as refunded",
+    "RETRY_SUCCESS": "The refund was sent to the card.",
+    "MARK_SUCCESS": "The refund was sent to the card."
   },
   "RICH_TEXT": {
     "TOOLBAR": "Formatting for {{name}}",
@@ -1586,9 +1630,12 @@
       "INSTAPAY_HINT": "Customers transfer to the branch’s InstaPay address and upload the screenshot",
       "WALLETS": "Mobile wallets",
       "WALLETS_HINT": "Vodafone Cash · Orange Cash · Etisalat Cash",
+      "CARD": "Card (Visa / Mastercard / Meeza)",
+      "CARD_HINT": "Paid through Paymob; confirmed and refunded automatically.",
+      "CARD_NOT_CONFIGURED": "Paymob isn’t set up on the server yet",
       "REVIEW": "Payment review time",
-      "REVIEW_HINT": "After this the payment shows as “late”. Nothing is cancelled automatically.",
-      "NOTE": "Full payment up front. The booking stays “Waiting for branch” until the branch approves the transfer screenshot in Payment review. Services added during a session are paid in cash at the branch."
+      "REVIEW_HINT": "After this the payment shows as “late”. Nothing is cancelled automatically. Card payments never enter review.",
+      "NOTE": "Full payment up front. The booking stays “Waiting for branch” until the branch approves the transfer screenshot in Payment review (card payments are confirmed automatically). Services added during a session are paid in cash at the branch."
     },
     "LEAVE": {
       "TITLE": "Leave without saving?",
@@ -1998,6 +2045,9 @@
     "TYPES": {
       "TITLE": "Booking types"
     },
+    "PAYMENT_METHODS": {
+      "TITLE": "Payment methods"
+    },
     "MOST_BOOKED": {
       "TITLE": "Most booked",
       "EMPTY": "No bookings in this period."
@@ -2071,6 +2121,7 @@
       "LATE": "{{count}} late",
       "OLDEST": "oldest {{minutes}} min",
       "REFUNDS": "Refunds",
+      "CARD_REFUND_ISSUES": "Card refund issues",
       "LOW_RATINGS": "Low ratings ({{days}} days)",
       "HOME_VISITS": "Home visits today",
       "NO_MORE_VISITS": "None left today"
@@ -2124,6 +2175,7 @@
     "ACTION": {
       "PAYMENTS_WAITING": "Waiting: {{count}}",
       "REFUNDS_TO_SEND": "To send: {{count}} · {{amount}}",
+      "CARD_REFUNDS_TO_SEND": "Failed: {{count}} · {{amount}}",
       "NEW_LOW": "Low-rated reviews: {{count}}",
       "NEXT_AT": "next at {{time}}"
     },

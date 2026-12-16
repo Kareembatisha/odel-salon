@@ -205,6 +205,17 @@ export const MAIN_ROUTES: Routes = [
         (m) => m.PaymentReviewsPage,
       ),
   },
+  // Declared BEFORE `bookings/:id`, or `:id` would swallow "card-refunds".
+  {
+    path: "bookings/card-refunds",
+    canActivate: [permissionGuard],
+    data: {
+      permission: PERMISSIONS.Booking.View,
+      breadcrumb: ["LAYOUT.NAV.BOOKINGS", "CARD_REFUNDS.BREADCRUMB"],
+    },
+    loadComponent: () =>
+      import("./card-refunds/pages/card-refunds/card-refunds").then((m) => m.CardRefundsPage),
+  },
   {
     path: "bookings/:id",
     canActivate: [permissionGuard],

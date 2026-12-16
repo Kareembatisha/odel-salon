@@ -13,6 +13,7 @@ import { ChairDetails, ChairType } from "@modules/chairs/model/chair.model";
 import { BarberDetails } from "@modules/barbers/model/barber.model";
 import {
   BookingCancellation,
+  BookingCardPayment,
   BookingRefund,
   BookingStatus,
   BookingType,
@@ -240,6 +241,11 @@ export interface MockBooking {
   refund: BookingRefund | null;
   /** Cancelled bookings only: who cancelled it and why. */
   cancellation: BookingCancellation | null;
+  /** Set only when `paymentMethod` is Card. */
+  cardPayment: BookingCardPayment | null;
+  /** Mock-only bookkeeping (not part of the API shape): when a card refund last failed, for the
+   * "Failed card refunds" list's sort order; null once it is retried / marked refunded. */
+  cardRefundFailedAt: string | null;
 }
 
 // ============================================================

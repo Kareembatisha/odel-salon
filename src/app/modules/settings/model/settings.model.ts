@@ -88,7 +88,11 @@ export interface SettingsData {
   noShowAlertThreshold: number;
   instaPayEnabled: boolean;
   walletsEnabled: boolean;
-  /** After this the payment shows as "late"; nothing is cancelled. 1–1440. */
+  /** Card payments (Visa / Mastercard / Meeza) via Paymob. */
+  cardEnabled: boolean;
+  /** READ-ONLY (never sent): the Paymob keys are set up on the server. */
+  cardGatewayConfigured: boolean;
+  /** After this the payment shows as "late"; nothing is cancelled. Card payments never enter review. 1–1440. */
   paymentReviewMinutes: number;
   /** UTC ISO of the last save (the "All saved" badge); null if never saved. */
   updatedAt: string | null;
@@ -97,7 +101,7 @@ export interface SettingsData {
 /** What the page edits: the settings without the read-only fields, reasons possibly new. */
 export type SettingsDraft = Omit<
   SettingsData,
-  "cancellationCutoffMinutes" | "updatedAt" | "cancelReasons"
+  "cancellationCutoffMinutes" | "cardGatewayConfigured" | "updatedAt" | "cancelReasons"
 > & { cancelReasons: CancelReasonDraft[] };
 
 /** PUT /settings — every field, every time (the whole page). */

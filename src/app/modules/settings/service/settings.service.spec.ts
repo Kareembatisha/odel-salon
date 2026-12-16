@@ -159,7 +159,7 @@ describe("SettingsService", () => {
 
     it("sends nothing when our own check fails, and says so", async () => {
       await loaded();
-      service.update({ instaPayEnabled: false, walletsEnabled: false });
+      service.update({ instaPayEnabled: false, walletsEnabled: false, cardEnabled: false });
 
       expect(await run(service.save())).toBe(false);
 

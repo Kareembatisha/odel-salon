@@ -57,6 +57,8 @@ import {
   bookingTypeKey,
   bookingTypeVariant,
   cancelReasonKey,
+  cardPaymentStatusKey,
+  cardPaymentStatusVariant,
   localizedItemName,
   paymentMethodIcon,
   paymentMethodKey,
@@ -150,6 +152,7 @@ export class BookingDetailsPage implements OnInit {
   protected readonly noShowOpen = signal(false);
   protected readonly cancelOpen = signal(false);
   protected readonly refundOpen = signal(false);
+  protected readonly markCardRefundedOpen = signal(false);
   protected readonly reassignOpen = signal(false);
   protected readonly reassignLoading = signal(false);
   protected readonly reassignOptions = signal<ReassignOption[]>([]);
@@ -334,6 +337,40 @@ export class BookingDetailsPage implements OnInit {
     this.details.markRefunded(this.id).subscribe(() => {
       this.refundOpen.set(false);
       this.refresh();
+    });
+  }
+
+  /** "Retry refund": sends the card refund to Paymob again, no confirm dialog needed. */
+  protected askRetryCardRefund(): void {
+    if (!this.canManage() || !this.view()?.canRetryCardRefund) return;
+    const paymentId = this.booking()?.payment.card?.paymentId;
+    if (paymentId === undefined || this.saving()) return;
+
+    this.details.retryCardRefund(paymentId).subscribe(() => this.refresh());
+  }
+
+  protected askMarkCardRefunded(): void {
+    if (!this.canManage() || !this.view()?.canMarkCardRefunded) return;
+    this.markCardRefundedOpen.set(true);
+  }
+
+  /** The refund was already sent by hand from the Paymob dashboard; this only records it. */
+  protected confirmMarkCardRefunded(): void {
+    const paymentId = this.booking()?.payment.card?.paymentId;
+    if (paymentId === undefined || this.saving()) return;
+
+    this.details.markCardRefunded(paymentId).subscribe(() => {
+      this.markCardRefundedOpen.set(false);
+      this.refresh();
+    });
+  }
+
+  protected markCardRefundedMessage(): string {
+    const view = this.view();
+    return this.translate.instant("CARD_REFUNDS.MARK_MESSAGE", {
+      amount: view?.card?.refundAmount ?? "",
+      name: view?.customerName ?? "",
+      number: view?.number ?? "",
     });
   }
 
@@ -648,6 +685,22 @@ export class BookingDetailsPage implements OnInit {
       canCancel: b.actions.canCancel,
       canReassign: b.actions.canReassign,
       canRefund: b.actions.canMarkRefunded,
+      card: b.payment.card
+        ? {
+            cardLabel: `${b.payment.card.cardBrand} •••• ${b.payment.card.cardLast4}`,
+            statusLabel: t(cardPaymentStatusKey(b.payment.card.status)),
+            statusVariant: cardPaymentStatusVariant(b.payment.card.status),
+            failureMessage: b.payment.card.failureMessage,
+            refundAmount: price(b.payment.card.refundAmount),
+            paidAt: formatCairoDateTime(b.payment.card.paidAt, lang),
+            refundedAt:
+              b.payment.card.refundedAt === null
+                ? null
+                : formatCairoDateTime(b.payment.card.refundedAt, lang),
+          }
+        : null,
+      canRetryCardRefund: b.actions.canRetryCardRefund,
+      canMarkCardRefunded: b.actions.canMarkCardRefunded,
       cancellation: cancellation
         ? {
             byBranch: cancellation.cancelledByBranch,

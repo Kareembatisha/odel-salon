@@ -43,6 +43,9 @@ import { CUSTOMER_REPOSITORY } from "@modules/customers/repository/customer.repo
 import { PaymentReviewApiRepository } from "@modules/payment-reviews/repository/payment-review-api.repository";
 import { PaymentReviewMockRepository } from "@modules/payment-reviews/repository/payment-review-mock.repository";
 import { PAYMENT_REVIEW_REPOSITORY } from "@modules/payment-reviews/repository/payment-review.repository";
+import { CardRefundApiRepository } from "@modules/card-refunds/repository/card-refund-api.repository";
+import { CardRefundMockRepository } from "@modules/card-refunds/repository/card-refund-mock.repository";
+import { CARD_REFUND_REPOSITORY } from "@modules/card-refunds/repository/card-refund.repository";
 import { UserApiRepository } from "@modules/users/repository/user-api.repository";
 import { UserMockRepository } from "@modules/users/repository/user-mock.repository";
 import { USER_REPOSITORY } from "@modules/users/repository/user.repository";
@@ -123,6 +126,10 @@ export const DATA_PROVIDERS: Provider[] = [
   {
     provide: PAYMENT_REVIEW_REPOSITORY,
     useClass: environment.useMock ? PaymentReviewMockRepository : PaymentReviewApiRepository,
+  },
+  {
+    provide: CARD_REFUND_REPOSITORY,
+    useClass: environment.useMock ? CardRefundMockRepository : CardRefundApiRepository,
   },
   {
     provide: USER_REPOSITORY,

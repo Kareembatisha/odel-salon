@@ -104,6 +104,7 @@ function data(over: Partial<OverviewData> = {}): OverviewData {
     needsAction: {
       paymentReviews: { count: 5, lateCount: 2, oldestWaitingMinutes: 39, targetMinutes: 30 },
       refunds: { count: 3, amount: 376 },
+      cardRefundIssues: { count: 1, amount: 95 },
       lowRatings: { count: 2, days: 7 },
       homeVisits: { count: 0, next: null },
     },
@@ -260,6 +261,7 @@ describe("Overview", () => {
       needsAction: {
         paymentReviews: { count: 0, lateCount: 0, oldestWaitingMinutes: null, targetMinutes: 30 },
         refunds: { count: 0, amount: 0 },
+        cardRefundIssues: { count: 0, amount: 0 },
         lowRatings: { count: 0, days: 7 },
         homeVisits: { count: 0, next: null },
       },

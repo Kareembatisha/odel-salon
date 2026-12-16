@@ -4,6 +4,7 @@ import {
   BookingStatus,
   BookingType,
   CancelReason,
+  CardPaymentStatus,
   PaymentMethod,
   RefundStatus,
 } from "../model/booking.model";
@@ -88,12 +89,14 @@ const METHOD_KEYS: Record<PaymentMethod, string> = {
   [PaymentMethod.InstaPay]: "BOOKINGS.PAYMENT_METHOD.INSTAPAY",
   [PaymentMethod.MobileWallet]: "BOOKINGS.PAYMENT_METHOD.WALLET",
   [PaymentMethod.Points]: "BOOKINGS.PAYMENT_METHOD.POINTS",
+  [PaymentMethod.Card]: "BOOKINGS.PAYMENT_METHOD.CARD",
 };
 
 const METHOD_ICONS: Record<PaymentMethod, string> = {
   [PaymentMethod.InstaPay]: "pi pi-at",
   [PaymentMethod.MobileWallet]: "pi pi-mobile",
   [PaymentMethod.Points]: "pi pi-star",
+  [PaymentMethod.Card]: "pi pi-credit-card",
 };
 
 /** Paid fully with points: nothing was transferred and there is no screenshot. */
@@ -138,6 +141,26 @@ const CANCEL_REASON_KEYS: Record<CancelReason, string> = {
 /** Why a customer cancelled; an unknown reason maps to `UNKNOWN`. */
 export function cancelReasonKey(reason: CancelReason): string {
   return CANCEL_REASON_KEYS[reason] ?? "BOOKINGS.CANCEL_REASON.UNKNOWN";
+}
+
+const CARD_PAYMENT_KEYS: Record<CardPaymentStatus, string> = {
+  [CardPaymentStatus.Paid]: "BOOKINGS.CARD_PAYMENT.PAID",
+  [CardPaymentStatus.Refunded]: "BOOKINGS.CARD_PAYMENT.REFUNDED",
+  [CardPaymentStatus.RefundFailed]: "BOOKINGS.CARD_PAYMENT.REFUND_FAILED",
+};
+
+const CARD_PAYMENT_VARIANTS: Record<CardPaymentStatus, StatusBadgeVariant> = {
+  [CardPaymentStatus.Paid]: "success",
+  [CardPaymentStatus.Refunded]: "success",
+  [CardPaymentStatus.RefundFailed]: "danger",
+};
+
+export function cardPaymentStatusKey(status: CardPaymentStatus): string {
+  return CARD_PAYMENT_KEYS[status] ?? "BOOKINGS.CARD_PAYMENT.UNKNOWN";
+}
+
+export function cardPaymentStatusVariant(status: CardPaymentStatus): StatusBadgeVariant {
+  return CARD_PAYMENT_VARIANTS[status] ?? "neutral";
 }
 
 /** One service name for the active UI language, falling back to the other if it is empty. */

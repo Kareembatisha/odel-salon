@@ -33,11 +33,12 @@ export class SettingsPaymentCard {
   protected readonly draft = this.service.draft;
   protected readonly errors = this.service.errors;
   protected readonly readOnly = computed(() => !this.service.canEdit());
+  protected readonly cardGatewayConfigured = this.service.cardGatewayConfigured;
 
-  /** Both ways off — shown at once; a server error on `walletsEnabled` says the same after Save. */
+  /** Every way off — shown at once; a server error on `walletsEnabled` says the same after Save. */
   protected readonly noMethod = computed(() => {
     const d = this.draft();
-    return !!d && !d.instaPayEnabled && !d.walletsEnabled;
+    return !!d && !d.instaPayEnabled && !d.walletsEnabled && !d.cardEnabled;
   });
 
   /** The text of the payment problem, or "" when there is none (ours, or the server's). */
@@ -60,6 +61,10 @@ export class SettingsPaymentCard {
 
   protected setWallets(on: boolean): void {
     this.service.update({ walletsEnabled: on });
+  }
+
+  protected setCard(on: boolean): void {
+    this.service.update({ cardEnabled: on });
   }
 
   protected setReviewTime(minutes: number): void {

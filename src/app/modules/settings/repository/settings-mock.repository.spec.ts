@@ -185,6 +185,7 @@ describe("SettingsMockRepository", () => {
             await draft((d) => {
               d.instaPayEnabled = false;
               d.walletsEnabled = false;
+              d.cardEnabled = false;
             }),
           ),
         );

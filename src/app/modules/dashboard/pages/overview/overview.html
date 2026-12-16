@@ -51,7 +51,7 @@
         <p class="clear"><i class="pi pi-check-circle" aria-hidden="true"></i>{{ 'OVERVIEW.ATTENTION.ALL_CLEAR' | translate }}</p>
       }
       @for (a of attention(); track a.id; let i = $index) {
-        @if (!allClear() || (a.id === 'homeVisits' && a.count > 0)) {
+        @if (a.id === 'cardRefundIssues' ? a.count > 0 : !allClear() || (a.id === 'homeVisits' && a.count > 0)) {
           @if (a.link; as l) {
             <a class="chip" [class]="'chip chip--' + a.tone + ' chip--link'" [style.--i]="i" [routerLink]="l.path" [queryParams]="l.query">
               <ng-container *ngTemplateOutlet="chipBody; context: { $implicit: a }" />
