@@ -36,6 +36,7 @@
       [page]="meta()?.currentPage ?? 1"
       [pageSize]="meta()?.pageSize ?? 20"
       [loading]="busy()"
+      minWidth="1300px"
       [caption]="'CARD_REFUNDS.TITLE' | translate"
       [emptyTitle]="'CARD_REFUNDS.EMPTY_TITLE' | translate"
       [emptyDescription]="'CARD_REFUNDS.EMPTY_TEXT' | translate"
@@ -85,7 +86,7 @@
             iconClass="pi pi-refresh"
             [loading]="isPending(row)"
             [disabled]="isPending(row)"
-            (clicked)="retry(row)"
+            (clicked)="askRetry(row)"
           >
             {{ 'CARD_REFUNDS.RETRY' | translate }}
           </app-button>
@@ -132,7 +133,7 @@
             [fullWidth]="true"
             [loading]="isPending(row)"
             [disabled]="isPending(row)"
-            (clicked)="retry(row)"
+            (clicked)="askRetry(row)"
           >
             {{ 'CARD_REFUNDS.RETRY' | translate }}
           </app-button>
@@ -150,6 +151,18 @@
       </ng-template>
     </app-data-table>
   }
+
+  <app-confirm-modal
+    [isOpen]="retryTarget() !== null"
+    variant="primary"
+    [title]="'CARD_REFUNDS.RETRY_TITLE' | translate"
+    [message]="'CARD_REFUNDS.RETRY_MESSAGE' | translate"
+    [confirmLabel]="'CARD_REFUNDS.RETRY_CONFIRM' | translate"
+    [cancelLabel]="'COMMON.CANCEL' | translate"
+    [busy]="retryTarget() !== null && isPending(retryTarget()!)"
+    (confirm)="confirmRetry()"
+    (cancel)="cancelRetry()"
+  />
 
   <app-confirm-modal
     [isOpen]="markTarget() !== null"

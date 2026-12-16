@@ -216,6 +216,21 @@ export class BookingsList implements OnInit {
     () => this.counters()?.refundWaitingCount ?? null,
   );
 
+  /** Barber, type and date range sit behind "More filters" — branch/search/status cover most days. */
+  protected readonly moreFiltersOpen = signal(false);
+  protected readonly moreFiltersActiveCount = computed(() => {
+    const q = this.query();
+    let n = 0;
+    if (q.barberId !== undefined) n++;
+    if (q.type !== undefined) n++;
+    if (q.dateFrom || q.dateTo) n++;
+    return n;
+  });
+
+  protected toggleMoreFilters(): void {
+    this.moreFiltersOpen.update((open) => !open);
+  }
+
   /** Any tab other than All, filter or search is active → an empty result means "no matches". */
   protected readonly isFiltered = computed(() => {
     const q = this.query();

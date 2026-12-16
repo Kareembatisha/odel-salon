@@ -202,9 +202,26 @@ export class UsersList implements OnInit {
   }
 
   // ── Status ───────────────────────────────────────────
+  /** Deactivating a staff account mid-use is disruptive, so it asks first; re-activating doesn't. */
+  protected readonly pendingDeactivate = signal<UserListItem | null>(null);
+
   protected toggle(user: UserListItem): void {
     if (!this.canEdit() || this.saving() || this.isSelf(user)) return;
+    if (user.status) {
+      this.pendingDeactivate.set(user);
+      return;
+    }
     this.users.toggleStatus(user.id).subscribe();
+  }
+
+  protected cancelDeactivate(): void {
+    this.pendingDeactivate.set(null);
+  }
+
+  protected confirmDeactivate(): void {
+    const user = this.pendingDeactivate();
+    if (!user || this.saving()) return;
+    this.users.toggleStatus(user.id).subscribe(() => this.pendingDeactivate.set(null));
   }
 
   // ── Delete ───────────────────────────────────────────

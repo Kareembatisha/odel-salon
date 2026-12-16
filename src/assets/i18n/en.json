@@ -8,8 +8,6 @@
     "PASSWORD_LABEL": "Password",
     "FORGOT_PASSWORD": "Forgot Password?",
     "SIGN_IN": "Sign In",
-    "NEED_HELP": "Need help?",
-    "CONTACT_ADMIN": "Contact your Administrator",
     "EMAIL_REQUIRED": "Email address is required",
     "EMAIL_INVALID": "Please enter a valid email address",
     "PASSWORD_REQUIRED": "Password is required",
@@ -210,7 +208,11 @@
     "CURRENT_PASSWORD_REQUIRED": "Enter your current password",
     "SAME_AS_CURRENT": "The new password must be different from the current one",
     "UPDATE_PASSWORD": "Update password",
-    "PASSWORD_CHANGED": "Password changed successfully."
+    "PASSWORD_CHANGED": "Password changed successfully.",
+    "LEAVE_TITLE": "Leave without saving?",
+    "LEAVE_MESSAGE": "You have unsaved changes to your profile. They will be lost.",
+    "LEAVE_CONFIRM": "Leave",
+    "LEAVE_STAY": "Keep editing"
   },
   "PERMISSIONS": {
     "MODULES": {
@@ -277,7 +279,8 @@
       "TITLE_MANY": "Delete selected roles?",
       "MESSAGE_ONE": "“{{name}}” will be removed permanently.",
       "MESSAGE_MANY": "{{count}} roles will be removed permanently.",
-      "HAS_USERS": "Some of them still have users assigned, so the server may refuse."
+      "HAS_USERS": "Some of them still have users assigned, so the server may refuse.",
+      "LOCKED_OWN": "You can't delete your own role."
     },
     "DETAILS": {
       "BREADCRUMB": "Role",
@@ -288,7 +291,11 @@
       "READ_ONLY": "You can view this role but not change it.",
       "OWN_ROLE": "This is your own role — changes apply to you too.",
       "UNSAVED": "You have unsaved changes",
-      "SAVE": "Save permissions"
+      "SAVE": "Save permissions",
+      "LEAVE_TITLE": "Leave without saving?",
+      "LEAVE_MESSAGE": "You have unsaved permission changes. They will be lost.",
+      "LEAVE_CONFIRM": "Leave",
+      "LEAVE_STAY": "Keep editing"
     }
   },
   "USERS": {
@@ -301,6 +308,8 @@
     "YOU": "You",
     "ACTIVATE": "Activate user",
     "DEACTIVATE": "Deactivate user",
+    "DEACTIVATE_TITLE": "Deactivate this user?",
+    "DEACTIVATE_MESSAGE": "{{name}} won't be able to sign in until reactivated.",
     "CREATED": "User created.",
     "UPDATED": "User updated.",
     "STATUS_UPDATED": "User status updated.",
@@ -1176,7 +1185,8 @@
       "ALL_STATUSES": "All statuses",
       "FROM": "From",
       "TO": "To",
-      "REFUND_WAITING": "Refund waiting"
+      "REFUND_WAITING": "Refund waiting",
+      "MORE": "More filters"
     },
     "COL": {
       "BOOKING": "Booking",
@@ -1479,6 +1489,9 @@
     "VIEW_BOOKING": "View booking {{number}}",
     "RETRY": "Retry via Paymob",
     "MARK_REFUNDED": "Mark as refunded manually",
+    "RETRY_TITLE": "Retry this refund via Paymob?",
+    "RETRY_MESSAGE": "This sends a new refund request to Paymob for this payment.",
+    "RETRY_CONFIRM": "Yes, retry",
     "MARK_TITLE": "Did you refund this payment from the Paymob dashboard?",
     "MARK_MESSAGE": "This records {{amount}} as refunded to {{name}}'s card for booking {{number}}. The dashboard itself isn't touched — only confirm once you already sent the money there.",
     "MARK_CONFIRM": "Yes, mark as refunded",
@@ -1707,6 +1720,8 @@
       "LAST_MISSED": "Last missed: {{date}}",
       "BOOKINGS": "Latest bookings",
       "ALL_BOOKINGS": "All bookings ({{count}})",
+      "VIEW_ALL_BOOKINGS": "View all ({{count}})",
+      "BOOKINGS_PARTIAL": "Showing the latest {{shown}} of {{total}} bookings.",
       "NO_BOOKINGS": "This customer hasn’t booked yet.",
       "BY_CUSTOMER": "Cancelled by the customer",
       "BY_BRANCH": "Cancelled by the branch",

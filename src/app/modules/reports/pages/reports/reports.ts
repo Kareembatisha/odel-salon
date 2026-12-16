@@ -19,6 +19,7 @@ import {
   DataTableCardDirective,
   DataTableColumnDirective,
   DataTableComponent,
+  SortDirection,
 } from "@shared/components/data-table/data-table.component";
 import { DetailsSectionComponent } from "@shared/components/details-section/details-section.component";
 import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
@@ -50,6 +51,25 @@ import { ReportsService } from "../../service/reports.service";
 import { isGoodChange } from "../../utils/report-format.util";
 import { Kpi, ShareRow } from "../../model/report-view.model";
 import { count, dateLabel, money, percent, rating, signedPercent } from "@shared/utils/format.util";
+
+/** Sorts a copy of `rows` by the active column (via its raw-value accessor); `null` keeps server order. */
+function sortRows<T>(
+  rows: T[],
+  sort: { key: string; direction: SortDirection } | null,
+  accessors: Record<string, (row: T) => string | number | null>,
+): T[] {
+  if (!sort) return rows;
+  const accessor = accessors[sort.key];
+  if (!accessor) return rows;
+  const sign = sort.direction === "asc" ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    const av = accessor(a);
+    const bv = accessor(b);
+    if (av === null) return bv === null ? 0 : 1;
+    if (bv === null) return -1;
+    return av < bv ? -sign : av > bv ? sign : 0;
+  });
+}
 
 const PERIODS: ReadonlyArray<[ReportPeriod, string]> = [
   [ReportPeriod.Today, "TODAY"],
@@ -244,7 +264,19 @@ export class ReportsPage implements OnInit {
   });
 
   // ── Tables ───────────────────────────────────────────
-  protected readonly branchRows = computed(() => {
+  /** The column currently sorted, and its direction; `null` key = server order (unsorted). */
+  protected readonly branchSort = signal<{ key: string; direction: SortDirection } | null>(null);
+  protected readonly barberSort = signal<{ key: string; direction: SortDirection } | null>(null);
+
+  protected onBranchSort(e: { key: string; direction: SortDirection }): void {
+    this.branchSort.set(e);
+  }
+
+  protected onBarberSort(e: { key: string; direction: SortDirection }): void {
+    this.barberSort.set(e);
+  }
+
+  private readonly unsortedBranchRows = computed(() => {
     const r = this.report();
     if (!r) return [];
     const lang = this.language.currentLang();
@@ -254,19 +286,33 @@ export class ReportsPage implements OnInit {
       id: b.branchId,
       name: lang === "ar" ? b.nameAr : b.nameEn,
       revenue: money(b.revenue, lang, currency),
+      revenueValue: b.revenue,
       bookings: count(b.bookingsCount, lang),
+      bookingsValue: b.bookingsCount,
       missedRate: b.missedRate === null ? "—" : percent(b.missedRate, lang),
+      missedRateValue: b.missedRate,
       rating: b.averageRating === null ? "—" : rating(b.averageRating, lang),
+      ratingValue: b.averageRating,
       selected: picked === b.branchId,
     }));
   });
+
+  protected readonly branchRows = computed(() =>
+    sortRows(this.unsortedBranchRows(), this.branchSort(), {
+      name: (r) => r.name,
+      revenue: (r) => r.revenueValue,
+      bookings: (r) => r.bookingsValue,
+      missed: (r) => r.missedRateValue,
+      rating: (r) => r.ratingValue,
+    }),
+  );
 
   protected readonly barberBranchValue = computed(() => {
     const id = this.reports.barberBranchId();
     return id === undefined ? "" : String(id);
   });
 
-  protected readonly barberRows = computed(() => {
+  private readonly unsortedBarberRows = computed(() => {
     const lang = this.language.currentLang();
     const currency = this.translate.instant("SERVICES.CURRENCY");
     return this.reports.barbers().map((b) => ({
@@ -275,13 +321,29 @@ export class ReportsPage implements OnInit {
       imageUrl: b.imageUrl,
       isActive: b.isActive,
       sessions: count(b.completedSessions, lang),
+      sessionsValue: b.completedSessions,
       revenue: money(b.revenue, lang, currency),
+      revenueValue: b.revenue,
       rating: b.averageRating === null ? "—" : rating(b.averageRating, lang),
+      ratingValue: b.averageRating,
       reviews: count(b.reviewsCount, lang),
       noShows: count(b.noShows, lang),
+      noShowsValue: b.noShows,
       homeVisits: count(b.homeVisits, lang),
+      homeVisitsValue: b.homeVisits,
     }));
   });
+
+  protected readonly barberRows = computed(() =>
+    sortRows(this.unsortedBarberRows(), this.barberSort(), {
+      name: (r) => r.name,
+      sessions: (r) => r.sessionsValue,
+      revenue: (r) => r.revenueValue,
+      rating: (r) => r.ratingValue,
+      noShows: (r) => r.noShowsValue,
+      home: (r) => r.homeVisitsValue,
+    }),
+  );
 
   ngOnInit(): void {
     const branchId = Number(this.route.snapshot.queryParamMap.get("branchId"));

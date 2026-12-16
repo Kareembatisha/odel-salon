@@ -125,14 +125,15 @@
       <app-details-section [title]="'REPORTS.BRANCHES.TITLE' | translate">
         <app-data-table [data]="branchRows()" [totalRecords]="branchRows().length" [page]="1"
           [pageSize]="branchRows().length || 1" [caption]="'REPORTS.BRANCHES.TITLE' | translate"
-          [emptyTitle]="'REPORTS.BRANCHES.EMPTY' | translate" emptyIcon="pi pi-building">
-          <ng-template odlCol="name" [label]="'REPORTS.BRANCHES.COL_BRANCH' | translate" width="30%" let-row>
+          [emptyTitle]="'REPORTS.BRANCHES.EMPTY' | translate" emptyIcon="pi pi-building"
+          [sortKey]="branchSort()?.key ?? null" [sortDirection]="branchSort()?.direction ?? 'asc'" (sortChange)="onBranchSort($event)">
+          <ng-template odlCol="name" [label]="'REPORTS.BRANCHES.COL_BRANCH' | translate" width="30%" [sortable]="true" let-row>
             <span class="strong" [class.picked]="row.selected">{{ row.name }}</span>
           </ng-template>
-          <ng-template odlCol="revenue" [label]="'REPORTS.BRANCHES.COL_REVENUE' | translate" align="end" let-row><span class="u-num">{{ row.revenue }}</span></ng-template>
-          <ng-template odlCol="bookings" [label]="'REPORTS.BRANCHES.COL_BOOKINGS' | translate" align="end" let-row><span class="u-num">{{ row.bookings }}</span></ng-template>
-          <ng-template odlCol="missed" [label]="'REPORTS.BRANCHES.COL_MISSED' | translate" align="end" let-row><span class="u-num">{{ row.missedRate }}</span></ng-template>
-          <ng-template odlCol="rating" [label]="'REPORTS.BRANCHES.COL_RATING' | translate" align="end" let-row><span class="u-num">{{ row.rating }}</span></ng-template>
+          <ng-template odlCol="revenue" [label]="'REPORTS.BRANCHES.COL_REVENUE' | translate" align="end" [sortable]="true" let-row><span class="u-num">{{ row.revenue }}</span></ng-template>
+          <ng-template odlCol="bookings" [label]="'REPORTS.BRANCHES.COL_BOOKINGS' | translate" align="end" [sortable]="true" let-row><span class="u-num">{{ row.bookings }}</span></ng-template>
+          <ng-template odlCol="missed" [label]="'REPORTS.BRANCHES.COL_MISSED' | translate" align="end" [sortable]="true" let-row><span class="u-num">{{ row.missedRate }}</span></ng-template>
+          <ng-template odlCol="rating" [label]="'REPORTS.BRANCHES.COL_RATING' | translate" align="end" [sortable]="true" let-row><span class="u-num">{{ row.rating }}</span></ng-template>
 
           <ng-template odlCard let-row>
             <div class="card__top"><span class="strong" [class.picked]="row.selected">{{ row.name }}</span><span class="u-num strong">{{ row.revenue }}</span></div>
@@ -157,19 +158,20 @@
         } @else {
           <app-data-table [data]="barberRows()" [totalRecords]="barberRows().length" [page]="1"
             [pageSize]="barberRows().length || 1" [loading]="barbersLoading()" [caption]="'REPORTS.BARBERS.TITLE' | translate"
-            [emptyTitle]="'REPORTS.BARBERS.EMPTY' | translate" emptyIcon="pi pi-users">
-            <ng-template odlCol="name" [label]="'REPORTS.BARBERS.COL_BARBER' | translate" width="28%" let-row>
+            [emptyTitle]="'REPORTS.BARBERS.EMPTY' | translate" emptyIcon="pi pi-users"
+            [sortKey]="barberSort()?.key ?? null" [sortDirection]="barberSort()?.direction ?? 'asc'" (sortChange)="onBarberSort($event)">
+            <ng-template odlCol="name" [label]="'REPORTS.BARBERS.COL_BARBER' | translate" width="28%" [sortable]="true" let-row>
               <span class="who">
                 <app-avatar size="sm" [name]="row.name" [src]="row.imageUrl" />
                 <span class="cell-text">{{ row.name }}</span>
                 @if (!row.isActive) { <app-status-badge variant="neutral">{{ 'REPORTS.BARBERS.SUSPENDED' | translate }}</app-status-badge> }
               </span>
             </ng-template>
-            <ng-template odlCol="sessions" [label]="'REPORTS.BARBERS.COL_SESSIONS' | translate" align="end" let-row><span class="u-num">{{ row.sessions }}</span></ng-template>
-            <ng-template odlCol="revenue" [label]="'REPORTS.BARBERS.COL_REVENUE' | translate" align="end" let-row><span class="u-num">{{ row.revenue }}</span></ng-template>
-            <ng-template odlCol="rating" [label]="'REPORTS.BARBERS.COL_RATING' | translate" align="end" let-row><span class="u-num">{{ row.rating }} <span class="muted">({{ row.reviews }})</span></span></ng-template>
-            <ng-template odlCol="noShows" [label]="'REPORTS.BARBERS.COL_NO_SHOWS' | translate" align="end" let-row><span class="u-num">{{ row.noShows }}</span></ng-template>
-            <ng-template odlCol="home" [label]="'REPORTS.BARBERS.COL_HOME' | translate" align="end" let-row><span class="u-num">{{ row.homeVisits }}</span></ng-template>
+            <ng-template odlCol="sessions" [label]="'REPORTS.BARBERS.COL_SESSIONS' | translate" align="end" [sortable]="true" let-row><span class="u-num">{{ row.sessions }}</span></ng-template>
+            <ng-template odlCol="revenue" [label]="'REPORTS.BARBERS.COL_REVENUE' | translate" align="end" [sortable]="true" let-row><span class="u-num">{{ row.revenue }}</span></ng-template>
+            <ng-template odlCol="rating" [label]="'REPORTS.BARBERS.COL_RATING' | translate" align="end" [sortable]="true" let-row><span class="u-num">{{ row.rating }} <span class="muted">({{ row.reviews }})</span></span></ng-template>
+            <ng-template odlCol="noShows" [label]="'REPORTS.BARBERS.COL_NO_SHOWS' | translate" align="end" [sortable]="true" let-row><span class="u-num">{{ row.noShows }}</span></ng-template>
+            <ng-template odlCol="home" [label]="'REPORTS.BARBERS.COL_HOME' | translate" align="end" [sortable]="true" let-row><span class="u-num">{{ row.homeVisits }}</span></ng-template>
 
             <ng-template odlCard let-row>
               <div class="card__top">

@@ -37,9 +37,14 @@ export class DataTableColumnDirective {
   /** Any CSS width: "2fr", "120px", "20%". Defaults to equal share. */
   readonly width = input<string>("1fr");
   readonly align = input<"start" | "center" | "end">("start");
+  /** Lets the header be clicked to sort. The table only tracks which column/direction is active
+   * — the host owns `data` and sorts it, same as it owns pagination. */
+  readonly sortable = input<boolean>(false);
   readonly template =
     inject<TemplateRef<{ $implicit: unknown; row: unknown; index: number }>>(TemplateRef);
 }
+
+export type SortDirection = "asc" | "desc";
 
 /** Context handed to a `let-row` mobile-card template: the row, plus this table's selection state for it. */
 export interface DataTableCardContext<T> {
@@ -88,6 +93,11 @@ export class DataTableComponent<T extends { id: string | number }> {
   emptyIcon = input<string>("pi pi-inbox");
   /** Accessible table name. */
   caption = input<string>("");
+  /**
+   * Below this, the table scrolls horizontally instead of squeezing every column. Raise it for a
+   * table with many columns, so a mid-size laptop gets a scrollbar rather than unreadable text.
+   */
+  minWidth = input<string>("720px");
 
   /** Adds a checkbox column. Selected row ids are two-way bound with [(selection)]. */
   selectable = input<boolean>(false);
@@ -103,8 +113,13 @@ export class DataTableComponent<T extends { id: string | number }> {
    */
   clickable = input<boolean>(false);
 
+  /** The sorted column's key, and its direction; `null` key = no column sorted. */
+  sortKey = input<string | null>(null);
+  sortDirection = input<SortDirection>("asc");
+
   pageChange = output<number>();
   rowClick = output<T>();
+  sortChange = output<{ key: string; direction: SortDirection }>();
 
   /** Rows to wash with the gold highlight right now (they just arrived or changed). */
   protected readonly flashIds = signal<ReadonlySet<string | number>>(new Set());
@@ -228,6 +243,13 @@ export class DataTableComponent<T extends { id: string | number }> {
   protected goTo(page: number): void {
     if (page < 1 || page > this.totalPages() || page === this.page()) return;
     this.pageChange.emit(page);
+  }
+
+  /** Clicking the active column flips direction; a new column starts ascending. */
+  protected toggleSort(key: string): void {
+    const direction: SortDirection =
+      this.sortKey() === key && this.sortDirection() === "asc" ? "desc" : "asc";
+    this.sortChange.emit({ key, direction });
   }
 }
 

@@ -156,3 +156,15 @@
   (confirm)="confirmDelete()"
   (cancel)="pendingDelete.set([])"
 />
+
+<app-confirm-modal
+  [isOpen]="pendingDeactivate() !== null"
+  variant="danger"
+  [title]="'USERS.DEACTIVATE_TITLE' | translate"
+  [message]="('USERS.DEACTIVATE_MESSAGE' | translate: { name: pendingDeactivate()?.fullName })"
+  [confirmLabel]="'USERS.DEACTIVATE' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [busy]="saving()"
+  (confirm)="confirmDeactivate()"
+  (cancel)="cancelDeactivate()"
+/>

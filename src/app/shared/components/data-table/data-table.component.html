@@ -1,7 +1,7 @@
 <div class="dt">
   <!-- Desktop / wide: real <table> -->
   <div class="dt__scroll">
-    <table class="dt__table">
+    <table class="dt__table" [style.min-width]="minWidth()">
       @if (caption()) { <caption class="sr-only">{{ caption() }}</caption> }
       <colgroup>
         @if (selectable()) { <col style="width: 52px" /> }
@@ -16,7 +16,16 @@
             </th>
           }
           @for (col of columns(); track col.key()) {
-            <th scope="col" [style.text-align]="col.align()">{{ col.label() }}</th>
+            @if (col.sortable()) {
+              <th scope="col" [style.text-align]="col.align()" [attr.aria-sort]="sortKey() === col.key() ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" class="dt__sort" [class.dt__sort--active]="sortKey() === col.key()" (click)="toggleSort(col.key())">
+                  {{ col.label() }}
+                  <i class="pi" [class.pi-sort]="sortKey() !== col.key()" [class.pi-sort-up]="sortKey() === col.key() && sortDirection() === 'asc'" [class.pi-sort-down]="sortKey() === col.key() && sortDirection() === 'desc'" aria-hidden="true"></i>
+                </button>
+              </th>
+            } @else {
+              <th scope="col" [style.text-align]="col.align()">{{ col.label() }}</th>
+            }
           }
         </tr>
       </thead>

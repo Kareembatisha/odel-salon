@@ -61,6 +61,7 @@
           }
           @if (canDelete()) {
             <app-button variant="ghost" size="sm" iconClass="pi pi-trash" [disabled]="lockedIds().includes(row.id)"
+              [attr.title]="lockedIds().includes(row.id) ? ('ROLES.DELETE.LOCKED_OWN' | translate) : null"
               [ariaLabel]="'COMMON.DELETE' | translate" (clicked)="askDelete(row, $event)" />
           }
         </span>

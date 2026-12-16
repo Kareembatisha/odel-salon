@@ -81,6 +81,19 @@
   color: v.$text-secondary;
   font-size: v.$text-sm;
 }
+.view-all {
+  color: v.$primary-text;
+  font-size: v.$text-sm;
+  font-weight: v.$fw-medium;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+.bookings-hint {
+  margin-bottom: v.$space-3;
+}
 .strong {
   font-weight: v.$fw-semibold;
 }

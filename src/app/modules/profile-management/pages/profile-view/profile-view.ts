@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  HostListener,
   OnInit,
   computed,
   effect,
@@ -13,6 +14,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { TranslateModule } from "@ngx-translate/core";
 
+import { HasUnsavedChanges } from "@core/guards/unsaved-changes.guard";
 import { NotificationService } from "@core/services/notification.service";
 import { LanguageService } from "@core/services/language.service";
 import {
@@ -23,6 +25,7 @@ import {
 import { AuthService } from "../../../auth/service/auth.service";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
 import { AvatarComponent } from "@shared/components/avatar/avatar.component";
+import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
 import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
 import { FloatLabelInput } from "@shared/components/float-label-input/float-label-input";
 import { countryOptions } from "@shared/utils/countries";
@@ -55,6 +58,7 @@ const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
     StatusBadgeComponent,
     AvatarComponent,
     AppButtonComponent,
+    ConfirmModalComponent,
     FloatLabelInput,
     FloatLabelSelect,
     FailedStateComponent,
@@ -63,7 +67,7 @@ const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
   templateUrl: "./profile-view.html",
   styleUrl: "./profile-view.scss",
 })
-export class ProfileView implements OnInit {
+export class ProfileView implements OnInit, HasUnsavedChanges {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly profileService = inject(ProfileService);
@@ -81,6 +85,9 @@ export class ProfileView implements OnInit {
   protected readonly pendingImage = signal<File | null>(null);
   protected readonly previewUrl = signal<string | null>(null);
   protected readonly removeImage = signal(false);
+
+  protected readonly leaveOpen = signal(false);
+  private leaveResolve: ((leave: boolean) => void) | null = null;
 
   protected readonly shownImage = computed(
     () => this.previewUrl() ?? (this.removeImage() ? null : (this.profile()?.imageUrl ?? null)),
@@ -275,5 +282,37 @@ export class ProfileView implements OnInit {
   private revokePreview(): void {
     const url = this.previewUrl();
     if (url) URL.revokeObjectURL(url);
+  }
+
+  // ── Leaving with unsaved edits ───────────────────────
+  private get hasUnsavedEdits(): boolean {
+    return this.detailsChanged || this.passwordForm.dirty;
+  }
+
+  /** Asked by `unsavedChangesGuard` before the route changes. */
+  canLeave(): boolean | Promise<boolean> {
+    if (!this.hasUnsavedEdits) return true;
+    this.leaveOpen.set(true);
+    return new Promise<boolean>((resolve) => (this.leaveResolve = resolve));
+  }
+
+  protected leave(): void {
+    this.settleLeave(true);
+  }
+
+  protected stay(): void {
+    this.settleLeave(false);
+  }
+
+  private settleLeave(leave: boolean): void {
+    this.leaveOpen.set(false);
+    this.leaveResolve?.(leave);
+    this.leaveResolve = null;
+  }
+
+  /** Closing or reloading the tab: the browser shows its own "Leave site?" box. */
+  @HostListener("window:beforeunload", ["$event"])
+  protected onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.hasUnsavedEdits) event.preventDefault();
   }
 }

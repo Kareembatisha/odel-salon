@@ -315,6 +315,18 @@
     />
 
     <app-confirm-modal
+      [isOpen]="retryCardRefundOpen()"
+      variant="primary"
+      [title]="'CARD_REFUNDS.RETRY_TITLE' | translate"
+      [message]="'CARD_REFUNDS.RETRY_MESSAGE' | translate"
+      [confirmLabel]="'CARD_REFUNDS.RETRY_CONFIRM' | translate"
+      [cancelLabel]="'COMMON.CANCEL' | translate"
+      [busy]="saving()"
+      (confirm)="confirmRetryCardRefund()"
+      (cancel)="retryCardRefundOpen.set(false)"
+    />
+
+    <app-confirm-modal
       [isOpen]="markCardRefundedOpen()"
       variant="primary"
       [title]="'CARD_REFUNDS.MARK_TITLE' | translate"

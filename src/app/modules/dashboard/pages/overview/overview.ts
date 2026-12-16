@@ -1,17 +1,7 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  NgZone,
-  computed,
-  inject,
-  signal,
-} from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
 import { Params, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
-import { interval } from "rxjs";
 
 import { PERMISSIONS } from "@core/auth/permissions";
 import { LanguageService } from "@core/services/language.service";
@@ -57,9 +47,6 @@ import {
 import { signedValue } from "../../utils/overview-format.util";
 import { count, hourLabel, money, percent, rating, signedPercent } from "@shared/utils/format.util";
 
-/** How often the page reads the overview again (the contract suggests about a minute). */
-const REFRESH_MS = 60_000;
-
 /**
  * Overview (`/main/overview`) — today's picture of ONE branch, read from `GET /overview`.
  *
@@ -67,7 +54,7 @@ const REFRESH_MS = 60_000;
  * now (a board with one row per barber: session in progress, next booking, Start / End), how today
  * is going (revenue, sessions bar, a few health figures, capacity) and the day's rhythm (bookings
  * by hour). Every figure is a field of the response; a missing one shows "—" rather than 0. Times
- * are salon-local and shown as sent. Refreshes itself every minute.
+ * are salon-local and shown as sent. The person refreshes it themselves with the reload button.
  */
 @Component({
   selector: "app-overview",
@@ -96,8 +83,6 @@ export class Overview {
   private readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly zone = inject(NgZone);
 
   protected readonly overview = this.dashboard.overview;
   protected readonly loading = this.dashboard.loading;
@@ -137,18 +122,6 @@ export class Overview {
       const first = list.find((b) => b.id === current) ?? list[0];
       if (first) this.dashboard.selectBranch(first.id);
     });
-
-    // The timer lives outside Angular's zone (it would keep the app "unstable" forever) and
-    // steps back in only for the read itself. A hidden tab doesn't read.
-    this.zone.runOutsideAngular(() =>
-      interval(REFRESH_MS)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe(() => {
-          if (typeof document === "undefined" || !document.hidden) {
-            this.zone.run(() => this.dashboard.reload());
-          }
-        }),
-    );
   }
 
   protected onBranch(value: string): void {

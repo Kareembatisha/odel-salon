@@ -88,9 +88,11 @@
 }
 
 // ── 1 · Needs attention ──────────────────────────────────
+// auto-fit collapses columns with no chip in them, so a single alert (or two) stretches
+// to fill the row instead of sitting in one quarter with empty grid cells beside it.
 .attention {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: v.$space-3;
 }
 .clear {
@@ -551,9 +553,6 @@
 
 // ── Responsive: reorganise, don't just shrink ────────────
 @media (max-width: v.$bp-xl) {
-  .attention {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .main {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -592,9 +591,6 @@
 }
 
 @media (max-width: v.$bp-sm) {
-  .attention {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .legend {
     grid-template-columns: minmax(0, 1fr);
   }

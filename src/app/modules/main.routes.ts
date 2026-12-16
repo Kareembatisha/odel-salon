@@ -46,6 +46,7 @@ export const MAIN_ROUTES: Routes = [
   {
     path: "roles/:id",
     canActivate: [permissionGuard],
+    canDeactivate: [unsavedChangesGuard],
     data: {
       permission: PERMISSIONS.Role.View,
       breadcrumb: ["LAYOUT.NAV.ROLES_PERMISSIONS", "ROLES.DETAILS.BREADCRUMB"],
@@ -344,6 +345,7 @@ export const MAIN_ROUTES: Routes = [
   // ── Account ──────────────────────────────────────────
   {
     path: "profile",
+    canDeactivate: [unsavedChangesGuard],
     data: { breadcrumb: "LAYOUT.PROFILE" },
     loadComponent: () =>
       import("./profile-management/pages/profile-view/profile-view").then((m) => m.ProfileView),

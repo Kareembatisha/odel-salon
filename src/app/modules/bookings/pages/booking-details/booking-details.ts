@@ -153,6 +153,7 @@ export class BookingDetailsPage implements OnInit {
   protected readonly cancelOpen = signal(false);
   protected readonly refundOpen = signal(false);
   protected readonly markCardRefundedOpen = signal(false);
+  protected readonly retryCardRefundOpen = signal(false);
   protected readonly reassignOpen = signal(false);
   protected readonly reassignLoading = signal(false);
   protected readonly reassignOptions = signal<ReassignOption[]>([]);
@@ -340,13 +341,20 @@ export class BookingDetailsPage implements OnInit {
     });
   }
 
-  /** "Retry refund": sends the card refund to Paymob again, no confirm dialog needed. */
+  /** "Retry refund": asks first, since it sends a real refund attempt to Paymob. */
   protected askRetryCardRefund(): void {
     if (!this.canManage() || !this.view()?.canRetryCardRefund) return;
+    this.retryCardRefundOpen.set(true);
+  }
+
+  protected confirmRetryCardRefund(): void {
     const paymentId = this.booking()?.payment.card?.paymentId;
     if (paymentId === undefined || this.saving()) return;
 
-    this.details.retryCardRefund(paymentId).subscribe(() => this.refresh());
+    this.details.retryCardRefund(paymentId).subscribe(() => {
+      this.retryCardRefundOpen.set(false);
+      this.refresh();
+    });
   }
 
   protected askMarkCardRefunded(): void {

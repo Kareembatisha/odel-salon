@@ -64,9 +64,19 @@
         @if (tab() === 'bookings') {
           <!-- The latest 5 bookings, newest first -->
           <app-details-section [title]="'CUSTOMERS.PROFILE.BOOKINGS' | translate">
+            @if (view()!.bookingsCount > view()!.bookings.length) {
+              <a dsAction class="view-all" [routerLink]="['/main/bookings']" [queryParams]="{ customerId: id }">
+                {{ 'CUSTOMERS.PROFILE.VIEW_ALL_BOOKINGS' | translate: { count: view()!.bookingsCountText } }}
+              </a>
+            }
             @if (!view()!.bookings.length) {
               <p class="muted">{{ 'CUSTOMERS.PROFILE.NO_BOOKINGS' | translate }}</p>
             } @else {
+              @if (view()!.bookingsCount > view()!.bookings.length) {
+                <p class="muted bookings-hint">
+                  {{ 'CUSTOMERS.PROFILE.BOOKINGS_PARTIAL' | translate: { shown: view()!.bookings.length, total: view()!.bookingsCountText } }}
+                </p>
+              }
               <app-data-table
                 [data]="view()!.bookings"
                 [totalRecords]="view()!.bookings.length"

@@ -27,8 +27,8 @@ import { CardRefundsService } from "../../service/card-refunds.service";
 /**
  * "Failed card refunds" (`/main/bookings/card-refunds`) — card refunds Paymob couldn't send
  * automatically, across every branch by default. Each row offers "Retry refund" (tries Paymob
- * again) or "Refunded from Paymob" (records a refund already sent by hand from the dashboard,
- * behind a confirm dialog — it does not call Paymob).
+ * again) or "Refunded from Paymob" (records a refund already sent by hand from the dashboard) —
+ * both behind a confirm dialog, since both touch real money.
  *
  * The service reloads the list itself once either action resolves (success or failure): a row's
  * refund either just succeeded (it leaves the list) or the row was already out of date.
@@ -111,6 +111,8 @@ export class CardRefundsPage implements OnInit {
 
   /** The row whose "Refunded from Paymob" confirm dialog is open, or `null`. */
   protected readonly markTarget = signal<CardRefundRow | null>(null);
+  /** The row whose "Retry refund" confirm dialog is open, or `null`. */
+  protected readonly retryTarget = signal<CardRefundRow | null>(null);
 
   ngOnInit(): void {
     this.service.initialize();
@@ -132,8 +134,18 @@ export class CardRefundsPage implements OnInit {
     return this.service.isPending(row.paymentId);
   }
 
-  protected retry(row: CardRefundRow): void {
-    this.service.retry(row.paymentId).subscribe();
+  protected askRetry(row: CardRefundRow): void {
+    this.retryTarget.set(row);
+  }
+
+  protected cancelRetry(): void {
+    this.retryTarget.set(null);
+  }
+
+  protected confirmRetry(): void {
+    const row = this.retryTarget();
+    if (!row) return;
+    this.service.retry(row.paymentId).subscribe(() => this.retryTarget.set(null));
   }
 
   protected askMarkRefunded(row: CardRefundRow): void {

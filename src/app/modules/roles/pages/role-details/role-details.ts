@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  HostListener,
   OnInit,
   computed,
   inject,
@@ -10,10 +11,12 @@ import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { PERMISSIONS } from "@core/auth/permissions";
+import { HasUnsavedChanges } from "@core/guards/unsaved-changes.guard";
 import { labelOrFallback } from "@shared/utils/translate-label";
 import { AuthService } from "../../../auth/service/auth.service";
 import { BreadcrumbService } from "../../../../layout/main-layout/components/header/breadcrumb.service";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
+import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
 import { DrawerComponent } from "@shared/components/drawer/drawer.component";
 import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
 import { PageHeaderComponent } from "@shared/components/page-header/page-header.component";
@@ -45,6 +48,7 @@ import { ModuleState } from "../../model/role-view.model";
     PageHeaderComponent,
     AppButtonComponent,
     StatusBadgeComponent,
+    ConfirmModalComponent,
     DrawerComponent,
     FailedStateComponent,
     SkeletonComponent,
@@ -53,7 +57,7 @@ import { ModuleState } from "../../model/role-view.model";
   templateUrl: "./role-details.html",
   styleUrl: "./role-details.scss",
 })
-export class RoleDetails implements OnInit {
+export class RoleDetails implements OnInit, HasUnsavedChanges {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly roles = inject(RolesService);
@@ -73,6 +77,8 @@ export class RoleDetails implements OnInit {
   protected readonly failed = signal(false);
   protected readonly saving = this.roles.saving;
   protected readonly renameOpen = signal(false);
+  protected readonly leaveOpen = signal(false);
+  private leaveResolve: ((leave: boolean) => void) | null = null;
 
   protected readonly canEdit = computed(() => this.auth.hasPermission(PERMISSIONS.Role.Edit));
   protected readonly dirty = computed(() => !sameSelection(this.matrix(), this.baseline()));
@@ -168,5 +174,33 @@ export class RoleDetails implements OnInit {
 
   protected back(): void {
     this.router.navigate(["/main/roles"]);
+  }
+
+  // ── Leaving with unsaved edits ───────────────────────
+  /** Asked by `unsavedChangesGuard` before the route changes. */
+  canLeave(): boolean | Promise<boolean> {
+    if (!this.dirty()) return true;
+    this.leaveOpen.set(true);
+    return new Promise<boolean>((resolve) => (this.leaveResolve = resolve));
+  }
+
+  protected leave(): void {
+    this.settleLeave(true);
+  }
+
+  protected stay(): void {
+    this.settleLeave(false);
+  }
+
+  private settleLeave(leave: boolean): void {
+    this.leaveOpen.set(false);
+    this.leaveResolve?.(leave);
+    this.leaveResolve = null;
+  }
+
+  /** Closing or reloading the tab: the browser shows its own "Leave site?" box. */
+  @HostListener("window:beforeunload", ["$event"])
+  protected onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.dirty()) event.preventDefault();
   }
 }

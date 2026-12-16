@@ -130,3 +130,14 @@
     </div>
   }
 </div>
+
+<app-confirm-modal
+  [isOpen]="leaveOpen()"
+  variant="primary"
+  [title]="'PROFILE.LEAVE_TITLE' | translate"
+  [message]="'PROFILE.LEAVE_MESSAGE' | translate"
+  [confirmLabel]="'PROFILE.LEAVE_CONFIRM' | translate"
+  [cancelLabel]="'PROFILE.LEAVE_STAY' | translate"
+  (confirm)="leave()"
+  (cancel)="stay()"
+/>

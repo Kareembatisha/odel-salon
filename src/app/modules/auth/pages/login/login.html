@@ -41,14 +41,3 @@
     {{ (loading() ? 'AUTH.SIGNING_IN' : 'AUTH.SIGN_IN') | translate }}
   </button>
 </form>
-
-<!-- Card footer -->
-<div class="card-footer">
-  <hr class="card-divider" />
-  <p class="help-text">
-    {{ 'AUTH.NEED_HELP' | translate }}
-    <a href="#" class="help-link" (click)="$event.preventDefault()">
-      {{ 'AUTH.CONTACT_ADMIN' | translate }}
-    </a>
-  </p>
-</div>

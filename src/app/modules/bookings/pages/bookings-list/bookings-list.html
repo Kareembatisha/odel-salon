@@ -56,41 +56,11 @@
         [clearLabel]="'COMMON.CLEAR' | translate"
         (search)="onSearch($event)"
       />
-      @if (!scoped()) {
-        <app-filter-select
-          [label]="'BOOKINGS.FILTER.BARBER' | translate"
-          [options]="barberOptions()"
-          [value]="barberValue()"
-          (changed)="onBarber($event)"
-        />
-      }
-      <app-filter-select
-        [label]="'BOOKINGS.FILTER.TYPE' | translate"
-        [options]="typeOptions()"
-        [value]="typeValue()"
-        (changed)="onType($event)"
-      />
       <app-filter-select
         [label]="'BOOKINGS.FILTER.STATUS' | translate"
         [options]="statusOptions()"
         [value]="statusValue()"
         (changed)="onStatus($event)"
-      />
-    </div>
-
-    <div class="toolbar toolbar--second">
-      <app-date-filter
-        [label]="'BOOKINGS.FILTER.FROM' | translate"
-        [value]="query().dateFrom ?? ''"
-        [max]="query().dateTo ?? ''"
-        (changed)="onFrom($event)"
-      />
-      <app-date-filter
-        [label]="'BOOKINGS.FILTER.TO' | translate"
-        [value]="query().dateTo ?? ''"
-        [min]="query().dateFrom ?? ''"
-        [invalid]="rangeError()"
-        (changed)="onTo($event)"
       />
 
       <!-- One-click shortcut for the refund filter; the number is the branch's refunds still owed. -->
@@ -108,12 +78,59 @@
         }
       </button>
 
+      <button
+        type="button"
+        class="chip"
+        [class.chip--active]="moreFiltersOpen() || moreFiltersActiveCount() > 0"
+        [attr.aria-expanded]="moreFiltersOpen()"
+        (click)="toggleMoreFilters()"
+      >
+        <i class="pi pi-sliders-h" aria-hidden="true"></i>
+        {{ 'BOOKINGS.FILTER.MORE' | translate }}
+        @if (moreFiltersActiveCount() > 0) {
+          <span class="chip__count u-num">{{ moreFiltersActiveCount() }}</span>
+        }
+      </button>
+
       @if (isFiltered()) {
         <app-button variant="ghost" size="sm" iconClass="pi pi-filter-slash" (clicked)="clearFilters()">
           {{ 'BOOKINGS.CLEAR_FILTERS' | translate }}
         </app-button>
       }
     </div>
+
+    <!-- Barber, type and date range: shown only when "More filters" is opened. -->
+    @if (moreFiltersOpen()) {
+      <div class="toolbar toolbar--second">
+        @if (!scoped()) {
+          <app-filter-select
+            [label]="'BOOKINGS.FILTER.BARBER' | translate"
+            [options]="barberOptions()"
+            [value]="barberValue()"
+            (changed)="onBarber($event)"
+          />
+        }
+        <app-filter-select
+          [label]="'BOOKINGS.FILTER.TYPE' | translate"
+          [options]="typeOptions()"
+          [value]="typeValue()"
+          (changed)="onType($event)"
+        />
+        <app-date-filter
+          [label]="'BOOKINGS.FILTER.FROM' | translate"
+          [value]="query().dateFrom ?? ''"
+          [max]="query().dateTo ?? ''"
+          (changed)="onFrom($event)"
+        />
+        <app-date-filter
+          [label]="'BOOKINGS.FILTER.TO' | translate"
+          [value]="query().dateTo ?? ''"
+          [min]="query().dateFrom ?? ''"
+          [invalid]="rangeError()"
+          (changed)="onTo($event)"
+        />
+      </div>
+    }
 
     @if (rangeError()) {
       <p class="field-error" role="alert">{{ 'BOOKINGS.DATE_RANGE_ERROR' | translate }}</p>
@@ -137,6 +154,7 @@
           [page]="meta()?.currentPage ?? 1"
           [pageSize]="meta()?.pageSize ?? 20"
           [loading]="busy()"
+          minWidth="1100px"
           [caption]="'BOOKINGS.TITLE' | translate"
           [emptyTitle]="(isFiltered() ? 'BOOKINGS.NO_RESULTS_TITLE' : 'BOOKINGS.EMPTY_TITLE') | translate"
           [emptyDescription]="(isFiltered() ? 'BOOKINGS.NO_RESULTS_TEXT' : 'BOOKINGS.EMPTY_TEXT') | translate"
