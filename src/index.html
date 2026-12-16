@@ -15,6 +15,11 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=IBM+Plex+Arabic:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap"
   />
 
+  <!-- CSP note: vercel.json's script-src allows this exact inline script by its
+       sha256 hash. Any edit to the text below changes that hash — recompute it
+       (sha256 of the script's text content, base64-encoded) and update
+       vercel.json's Content-Security-Policy, or this script will be silently
+       blocked in production and the pre-boot theme/lang flash will return. -->
   <script>
     // Applies the persisted language/direction and theme BEFORE Angular boots,
     // so RTL and dark-mode users never see a flash of the wrong layout/colors.

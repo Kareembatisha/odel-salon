@@ -145,7 +145,9 @@ export class CouponForm {
   private readonly value = signal<CouponFormValue>(this.form.getRawValue());
 
   protected readonly today = cairoToday();
-  protected readonly bookingTypes = COUPON_BOOKING_TYPES;
+  protected get bookingTypes(): readonly BookingType[] {
+    return COUPON_BOOKING_TYPES;
+  }
 
   protected readonly titleKey = computed(() =>
     this.isEditMode() ? "COUPONS.FORM.EDIT_TITLE" : "COUPONS.FORM.CREATE_TITLE",

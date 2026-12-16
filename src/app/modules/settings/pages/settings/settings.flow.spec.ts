@@ -242,13 +242,18 @@ describe("Settings — Save flow, end to end", () => {
       Array.from(el().querySelectorAll<HTMLButtonElement>("[role=tab]"))
         .find((t) => t.textContent?.trim().startsWith("Terms & privacy"))!
         .click();
-      await vi.waitFor(async () => {
-        await flush();
-        expect(editors()).toHaveLength(4);
-        expect(editors().every((e) => (e.componentInstance as { ready(): boolean }).ready())).toBe(
-          true,
-        );
-      });
+      await vi.waitFor(
+        async () => {
+          await flush();
+          expect(editors()).toHaveLength(4);
+          expect(
+            editors().every((e) => (e.componentInstance as { ready(): boolean }).ready()),
+          ).toBe(true);
+        },
+        // Quill is dynamically `import()`-ed on first use — see the same
+        // note in policies-tab.spec.ts.
+        { timeout: 20000 },
+      );
     };
 
     it("shows what the server holds, the privacy policy in Arabic not written yet", async () => {
@@ -258,7 +263,7 @@ describe("Settings — Save flow, end to end", () => {
       expect(quillOf(1).getText()).toContain("الدفع الكامل");
       expect(quillOf(3).getText()).toBe("\n");
       expect(q(".save-state")?.textContent?.trim()).toBe("All saved");
-    });
+    }, 25000); // the one-time Quill import inside openPolicies() can be slow under heavy parallel test load
 
     it("writes a document in each language, saves, and the server then holds it as written", async () => {
       await openPolicies();

@@ -123,11 +123,18 @@ describe("RichTextEditorComponent", () => {
       fixture.detectChanges();
       expect(btn("Bold").disabled).toBe(true);
 
-      await vi.waitFor(() => {
-        fixture.detectChanges();
-        expect(btn("Bold").disabled).toBe(false);
-      });
-    });
+      await vi.waitFor(
+        () => {
+          fixture.detectChanges();
+          expect(btn("Bold").disabled).toBe(false);
+        },
+        // Quill is dynamically `import()`-ed on first use and is ~200KB —
+        // under a heavily loaded test runner (the full suite running in
+        // parallel) that one-time load can take longer than the default
+        // waitFor/test timeouts.
+        { timeout: 20000 },
+      );
+    }, 25000);
 
     it("names the editor and its toolbar for screen readers", async () => {
       await mount();

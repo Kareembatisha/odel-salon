@@ -55,13 +55,20 @@ describe("SettingsPoliciesTab", () => {
   async function open() {
     fixture = TestBed.createComponent(SettingsPoliciesTab);
     fixture.detectChanges();
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(editors()).toHaveLength(4);
-      expect(editors().every((e) => (e.componentInstance as { ready(): boolean }).ready())).toBe(
-        true,
-      );
-    });
+    await vi.waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(editors()).toHaveLength(4);
+        expect(editors().every((e) => (e.componentInstance as { ready(): boolean }).ready())).toBe(
+          true,
+        );
+      },
+      // Quill is dynamically `import()`-ed on first use (see
+      // rich-text-editor.component.ts) and is ~200KB — the default 1000ms
+      // waitFor timeout isn't enough for that one-time load under a loaded
+      // test runner, which made this intermittently time out.
+      { timeout: 20000 },
+    );
   }
 
   beforeEach(() => {
@@ -150,7 +157,7 @@ describe("SettingsPoliciesTab", () => {
     expect(quillOf(2).getText()).toContain("We never share your phone number.");
     expect(quillOf(3).getText()).toBe("\n"); // "not written yet"
     expect(service().dirty()).toBe(false); // loading the documents is not an edit
-  });
+  }, 25000); // the one-time Quill import inside open() can be slow under heavy parallel test load
 
   it("writes the Arabic documents right-to-left", async () => {
     await open();

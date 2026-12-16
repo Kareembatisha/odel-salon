@@ -137,6 +137,20 @@ describe("CouponForm", () => {
     navigate = vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
     fixture = TestBed.createComponent(CouponForm);
     await settle();
+    // load() resolves branchesService.loadOptions() (and, in edit mode, the
+    // coupon fetch) before leaving the loading skeleton — both mocked as
+    // synchronous `of(...)` above, but still routed through an Observable
+    // subscription, so under a heavily loaded test runner one `settle()`
+    // can return before that subscription's callback has actually flipped
+    // `loading()` to false. Wait for the real form to be there instead of
+    // assuming one settle() is always enough.
+    await vi.waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(el().querySelector(".skeletons")).toBeNull();
+      },
+      { timeout: 5000 },
+    );
   }
 
   async function fillBasics() {

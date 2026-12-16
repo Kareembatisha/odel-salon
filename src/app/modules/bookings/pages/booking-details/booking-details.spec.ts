@@ -395,7 +395,10 @@ describe("BookingDetailsPage", () => {
         isInProgress: false,
         refund: { status: RefundStatus.Waiting, amount: 340, feeAmount: null },
         cancellation: {
-          cancelledAt: "2026-11-20T15:30:00",
+          // Real UTC instant (see formatCairoDateTime's doc comment) — the trailing
+          // "Z" is required so `new Date(...)` reads it as UTC regardless of the
+          // machine running the test, instead of as that machine's local time.
+          cancelledAt: "2026-11-20T15:30:00Z",
           cancelledByBranch: true,
           cancelledByName: "Mona Ibrahim",
           reason: null,
@@ -431,7 +434,7 @@ describe("BookingDetailsPage", () => {
     it("a customer cancellation shows the reason they picked, or none", async () => {
       cancelled({
         cancellation: {
-          cancelledAt: "2026-11-12T09:00:00",
+          cancelledAt: "2026-11-12T09:00:00Z",
           cancelledByBranch: false,
           cancelledByName: null,
           reason: CancelReason.WantAnotherTime,
@@ -446,7 +449,7 @@ describe("BookingDetailsPage", () => {
 
       cancelled({
         cancellation: {
-          cancelledAt: "2026-11-12T09:00:00",
+          cancelledAt: "2026-11-12T09:00:00Z",
           cancelledByBranch: false,
           cancelledByName: null,
           reason: null,

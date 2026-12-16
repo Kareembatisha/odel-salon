@@ -113,12 +113,22 @@ export class AuthService {
     }
 
     return this.repository.logout({ refreshToken }).pipe(
-      tap((res) => {
+      map((res) => {
         this.clearSession();
         this._hasError.set(false);
         this.notify.success(res.message ?? "AUTH.LOGOUT_SUCCESS");
+        return true;
       }),
-      this.mapToSuccessFlag(),
+      catchError(() => {
+        // The API call failed (offline, 5xx, timeout, …) — the session is
+        // cleared locally regardless, so the user is signed out of this
+        // device either way. The server-side token revocation is then
+        // best-effort only; it was never guaranteed by this call failing.
+        this.clearSession();
+        this._hasError.set(true);
+        return of(true);
+      }),
+      finalize(() => this._loading.set(false)),
     );
   }
 

@@ -1,15 +1,17 @@
 import { TestBed } from "@angular/core/testing";
 import {
   ActivatedRouteSnapshot,
+  Route,
   Router,
   RouterStateSnapshot,
+  UrlSegment,
   UrlTree,
   provideRouter,
 } from "@angular/router";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { AuthService } from "../../modules/auth/service/auth.service";
-import { authGuard, guestGuard } from "./auth.guard";
+import { authGuard, authMatchGuard, guestGuard } from "./auth.guard";
 import { permissionGuard } from "./permission.guard";
 
 class FakeAuth {
@@ -47,6 +49,20 @@ describe("route guards", () => {
     it("sends a guest to /login and remembers where they were going", () => {
       const result = run(() => authGuard(route(), state("/main/users?page=2")));
       expect(url(result)).toBe("/login?returnUrl=%2Fmain%2Fusers%3Fpage%3D2");
+    });
+  });
+
+  describe("authMatchGuard", () => {
+    const segments = (path: string) => path.split("/").map((p) => new UrlSegment(p, {}));
+
+    it("lets a signed-in user's route match", () => {
+      auth.authenticated = true;
+      expect(run(() => authMatchGuard({} as Route, segments("main")))).toBe(true);
+    });
+
+    it("sends a guest to /login and remembers where they were going", () => {
+      const result = run(() => authMatchGuard({} as Route, segments("main/users")));
+      expect(url(result)).toBe("/login?returnUrl=%2Fmain%2Fusers");
     });
   });
 

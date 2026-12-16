@@ -215,15 +215,12 @@
     "MODULES": {
       "Booking": "Bookings",
       "Customer": "Customers",
-      "Session": "Live sessions",
-      "Availability": "Availability",
       "Branch": "Branches",
       "Service": "Menu & services",
       "Package": "Packages",
       "Barber": "Barbers",
       "Chair": "Chairs",
       "Offer": "Offers",
-      "Points": "Points",
       "Review": "Reviews",
       "Report": "Reports",
       "Setting": "Settings",
@@ -238,9 +235,7 @@
       "Create": "Create",
       "Edit": "Edit",
       "Delete": "Delete",
-      "Cancel": "Cancel",
       "Manage": "Manage",
-      "Export": "Export",
       "Attendance": "Attendance",
       "Review": "Review payments"
     }

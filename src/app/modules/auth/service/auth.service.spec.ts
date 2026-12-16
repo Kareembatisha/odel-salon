@@ -199,11 +199,15 @@ describe("AuthService", () => {
       expect(s.isAuthenticated()).toBe(false);
     });
 
-    it("reports failure when the API call fails", async () => {
+    it("clears the session locally even when the API call fails", async () => {
       repo.logout.mockReturnValue(throwError(() => new Error("500")));
       const s = signedIn();
 
-      expect(await firstValueFrom(s.logout())).toBe(false);
+      // Still resolves (so the caller navigates to /login either way) — the
+      // session must not survive a failed logout request on a shared device.
+      expect(await firstValueFrom(s.logout())).toBe(true);
+      expect(s.isAuthenticated()).toBe(false);
+      expect(localStorage.getItem(ACCESS)).toBeNull();
       expect(s.hasError()).toBe(true);
       expect(s.loading()).toBe(false);
     });

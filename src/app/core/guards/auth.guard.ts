@@ -1,5 +1,5 @@
 import { inject } from "@angular/core";
-import { CanActivateFn, Router } from "@angular/router";
+import { CanActivateFn, CanMatchFn, Router, UrlSegment } from "@angular/router";
 
 import { AuthService } from "../../modules/auth/service/auth.service";
 import { sanitizeReturnUrl } from "../../modules/auth/utils/return-url.util";
@@ -26,6 +26,31 @@ export const authGuard: CanActivateFn = (route, state) => {
   return router.createUrlTree(["/login"], {
     queryParams: { returnUrl: state.url },
   });
+};
+
+/**
+ * authMatchGuard
+ *
+ * Same check as authGuard, but as a `canMatch` guard: it runs *before* the
+ * route's lazy chunk (the admin layout + MAIN_ROUTES config) is fetched, so
+ * an unauthenticated visitor never downloads it at all. A `canActivate`
+ * guard alone can't do this — Angular's router fetches the lazy chunk in
+ * parallel with `canActivate` checks, so the bundle is downloaded either way
+ * even though the component is never rendered.
+ *
+ * Usage:
+ *   { path: 'main', canMatch: [authMatchGuard], ... }
+ */
+export const authMatchGuard: CanMatchFn = (_route, segments: UrlSegment[]) => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  if (authService.isAuthenticated()) {
+    return true;
+  }
+
+  const returnUrl = "/" + segments.map((s) => s.path).join("/");
+  return router.createUrlTree(["/login"], { queryParams: { returnUrl } });
 };
 
 /**

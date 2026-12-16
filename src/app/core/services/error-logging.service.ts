@@ -33,10 +33,25 @@ export interface JsErrorLogContext {
 
 export type ErrorLogContext = HttpErrorLogContext | JsErrorLogContext;
 
+/**
+ * Drops the query string from a request URL before it's logged. Query
+ * params can carry search terms, phone numbers or names (e.g. a customer
+ * search or filter), which don't belong in logs even console-only ones.
+ */
+function stripQuery(url: string): string {
+  const i = url.indexOf("?");
+  return i === -1 ? url : url.slice(0, i);
+}
+
 @Injectable({ providedIn: "root" })
 export class ErrorLoggingService {
   logHttpError(params: Omit<HttpErrorLogContext, "kind" | "timestamp">): void {
-    this.log({ kind: "http", timestamp: new Date().toISOString(), ...params });
+    this.log({
+      kind: "http",
+      timestamp: new Date().toISOString(),
+      ...params,
+      url: stripQuery(params.url),
+    });
   }
 
   logJsError(params: Omit<JsErrorLogContext, "kind" | "timestamp">): void {

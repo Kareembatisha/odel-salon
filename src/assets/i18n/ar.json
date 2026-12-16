@@ -215,15 +215,12 @@
     "MODULES": {
       "Booking": "الحجوزات",
       "Customer": "العملاء",
-      "Session": "الجلسات الحية",
-      "Availability": "الإتاحة",
       "Branch": "الفروع",
       "Service": "المنيو والخدمات",
       "Package": "الباقات",
       "Barber": "الحلاقون",
       "Chair": "الكراسي",
       "Offer": "العروض",
-      "Points": "النقاط",
       "Review": "التقييمات",
       "Report": "التقارير",
       "Setting": "الإعدادات",
@@ -238,9 +235,7 @@
       "Create": "إضافة",
       "Edit": "تعديل",
       "Delete": "حذف",
-      "Cancel": "إلغاء",
       "Manage": "إدارة",
-      "Export": "تصدير",
       "Attendance": "الحضور",
       "Review": "مراجعة الدفع"
     }

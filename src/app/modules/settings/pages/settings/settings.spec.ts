@@ -504,13 +504,18 @@ describe("SettingsPage", () => {
       fixture.debugElement.queryAll(By.directive(RichTextEditorComponent));
     const goToPolicies = async () => {
       tabButton("Terms & privacy").click();
-      await vi.waitFor(() => {
-        fixture.detectChanges();
-        expect(policyEditors()).toHaveLength(4);
-        expect(
-          policyEditors().every((e) => (e.componentInstance as { ready(): boolean }).ready()),
-        ).toBe(true);
-      });
+      await vi.waitFor(
+        () => {
+          fixture.detectChanges();
+          expect(policyEditors()).toHaveLength(4);
+          expect(
+            policyEditors().every((e) => (e.componentInstance as { ready(): boolean }).ready()),
+          ).toBe(true);
+        },
+        // Quill is dynamically `import()`-ed on first use — see the same
+        // note in policies-tab.spec.ts.
+        { timeout: 20000 },
+      );
     };
     const quillOf = (i: number) =>
       (policyEditors()[i].componentInstance as unknown as { quill: Quill }).quill;
@@ -559,7 +564,7 @@ describe("SettingsPage", () => {
       await settle();
       expect(q(".menu")).not.toBeNull();
       expect(q("app-settings-booking-card")).not.toBeNull();
-    });
+    }, 25000); // the one-time Quill import inside goToPolicies() can be slow under heavy parallel test load
 
     it("the header follows the tab: its own saved time, its own Save, its own Discard", async () => {
       await open();

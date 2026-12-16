@@ -9,7 +9,6 @@ describe("permission catalog", () => {
 
   it("lists every permission exactly once", () => {
     expect(new Set(ALL_PERMISSIONS).size).toBe(ALL_PERMISSIONS.length);
-    expect(ALL_PERMISSIONS).toContain("Report.Export");
   });
 
   it("has the Barber.Attendance permission used by the attendance sheet", () => {
@@ -31,9 +30,17 @@ describe("permission catalog", () => {
     );
   });
 
-  it("keeps Booking.Cancel and lists View first in the Booking module of the role matrix", () => {
+  it("lists View first in the Booking module of the role matrix", () => {
     const booking = PERMISSION_MODULES.find((m) => m.module === "Booking");
     expect(booking?.actions[0]).toBe("View");
-    expect(booking?.actions).toEqual(expect.arrayContaining(["Review", "Manage", "Cancel"]));
+    expect(booking?.actions).toEqual(expect.arrayContaining(["Review", "Manage"]));
+  });
+
+  it("matches the backend-approved permission list (no Session/Availability/Points/Booking.Cancel/Report.Export)", () => {
+    expect(ALL_PERMISSIONS).not.toContain("Booking.Cancel");
+    expect(ALL_PERMISSIONS).not.toContain("Report.Export");
+    expect(PERMISSION_MODULES.map((m) => m.module)).not.toEqual(
+      expect.arrayContaining(["Session", "Availability", "Points"]),
+    );
   });
 });
