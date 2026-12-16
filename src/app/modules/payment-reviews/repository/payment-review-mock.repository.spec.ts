@@ -102,7 +102,7 @@ describe("PaymentReviewMockRepository", () => {
 
       expect(res.meta!.additionalData).toEqual({
         toReviewCount: 2,
-        approvedTodayCount: 2,
+        approvedTodayCount: 3,
         rejectedTodayCount: 1,
         reviewTargetMinutes: 30,
       });
@@ -243,7 +243,7 @@ describe("PaymentReviewMockRepository", () => {
 
       const res = await queue(PaymentReviewTab.ApprovedToday);
 
-      expect(res.data!.map((b) => b.id)).toEqual([9201, 411, 402]); // approved 20, 40 and 100 min ago
+      expect(res.data!.map((b) => b.id)).toEqual([413, 9201, 411, 402]); // approved 10, 20, 40 and 100 min ago
       for (const item of res.data!) {
         expect(item.waitingMinutes).toBeNull();
         expect(item.isLate).toBe(false);
@@ -286,7 +286,7 @@ describe("PaymentReviewMockRepository", () => {
       expect(toReview.data!.map((b) => b.id)).not.toContain(401);
       expect(toReview.meta!.additionalData).toMatchObject({
         toReviewCount: 1, // 410 (paid with points) is still waiting
-        approvedTodayCount: 3,
+        approvedTodayCount: 4,
       });
       expect((await queue(PaymentReviewTab.ApprovedToday)).data![0].id).toBe(401); // latest first
     });

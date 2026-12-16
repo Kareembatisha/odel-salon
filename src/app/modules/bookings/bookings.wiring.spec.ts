@@ -27,7 +27,7 @@ describe("Bookings wiring", () => {
     expect(component).toBe(BookingsList);
   });
 
-  it("adds a Bookings sidebar section: Bookings and Payment reviews (Booking.View), then Reviews (Review.View) and Customers (Customer.View)", () => {
+  it("adds a Bookings sidebar section: Bookings, Payment reviews and Card refunds (Booking.View), then Reviews (Review.View) and Customers (Customer.View)", () => {
     const section = NAV_SECTIONS.find((s) => s.id === "bookings");
 
     expect(section).toBeDefined();
@@ -43,6 +43,12 @@ describe("Bookings wiring", () => {
         id: "payment-reviews",
         labelKey: "LAYOUT.NAV.PAYMENT_REVIEWS",
         route: "/main/bookings/payment-reviews",
+        permission: PERMISSIONS.Booking.View,
+      }),
+      expect.objectContaining({
+        id: "card-refunds",
+        labelKey: "LAYOUT.NAV.CARD_REFUNDS",
+        route: "/main/bookings/card-refunds",
         permission: PERMISSIONS.Booking.View,
       }),
       expect.objectContaining({
@@ -140,6 +146,7 @@ describe("Bookings wiring", () => {
     expect(routes).not.toContain("/main/bookings/:id");
     expect(routes.filter((r) => r.startsWith("/main/bookings/"))).toEqual([
       "/main/bookings/payment-reviews",
+      "/main/bookings/card-refunds",
     ]);
   });
 });

@@ -11,7 +11,7 @@ import { OverviewCountersService } from "./overview-counters.service";
  * send it yet. Default it so the Overview page never crashes on a stale API deploy.
  */
 function withCardRefundIssuesFallback(data: OverviewData): OverviewData {
-  return data.needsAction.cardRefundIssues
+  return data.needsAction?.cardRefundIssues
     ? data
     : { ...data, needsAction: { ...data.needsAction, cardRefundIssues: { count: 0, amount: 0 } } };
 }

@@ -232,7 +232,7 @@ describe("Overview", () => {
 
     expect(
       Array.from(el().querySelectorAll(".chip__count")).map((c) => c.textContent?.trim()),
-    ).toEqual(["٥", "٣", "٢", "٠"]);
+    ).toEqual(["٥", "٣", "١", "٢"]);
     expect(el().querySelector(".hours")?.textContent).toMatch(/[٠-٩]/);
     // No Western digit is left in a number the page formats itself (booking numbers are codes).
     const formatted =
@@ -249,8 +249,8 @@ describe("Overview", () => {
     expect(hrefs(".attention a.chip")).toEqual([
       "/main/bookings/payment-reviews?branchId=1",
       "/main/bookings?branchId=1&refundStatus=0",
+      "/main/bookings/card-refunds?branchId=1",
       "/main/reviews?branchId=1&lowRatingOnly=true",
-      "/main/bookings?branchId=1&tab=1&type=2",
     ]);
     // Late payment reviews make that chip the red one.
     expect(el().querySelector(".attention .chip")?.className).toContain("chip--danger");

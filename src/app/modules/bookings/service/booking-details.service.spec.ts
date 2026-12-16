@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { BARBER_REPOSITORY } from "../../barbers/repository/barber.repository";
+import { CARD_REFUND_REPOSITORY } from "../../card-refunds/repository/card-refund.repository";
 import { BookingDetails, BookingStatus, BookingType, PaymentMethod } from "../model/booking.model";
 import { BOOKING_REPOSITORY } from "../repository/booking.repository";
 import { BookingDetailsService } from "./booking-details.service";
@@ -108,6 +109,10 @@ describe("BookingDetailsService", () => {
       providers: [
         { provide: BOOKING_REPOSITORY, useValue: repo },
         { provide: BARBER_REPOSITORY, useValue: barbers },
+        {
+          provide: CARD_REFUND_REPOSITORY,
+          useValue: { retryCardRefund: vi.fn(), markCardRefunded: vi.fn() },
+        },
         { provide: NotificationService, useValue: { success } },
       ],
     });

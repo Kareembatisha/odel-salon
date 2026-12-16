@@ -12,6 +12,7 @@ import { ApiResponse } from "@shared/model/api_response.model";
 import { BreadcrumbService } from "../../../../layout/main-layout/components/header/breadcrumb.service";
 import { AuthService } from "../../../auth/service/auth.service";
 import { BARBER_REPOSITORY } from "../../../barbers/repository/barber.repository";
+import { CARD_REFUND_REPOSITORY } from "../../../card-refunds/repository/card-refund.repository";
 import {
   BookingDetails,
   BookingStatus,
@@ -227,6 +228,10 @@ describe("BookingDetailsPage", () => {
       providers: [
         provideRouter([]),
         { provide: BOOKING_REPOSITORY, useValue: repo },
+        {
+          provide: CARD_REFUND_REPOSITORY,
+          useValue: { retryCardRefund: vi.fn(), markCardRefunded: vi.fn() },
+        },
         {
           provide: BARBER_REPOSITORY,
           useValue: {

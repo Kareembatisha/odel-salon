@@ -42,7 +42,7 @@ describe("SettingsPaymentCard", () => {
 
     expect(c.input("Payment review time")?.value).toBe("30");
     expect(c.messageOf("Payment review time")).toBe(
-      "After this the payment shows as “late”. Nothing is cancelled automatically.",
+      "After this the payment shows as “late”. Nothing is cancelled automatically. Card payments never enter review.",
     );
 
     await c.type(c.input("Payment review time")!, "45");

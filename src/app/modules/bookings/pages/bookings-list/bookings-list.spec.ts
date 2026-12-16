@@ -104,6 +104,14 @@ describe("BookingsList", () => {
   const tabs = () => Array.from(el().querySelectorAll<HTMLElement>('[role="tab"]'));
   const chip = () => el().querySelector<HTMLButtonElement>("button.chip")!;
   const searchInput = () => el().querySelector<HTMLInputElement>("app-search-input input")!;
+  const moreFiltersChip = () =>
+    Array.from(el().querySelectorAll<HTMLButtonElement>("button.chip")).find((b) =>
+      plain(b.textContent).includes("More filters"),
+    )!;
+  const openMoreFilters = async () => {
+    moreFiltersChip().click();
+    await settle();
+  };
 
   async function open(initial?: ApiResponse<BookingListItem[]>) {
     if (initial) repo.respond = () => of(initial);
@@ -267,6 +275,7 @@ describe("BookingsList", () => {
     it("gives way: the branch and barber filters are hidden", async () => {
       withCustomer("1203");
       await open();
+      await openMoreFilters();
 
       expect(select("Branch")).toBeNull();
       expect(select("Barber")).toBeNull();
@@ -332,6 +341,7 @@ describe("BookingsList", () => {
       await choose("Branch", "2");
       tabs()[3].click(); // Past
       await settle();
+      await openMoreFilters();
       await choose("Booking type", "1");
       await choose("Status", "4");
       chip().click();
@@ -351,8 +361,9 @@ describe("BookingsList", () => {
       expect(repo.queries).toHaveLength(1);
       expect(repo.last).toEqual({ branchId: 2, pageNumber: 1, pageSize: 20, tab: 0 });
       expect(select("Branch").value).toBe("2");
-      expect(select("Booking type").value).toBe("");
       expect(select("Status").value).toBe("");
+      await openMoreFilters();
+      expect(select("Booking type").value).toBe("");
       expect(select("Barber").value).toBe("");
       expect(dateInput("From").value).toBe("");
       expect(searchInput().value).toBe("");
@@ -363,6 +374,7 @@ describe("BookingsList", () => {
 
     it("doesn't show the old filtered rows under the cleared widgets while it reloads", async () => {
       await open(envelope([booking(1), booking(2)]));
+      await openMoreFilters();
       await choose("Booking type", "1");
       fixture.destroy();
 
@@ -378,6 +390,7 @@ describe("BookingsList", () => {
 
     it("clears a date-range error from before", async () => {
       await open(envelope([booking(1)]));
+      await openMoreFilters();
       await setDate("From", "2026-11-10");
       await setDate("To", "2026-11-05");
       expect(el().querySelector('[role="alert"]')).not.toBeNull();
@@ -608,6 +621,7 @@ describe("BookingsList", () => {
 
     it("offers the branch's barbers (and 'All barbers') and filters by one", async () => {
       await open(envelope([booking(1)]));
+      await openMoreFilters();
 
       expect(Array.from(select("Barber").options).map((o) => plain(o.textContent))).toEqual([
         "All barbers",
@@ -624,6 +638,7 @@ describe("BookingsList", () => {
 
     it("filters by type, including Regular (0)", async () => {
       await open(envelope([booking(1)]));
+      await openMoreFilters();
 
       await choose("Booking type", "2");
       expect(repo.last.type).toBe(BookingType.Home);
@@ -646,6 +661,7 @@ describe("BookingsList", () => {
 
     it("shows the current filters in the controls", async () => {
       await open(envelope([booking(1)]));
+      await openMoreFilters();
       await choose("Booking type", "1");
       await choose("Status", "4");
 
@@ -684,6 +700,7 @@ describe("BookingsList", () => {
   describe("date range", () => {
     it("filters from a date and to a date", async () => {
       await open(envelope([booking(1)]));
+      await openMoreFilters();
 
       await setDate("From", "2026-11-01");
       expect(repo.last.dateFrom).toBe("2026-11-01");
@@ -694,6 +711,7 @@ describe("BookingsList", () => {
 
     it("bounds each picker by the other date", async () => {
       await open(envelope([booking(1)]));
+      await openMoreFilters();
       await setDate("From", "2026-11-01");
       await setDate("To", "2026-11-12");
 
@@ -703,6 +721,7 @@ describe("BookingsList", () => {
 
     it("refuses an end date before the start date: a visible error and no request", async () => {
       await open(envelope([booking(1)]));
+      await openMoreFilters();
       await setDate("From", "2026-11-10");
       const before = repo.queries.length;
 
@@ -717,6 +736,7 @@ describe("BookingsList", () => {
 
     it("clears that error once a valid date is chosen", async () => {
       await open(envelope([booking(1)]));
+      await openMoreFilters();
       await setDate("From", "2026-11-10");
       await setDate("To", "2026-11-05");
 
@@ -728,6 +748,7 @@ describe("BookingsList", () => {
 
     it("drops the end date when a later start date makes it meaningless", async () => {
       await open(envelope([booking(1)]));
+      await openMoreFilters();
       await setDate("From", "2026-11-01");
       await setDate("To", "2026-11-05");
 
@@ -739,6 +760,7 @@ describe("BookingsList", () => {
 
     it("clears a date with the field's own clear control", async () => {
       await open(envelope([booking(1)]));
+      await openMoreFilters();
       await setDate("From", "2026-11-01");
 
       await setDate("From", "");
@@ -757,6 +779,7 @@ describe("BookingsList", () => {
       expect(clear()).toBeUndefined();
 
       tabs()[3].click();
+      await openMoreFilters();
       await choose("Booking type", "1");
       expect(clear()).toBeDefined();
 
@@ -771,6 +794,7 @@ describe("BookingsList", () => {
 
     it("switching branch shows its barbers and drops the barber filter, keeping the others", async () => {
       await open(envelope([booking(1)]));
+      await openMoreFilters();
       await choose("Barber", "12");
       await choose("Booking type", "1");
 
@@ -826,6 +850,7 @@ describe("BookingsList", () => {
 
     it("says nothing matches when a filter is on, and offers to clear it", async () => {
       await open(envelope([]));
+      await openMoreFilters();
       await choose("Booking type", "1");
 
       expect(text()).toContain("No bookings match");

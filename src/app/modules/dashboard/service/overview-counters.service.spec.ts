@@ -48,6 +48,7 @@ describe("OverviewCountersService", () => {
     expect(service.counters()).toEqual({
       todayBookingsCount: 42,
       paymentReviewsCount: 5,
+      cardRefundIssuesCount: 0,
       lowRatingsCount: 2,
     });
   });

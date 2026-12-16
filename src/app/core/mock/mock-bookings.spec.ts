@@ -60,9 +60,9 @@ describe("mock bookings", () => {
     const base = () => db.bookings.filter((b) => b.id <= 409);
     const withPoints = () => db.bookings.filter((b) => b.id >= 410);
 
-    it("has 12 bookings, all in the first branch (the one the pages open on); the others have none", () => {
-      expect(db.bookings).toHaveLength(12);
-      expect([1, 2, 3, 4, 5].map((id) => inBranch(id).length)).toEqual([12, 0, 0, 0, 0]);
+    it("has 15 bookings, all in the first branch (the one the pages open on); the others have none", () => {
+      expect(db.bookings).toHaveLength(15);
+      expect([1, 2, 3, 4, 5].map((id) => inBranch(id).length)).toEqual([15, 0, 0, 0, 0]);
     });
 
     it("has one booking per status (two Cancelled: by the customer and by the branch)", () => {
@@ -86,7 +86,7 @@ describe("mock bookings", () => {
       expect(db.bookings.filter((b) => isBookingInProgress(b, NOW))).toHaveLength(1);
     });
 
-    it("numbers them 401 to 412: one per status, then the points bookings", () => {
+    it("numbers them 401 to 415: one per status, the points bookings, then the card bookings", () => {
       expect(db.bookings.map((b) => [b.id, b.status])).toEqual([
         [401, BookingStatus.PendingReview],
         [402, BookingStatus.Confirmed],
@@ -100,6 +100,9 @@ describe("mock bookings", () => {
         [410, BookingStatus.PendingReview],
         [411, BookingStatus.Confirmed],
         [412, BookingStatus.Cancelled],
+        [413, BookingStatus.Confirmed],
+        [414, BookingStatus.Cancelled],
+        [415, BookingStatus.NoShow],
       ]);
     });
 
@@ -160,13 +163,13 @@ describe("mock bookings", () => {
       expect(pending[0].startAt > "2026-11-13T12:00:00").toBe(true); // not expired
     });
 
-    it("has 1 approval and 1 rejection TODAY (the rejected proof was for less than the total)", () => {
+    it("has 3 approvals and 1 rejection TODAY (the rejected proof was for less than the total)", () => {
       const approvedToday = inBranch(1).filter(
         (b) => b.approvedAt && cairoDayOf(b.approvedAt) === TODAY,
       );
       const rejected = inBranch(1).filter((b) => b.rejectedAt);
 
-      expect(approvedToday.map((b) => b.id)).toEqual([402, 411]);
+      expect(approvedToday.map((b) => b.id)).toEqual([402, 411, 413]);
       expect(rejected.map((b) => b.id)).toEqual([404]);
       expect(cairoDayOf(rejected[0].rejectedAt!)).toBe(TODAY);
       expect(rejected[0].status).toBe(BookingStatus.Rejected);
@@ -205,12 +208,12 @@ describe("mock bookings", () => {
       expect(statuses.has(RefundStatus.Sent)).toBe(true);
     });
 
-    it("covers every status, both chair types (no Home: the first branch doesn't take it) and both payment methods", () => {
+    it("covers every status, both chair types (no Home: the first branch doesn't take it) and every payment method", () => {
       expect(new Set(db.bookings.map((b) => b.status)).size).toBe(7);
       expect(new Set(db.bookings.map((b) => b.type))).toEqual(
         new Set([BookingType.Regular, BookingType.Vip]),
       );
-      expect(new Set(db.bookings.map((b) => b.paymentMethod)).size).toBe(3);
+      expect(new Set(db.bookings.map((b) => b.paymentMethod)).size).toBe(4);
     });
 
     it("gives the first branch one barber without upcoming bookings (attendance can toggle freely)", () => {
@@ -218,7 +221,7 @@ describe("mock bookings", () => {
         .filter((b) => b.branchId === 1 && b.isActive)
         .map((b) => db.upcomingBookingsCount(b.id, NOW));
 
-      expect(counts).toEqual([3, 0, 2]);
+      expect(counts).toEqual([3, 0, 3]);
     });
 
     it("can be built again from the same data with the same result", () => {

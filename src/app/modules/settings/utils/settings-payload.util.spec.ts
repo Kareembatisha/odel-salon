@@ -45,6 +45,7 @@ describe("settings payload", () => {
         "noShowAlertEnabled",
         "noShowAlertThreshold",
         "instaPayEnabled",
+        "cardEnabled",
         "walletsEnabled",
         "paymentReviewMinutes",
       ].sort(),

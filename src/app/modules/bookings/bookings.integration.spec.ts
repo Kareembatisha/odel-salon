@@ -68,10 +68,10 @@ describe("bookings, payment reviews and attendance share one database", () => {
 
   it("attendance counts the seeded upcoming bookings of a barber", async () => {
     const waiting = db.bookings.find((b) => b.id === 401)!.barberId; // 2 pending + 1 confirmed
-    const busy = db.bookings.find((b) => b.id === 403)!.barberId; // 1 to come + 1 in progress
+    const busy = db.bookings.find((b) => b.id === 403)!.barberId; // 1 to come + 1 in progress + 1 card
 
     expect((await attendanceRow(waiting)).upcomingBookingsCount).toBe(3);
-    expect((await attendanceRow(busy)).upcomingBookingsCount).toBe(2);
+    expect((await attendanceRow(busy)).upcomingBookingsCount).toBe(3);
   });
 
   it("rejecting a waiting booking lowers the barber's upcoming count; approving does not", async () => {

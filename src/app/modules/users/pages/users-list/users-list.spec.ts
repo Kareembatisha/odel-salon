@@ -34,6 +34,7 @@ type Page = {
   closeDrawer(): void;
   onSubmitted(p: unknown): void;
   toggle(u: UserListItem): void;
+  confirmDeactivate(): void;
   askDelete(u: UserListItem, e: Event): void;
   askBulkDelete(): void;
   confirmDelete(): void;
@@ -154,7 +155,9 @@ describe("UsersList handlers", () => {
       selfId = 1;
       const p = page();
 
-      p.toggle(row(5));
+      p.toggle(row(5)); // active: asks to confirm first, calls nothing yet
+      expect(users["toggleStatus"]).not.toHaveBeenCalled();
+      p.confirmDeactivate();
       expect(users["toggleStatus"]).toHaveBeenCalledWith(5);
 
       users["toggleStatus"].mockClear();

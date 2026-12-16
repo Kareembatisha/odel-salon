@@ -75,8 +75,8 @@ describe("BookingMockRepository", () => {
       expect(res.meta).toMatchObject({
         currentPage: 1,
         pageSize: 4,
-        totalPages: 3,
-        totalCount: 12,
+        totalPages: 4,
+        totalCount: 15,
         hasPreviousPage: false,
         hasNextPage: true,
       });
@@ -85,10 +85,10 @@ describe("BookingMockRepository", () => {
     });
 
     it("serves the last page with what is left", async () => {
-      const res = await settle(repo.getBookings({ pageNumber: 3, pageSize: 4, branchId: 1 }));
+      const res = await settle(repo.getBookings({ pageNumber: 4, pageSize: 4, branchId: 1 }));
 
-      expect(res.data).toHaveLength(4);
-      expect(res.meta).toMatchObject({ currentPage: 3, hasPreviousPage: true, hasNextPage: false });
+      expect(res.data).toHaveLength(3);
+      expect(res.meta).toMatchObject({ currentPage: 4, hasPreviousPage: true, hasNextPage: false });
     });
 
     it("clamps the page size to 100 and to at least 1", async () => {
@@ -105,7 +105,7 @@ describe("BookingMockRepository", () => {
         refundWaitingCount: inBranch.filter((b) => b.refund?.status === RefundStatus.Waiting)
           .length,
       });
-      expect(res.meta!.additionalData).toEqual({ todayCount: 8, refundWaitingCount: 3 });
+      expect(res.meta!.additionalData).toEqual({ todayCount: 10, refundWaitingCount: 4 });
     });
 
     it("does not let the other filters or the search move the counters", async () => {
@@ -123,7 +123,7 @@ describe("BookingMockRepository", () => {
 
     it("counts another branch on its own, and every branch when none is selected", async () => {
       expect((await page({ branchId: 2 })).meta!.totalCount).toBe(0); // the seed has none there
-      expect((await page({ branchId: undefined })).meta!.totalCount).toBe(12);
+      expect((await page({ branchId: undefined })).meta!.totalCount).toBe(15);
       expect((await page({ branchId: 2 })).meta!.additionalData).toMatchObject({
         todayCount: db.bookings.filter((b) => b.branchId === 2 && b.startAt.startsWith(TODAY))
           .length,
@@ -135,7 +135,7 @@ describe("BookingMockRepository", () => {
     it("Today: the branch's bookings of today, soonest first", async () => {
       const res = await page({ tab: BookingTab.Today });
 
-      expect(res.data).toHaveLength(8);
+      expect(res.data).toHaveLength(10);
       expect(res.data!.every((b) => b.startAt.startsWith(TODAY))).toBe(true);
       const starts = res.data!.map((b) => b.startAt);
       expect(starts).toEqual([...starts].sort());
@@ -144,7 +144,7 @@ describe("BookingMockRepository", () => {
     it("Upcoming: pending / confirmed bookings that haven't ended, soonest first", async () => {
       const res = await page({ tab: BookingTab.Upcoming });
 
-      expect(res.data).toHaveLength(5); // 2 waiting + 2 confirmed + 1 in progress
+      expect(res.data).toHaveLength(6); // 2 waiting + 3 confirmed + 1 in progress
       expect(
         res.data!.every((b) =>
           [BookingStatus.PendingReview, BookingStatus.Confirmed].includes(b.status),
@@ -158,8 +158,8 @@ describe("BookingMockRepository", () => {
       const past = await page({ tab: BookingTab.Past });
       const upcoming = await page({ tab: BookingTab.Upcoming });
 
-      expect(past.data).toHaveLength(7);
-      expect(past.data!.length + upcoming.data!.length).toBe(12);
+      expect(past.data).toHaveLength(9);
+      expect(past.data!.length + upcoming.data!.length).toBe(15);
       const starts = past.data!.map((b) => b.startAt);
       expect(starts).toEqual([...starts].sort().reverse());
       expect(past.data!.some((b) => b.status === BookingStatus.Rejected)).toBe(true);
@@ -237,11 +237,11 @@ describe("BookingMockRepository", () => {
       const waiting = await page({ refundStatus: RefundStatus.Waiting });
       const sent = await page({ refundStatus: RefundStatus.Sent });
 
-      expect(waiting.data).toHaveLength(3);
+      expect(waiting.data).toHaveLength(4);
       expect(waiting.data!.every((b) => b.refund?.status === RefundStatus.Waiting)).toBe(true);
       expect(sent.data!.length).toBeGreaterThan(0);
       expect(sent.data!.every((b) => b.refund?.status === RefundStatus.Sent)).toBe(true);
-      expect((await page()).data!.length).toBe(12);
+      expect((await page()).data!.length).toBe(15);
     });
 
     it("combines filters (all of them must match)", async () => {
@@ -287,7 +287,7 @@ describe("BookingMockRepository", () => {
 
     it("returns nothing for a term that matches nothing, and ignores a blank one", async () => {
       expect((await page({ search: "zzzzzz" })).data).toEqual([]);
-      expect((await page({ search: "   " })).data).toHaveLength(12);
+      expect((await page({ search: "   " })).data).toHaveLength(15);
     });
   });
 
