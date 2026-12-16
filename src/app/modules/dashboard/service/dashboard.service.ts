@@ -7,6 +7,16 @@ import { DASHBOARD_REPOSITORY } from "../repository/dashboard.repository";
 import { OverviewCountersService } from "./overview-counters.service";
 
 /**
+ * `cardRefundIssues` is newer than the rest of `needsAction`; an older backend response may not
+ * send it yet. Default it so the Overview page never crashes on a stale API deploy.
+ */
+function withCardRefundIssuesFallback(data: OverviewData): OverviewData {
+  return data.needsAction.cardRefundIssues
+    ? data
+    : { ...data, needsAction: { ...data.needsAction, cardRefundIssues: { count: 0, amount: 0 } } };
+}
+
+/**
  * DashboardService — state of the Overview page (signals): the picked branch's overview, a
  * `loading` / `hasError` pair, and the two session actions.
  *
@@ -57,7 +67,7 @@ export class DashboardService {
     this.repository
       .getOverview(branchId)
       .pipe(
-        map((res) => (res.status && res.data ? res.data : null)),
+        map((res) => (res.status && res.data ? withCardRefundIssuesFallback(res.data) : null)),
         catchError(() => of(null)),
         finalize(() => {
           if (branchId === this._branchId()) this._loading.set(false);
