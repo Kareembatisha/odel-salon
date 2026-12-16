@@ -13,7 +13,7 @@
   border: 0;
   border-radius: v.$radius-full;
   cursor: pointer;
-  transition: background v.$transition-normal;
+  transition: background v.$dur-base v.$ease-out;
 
   &__thumb {
     position: absolute;
@@ -24,14 +24,15 @@
     border-radius: 50%;
     background: #fff;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    transition: inset-inline-start v.$transition-normal;
+    // Moves with transform (cheap, and the overshoot gives it a physical feel); flips in RTL.
+    transition: transform v.$dur-base v.$ease-pop;
   }
 
   &--on {
     background: v.$primary;
   }
   &--on &__thumb {
-    inset-inline-start: 19px;
+    transform: translateX(calc(16px * var(--odl-dir, 1)));
   }
   &:disabled {
     opacity: 0.5;

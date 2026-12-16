@@ -17,9 +17,10 @@ import { FocusTrapDirective } from "../../directives/focus-trap.directive";
   imports: [FocusTrapDirective],
   template: `
     @if (open()) {
-      <div class="dr__backdrop" (click)="closed.emit()" aria-hidden="true"></div>
+      <div class="dr__backdrop" animate.leave="odl-leave-fade" (click)="closed.emit()" aria-hidden="true"></div>
       <aside
         class="dr"
+        animate.leave="odl-leave-slide"
         role="dialog"
         aria-modal="true"
         aria-labelledby="dr-title"

@@ -3,7 +3,7 @@
     <span class="stat__label">{{ label() }}</span>
     <span class="stat__icon" aria-hidden="true"><i [class]="icon()"></i></span>
   </div>
-  <span class="stat__value u-num">{{ value() }}</span>
+  <span class="stat__value u-num" [odlCountUp]="value()"></span>
   @if (trend() || hint()) {
     <div class="stat__foot">
       @if (trend()) {

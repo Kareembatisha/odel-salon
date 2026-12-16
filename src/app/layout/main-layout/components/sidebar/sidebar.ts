@@ -1,8 +1,10 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
+  ElementRef,
   HostListener,
   inject,
   signal,
@@ -39,6 +41,7 @@ const MOBILE_BREAKPOINT = 900;
   styleUrl: "./sidebar.scss",
 })
 export class Sidebar {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly sidebar = inject(SidebarService);
   protected readonly lang = inject(LanguageService);
   private readonly router = inject(Router);
@@ -106,6 +109,17 @@ export class Sidebar {
   protected readonly expandedGroups = signal<Record<string, boolean>>({});
 
   constructor() {
+    // Keep each list's gold marker on its active item. Re-measured after render whenever something that
+    // can move or restyle an item changes (route, rail collapse, group expand, permissions, language).
+    afterRenderEffect(() => {
+      this.activeItemId();
+      this.isCollapsedView();
+      this.expandedGroups();
+      this.sections();
+      this.lang.currentLang();
+      this.placeMarkers();
+    });
+
     // The badges come from their own small endpoint, which needs Overview.View.
     if (this.auth.hasPermission(PERMISSIONS.Overview.View)) this.counters.start();
 
@@ -150,5 +164,27 @@ export class Sidebar {
     if (!item.route) return;
     this.router.navigateByUrl(item.route);
     this.sidebar.closeMobile();
+  }
+
+  /** Positions every `.sb__ind` marker on the `.sb__item--active` inside its own list. */
+  private placeMarkers(): void {
+    const markers = this.host.nativeElement.querySelectorAll<HTMLElement>(".sb__ind");
+    markers.forEach((marker) => {
+      const active = marker.parentElement?.querySelector<HTMLElement>(".sb__item--active");
+      if (!active) {
+        marker.classList.remove("sb__ind--on");
+        return;
+      }
+      // 9px inset top and bottom, as the old per-item bar had.
+      marker.style.setProperty("--ind-y", `${active.offsetTop + 9}px`);
+      marker.style.setProperty("--ind-h", `${Math.max(0, active.offsetHeight - 18)}px`);
+      marker.classList.add("sb__ind--on");
+      if (
+        !marker.classList.contains("sb__ind--ready") &&
+        typeof requestAnimationFrame === "function"
+      ) {
+        requestAnimationFrame(() => marker.classList.add("sb__ind--ready"));
+      }
+    });
   }
 }

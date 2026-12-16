@@ -29,7 +29,7 @@
     border: 1px solid v.$border;
     border-radius: v.$radius-md;
     box-shadow: v.$shadow-md;
-    animation: menu-in 0.12s ease-out;
+    animation: odl-drop v.$dur-fast v.$ease-out;
   }
 
   &__item {
@@ -80,12 +80,5 @@
     &--danger:focus-visible {
       background: v.tint(v.$danger, 12%);
     }
-  }
-}
-
-@keyframes menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
   }
 }

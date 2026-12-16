@@ -57,7 +57,7 @@ export interface ActionMenuItem {
         </app-button>
 
         @if (open()) {
-          <div class="menu__panel" role="menu" [attr.aria-label]="ariaLabel() || label()" (keydown)="onPanelKeydown($event)">
+          <div class="menu__panel" animate.leave="odl-leave-menu" role="menu" [attr.aria-label]="ariaLabel() || label()" (keydown)="onPanelKeydown($event)">
             @for (item of items(); track item.id) {
               <button
                 type="button"

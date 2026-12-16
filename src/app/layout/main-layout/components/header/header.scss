@@ -50,6 +50,8 @@
       white-space: nowrap;
       font-size: v.$text-base;
       color: v.$text-muted;
+      // Crumbs are keyed by label+route: only the ones that are new on a navigation fade in.
+      animation: odl-fade v.$dur-base ease-out backwards;
     }
     a {
       color: v.$text-secondary;
@@ -139,6 +141,10 @@
   &__who-chevron {
     font-size: v.$text-xs;
     color: v.$text-muted;
+    transition: transform v.$dur-base v.$ease-out;
+    &--open {
+      transform: rotate(180deg);
+    }
     @media (max-width: v.$bp-md) {
       display: none;
     }
@@ -152,6 +158,7 @@
     z-index: v.$z-dropdown;
     min-width: 232px;
     padding: v.$space-1;
+    @include v.menu-in;
     hr {
       margin: v.$space-1 0;
       border: 0;

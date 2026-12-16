@@ -1,15 +1,19 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   Directive,
   TemplateRef,
   computed,
   contentChild,
   contentChildren,
+  effect,
   inject,
   input,
   model,
   output,
+  signal,
+  untracked,
 } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
 import { TranslateModule } from "@ngx-translate/core";
@@ -102,6 +106,59 @@ export class DataTableComponent<T extends { id: string | number }> {
   pageChange = output<number>();
   rowClick = output<T>();
 
+  /** Rows to wash with the gold highlight right now (they just arrived or changed). */
+  protected readonly flashIds = signal<ReadonlySet<string | number>>(new Set());
+  private previous: Map<string | number, string> | null = null;
+  private flashTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    effect(() => {
+      const rows = this.data();
+      untracked(() => this.markLiveChanges(rows));
+    });
+    inject(DestroyRef).onDestroy(() => {
+      if (this.flashTimer !== null) clearTimeout(this.flashTimer);
+    });
+  }
+
+  /**
+   * A row that appears or changes while the rest of the list stays put (a booking created, a status
+   * approved) is washed with a gold highlight, so the eye finds what just happened. A page change, a
+   * filter or a sort shares no (or no changed) rows with the previous list, so nothing is flagged there.
+   */
+  private markLiveChanges(rows: T[]): void {
+    const next = new Map<string | number, string>();
+    for (const row of rows) next.set(row.id, snapshot(row));
+    const before = this.previous;
+    this.previous = next;
+    if (!before || before.size === 0 || next.size === 0) return;
+
+    let shared = 0;
+    const flagged = new Set<string | number>();
+    for (const [id, value] of next) {
+      const old = before.get(id);
+      if (old === undefined) flagged.add(id);
+      else {
+        shared++;
+        if (old !== value) flagged.add(id);
+      }
+    }
+    // Needs some continuity with the old list, and only a few rows: otherwise it is a reload, not news.
+    if (
+      shared === 0 ||
+      flagged.size === 0 ||
+      flagged.size > Math.max(3, Math.ceil(next.size * 0.3))
+    )
+      return;
+
+    this.flashIds.set(flagged);
+    if (this.flashTimer !== null) clearTimeout(this.flashTimer);
+    this.flashTimer = setTimeout(() => {
+      this.flashTimer = null;
+      this.flashIds.set(new Set());
+    }, 1600);
+  }
+
   protected columns = contentChildren(DataTableColumnDirective);
   /** Optional narrow-viewport card template supplied by the host (see DataTableCardDirective). */
   protected cardTemplate = contentChild(DataTableCardDirective);
@@ -171,5 +228,14 @@ export class DataTableComponent<T extends { id: string | number }> {
   protected goTo(page: number): void {
     if (page < 1 || page > this.totalPages() || page === this.page()) return;
     this.pageChange.emit(page);
+  }
+}
+
+/** A comparable fingerprint of a row; "" when it can't be serialised (then it never counts as changed). */
+function snapshot(row: unknown): string {
+  try {
+    return JSON.stringify(row) ?? "";
+  } catch {
+    return "";
   }
 }

@@ -5,7 +5,7 @@
   inset: 0;
   z-index: v.$z-overlay;
   background: v.$overlay;
-  animation: dr-fade 0.18s ease-out;
+  animation: odl-fade v.$dur-base ease-out;
 }
 
 .dr {
@@ -19,7 +19,7 @@
   background: v.$surface-raised;
   border-inline-start: 1px solid v.$border;
   box-shadow: v.$shadow-lg;
-  animation: dr-in 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation: odl-slide-in v.$dur-slow v.$ease-out;
 
   &__head {
     display: flex;
@@ -62,26 +62,5 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-  }
-}
-
-@keyframes dr-fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes dr-in {
-  from {
-    transform: translateX(32px);
-    opacity: 0;
-  }
-}
-:host-context([dir="rtl"]) .dr {
-  animation-name: dr-in-rtl;
-}
-@keyframes dr-in-rtl {
-  from {
-    transform: translateX(-32px);
-    opacity: 0;
   }
 }

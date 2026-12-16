@@ -13,7 +13,7 @@
   </button>
 
   @if (isOpen()) {
-  <ul class="lang-menu" role="listbox">
+  <ul class="lang-menu" animate.leave="odl-leave-menu" role="listbox">
     @for (option of options; track option.code) {
     <li>
       <button

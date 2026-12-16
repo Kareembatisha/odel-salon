@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 
+import { CountUpDirective } from "@shared/directives/count-up.directive";
+
 export type StatCardTone = "gold" | "success" | "info" | "warning" | "danger" | "neutral";
 export type StatTrendDirection = "up" | "down" | "flat";
 
@@ -10,6 +12,7 @@ export type StatTrendDirection = "up" | "down" | "flat";
 @Component({
   selector: "app-stat-card",
   standalone: true,
+  imports: [CountUpDirective],
   templateUrl: "./stat-card.component.html",
   styleUrl: "./stat-card.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -117,6 +117,28 @@ Angular HTML templates (and inline templates in `.ts`) are **not** auto-formatte
 - Reusable patterns live in `styles/_patterns.scss` (`card`, `focus-ring`, `truncate`, `skeleton`, `icon-button`, `menu-surface`).
 - Open **Settings → Design system** (dev builds) to see every token and component, in both themes and languages.
 
+### Motion system
+
+**Personality:** "razor" — precise, quick to start, soft landing, never bouncy. Tokens live in `styles/_motion.scss` and, like colors, resolve to CSS variables (`--odl-dur-*`, `--odl-ease-*`) so a brand can retune the feel without a rebuild.
+
+- **Durations:** `v.$dur-instant` 80ms · `$dur-fast` 120 · `$dur-base` 200 · `$dur-slow` 320 · `$dur-reveal` 480. **Easings:** `v.$ease-out` (entrances), `$ease-in-out` (moves), `$ease-pop` (dialogs only).
+- **Animate `transform` and `opacity` only.** Keep total stagger under ~400ms.
+- **Shared keyframes** are global and `odl-` prefixed (`odl-fade`, `odl-rise`, `odl-pop`, `odl-drop`, `odl-slide-in`, `odl-grow-x/y`). Reference them by name; **never redefine them in a component**.
+- **Utilities:** `.odl-reveal` fades a block in when it replaces a skeleton (or `@include v.reveal`). `.odl-enter` rises in, staggered by `[style.--i]="$index"` (items past 7 share the last delay).
+- **Every routed page** (`.odl-page`) gets one calm entrance automatically.
+- **RTL:** multiply horizontal offsets by `var(--odl-dir)` (1 in LTR, -1 in RTL) instead of writing an RTL override.
+- **Reduced motion** is handled once, globally, in `styles.scss` (durations and delays collapse to zero). For JS-driven motion use `prefersReducedMotion()` from `core/theme/motion.ts`.
+- **Route progress bar** only shows when a navigation takes longer than 120ms, so fast navigations never flash it.
+- **Numbers:** `[odlCountUp]="formattedString"` counts a number up on first render and pulses it once when it later changes. It keeps the formatter's prefix, suffix, separators and digit script (Arabic-Indic included); values with no number, or several ("09:30"), are shown as-is. Under reduced motion, or without a real browser (tests), the final text is written immediately.
+- **Charts and meters:** use `@include v.grow-y` (columns, staggered by `--i`), `@include v.grow-x` (fills, grows from the inline-start edge) and the `odl-wipe` keyframe (multi-part bars). Only the first render animates; later data changes keep using the existing `transition: width/height`.
+- **Shell:** the sidebar's gold active marker is one element per list that glides to the active item (`placeMarkers()` in `sidebar.ts`; it relies on the list being `position: relative` and on `space-3` side padding). Sidebar labels fade in after the rail has opened; the Settings group opens with a CSS-only `grid-template-rows` transition (no JS height). Header menus use `@include v.menu-in` (anchored to the inline-end corner).
+- **Sliding indicators:** tabs and the segmented control share one moving indicator via `[odlSlider]="<active selector>"` (`shared/directives/slide-indicator.directive.ts`). The directive only measures the active item into `--slide-x/y/w/h`; the component draws the indicator as a pseudo-element (`::after` for tabs, `::before` for the pill). Use `left: 0` (physical) for it, since positions come from `offsetLeft`. Until it has measured, the active item draws its own underline/pill, so nothing is ever missing.
+- **Tables:** rows fade in with a tight stagger (20ms, max 7 steps). A row that arrives or changes while most of the list stays put gets a gold wash (`odl-highlight`, 1.4s) via `DataTableComponent.markLiveChanges()`; page changes, filters, sorts and full reloads share no (or too many) rows, so they stay quiet.
+- **Bulk bars:** put `odl-bulk-in` and `animate.leave="odl-leave-fade"` on the element that appears when rows are selected.
+- **Switch / buttons:** the switch thumb moves with `transform` (flips in RTL via `--odl-dir`); buttons press by 1px and primary gets a thin light top edge on hover.
+- **Theme switch:** `ThemeService` runs the change inside a View Transition (whole-screen crossfade, `odl-theming` class pauses element transitions meanwhile). It falls back to an instant change without the API, before first paint, or under reduced motion.
+- **Exits (overlays):** modals, the drawer and menus leave with Angular's `animate.leave` plus a global class: `odl-leave-overlay` (modal backdrop — it also animates its direct child, the dialog), `odl-leave-fade`, `odl-leave-slide` (drawer panel, RTL aware) and `odl-leave-menu` (popovers). Exits last `$dur-exit` (140ms), always shorter than the entrance. Angular only animates the element it removes, so put `animate.leave` on the element inside the `@if`, never expect it to cascade to children. A leaving overlay has `pointer-events: none`, so it never blocks the page behind it. Toasts are PrimeNG's own and already animate both ways.
+
 ### Brand flavors (build-time)
 
 Everything client-specific is in `src/brands/<name>/` (`_brand.scss` palette + display font, `brand.ts` name/logo/support email, `assets/`).

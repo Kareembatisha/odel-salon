@@ -7,6 +7,8 @@ import {
   output,
 } from "@angular/core";
 
+import { SlideIndicatorDirective } from "@shared/directives/slide-indicator.directive";
+
 /** One tab: its value, the (already translated) label and an optional count pill. */
 export interface TabItem {
   value: string;
@@ -35,6 +37,7 @@ export interface TabItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: "app-tabs",
   standalone: true,
+  imports: [SlideIndicatorDirective],
   templateUrl: "./tabs.component.html",
   styleUrl: "./tabs.component.scss",
 })

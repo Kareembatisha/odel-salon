@@ -17,6 +17,7 @@ import { PERMISSIONS } from "@core/auth/permissions";
 import { LanguageService } from "@core/services/language.service";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
 import { EmptyStateComponent } from "@shared/components/empty-state/empty-state.component";
+import { CountUpDirective } from "@shared/directives/count-up.directive";
 import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
 import {
   FilterOption,
@@ -83,6 +84,7 @@ const REFRESH_MS = 60_000;
     FailedStateComponent,
     SkeletonComponent,
     HoursChartComponent,
+    CountUpDirective,
   ],
   templateUrl: "./overview.html",
   styleUrl: "./overview.scss",

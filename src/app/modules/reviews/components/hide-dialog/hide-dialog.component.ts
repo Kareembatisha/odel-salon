@@ -28,7 +28,7 @@ import { FocusTrapDirective } from "@shared/directives/focus-trap.directive";
   imports: [AppButtonComponent, FocusTrapDirective],
   template: `
     @if (isOpen()) {
-      <div class="backdrop" role="presentation" (click)="onBackdrop($event)">
+      <div class="backdrop" animate.leave="odl-leave-overlay" role="presentation" (click)="onBackdrop($event)">
         <div
           class="dialog"
           role="dialog"

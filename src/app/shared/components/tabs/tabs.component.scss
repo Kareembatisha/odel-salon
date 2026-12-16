@@ -7,6 +7,7 @@
 }
 
 .tabs {
+  position: relative;
   display: flex;
   gap: v.$space-1;
   border-bottom: 1px solid v.$border;
@@ -46,9 +47,35 @@
     }
 
     &--active {
-      border-bottom-color: v.$primary;
       color: v.$primary-text;
     }
+  }
+
+  // The underline is one element that slides to the active tab (see SlideIndicatorDirective).
+  // Until it has been measured (first frame, no layout engine) the tab draws its own underline.
+  &:not(.odl-slider--on) &__tab--active {
+    border-bottom-color: v.$primary;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0; // physical on purpose: positions are measured from the left edge, also in RTL
+    bottom: 0;
+    width: var(--slide-w, 0);
+    height: 2px;
+    background: v.$primary;
+    transform: translateX(var(--slide-x, 0));
+    opacity: 0;
+    pointer-events: none;
+  }
+  &.odl-slider--on::after {
+    opacity: 1;
+  }
+  &.odl-slider--ready::after {
+    transition:
+      transform v.$dur-slow v.$ease-in-out,
+      width v.$dur-slow v.$ease-in-out,
+      opacity v.$dur-fast linear;
   }
 
   &__count {

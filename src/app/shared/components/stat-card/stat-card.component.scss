@@ -4,6 +4,9 @@
 :host {
   display: block;
   min-width: 0;
+  // Cards replace skeletons: rise in. A parent staggers a row of them by setting --i on each.
+  animation: odl-rise v.$dur-slow v.$ease-out backwards;
+  @include v.stagger-delay;
 }
 
 .stat {

@@ -10,7 +10,7 @@
   padding: v.$space-4;
   background: v.$overlay;
   backdrop-filter: blur(2px);
-  animation: fade 0.16s ease-out;
+  animation: odl-fade v.$dur-base ease-out;
 }
 
 .dialog {
@@ -24,7 +24,7 @@
   border-radius: v.$radius-xl;
   box-shadow: v.$shadow-lg;
   text-align: center;
-  animation: pop 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation: odl-pop v.$dur-base v.$ease-pop;
 
   &__icon {
     display: inline-flex;
@@ -99,17 +99,5 @@
     background: v.$primary-soft;
     border-color: v.$primary-soft-border;
     color: v.$primary-text;
-  }
-}
-
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes pop {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.97);
   }
 }

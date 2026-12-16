@@ -18,7 +18,10 @@ import { ThemeService } from "@core/services/theme.service";
       [attr.title]="(theme.isDark() ? 'LAYOUT.THEME_LIGHT' : 'LAYOUT.THEME_DARK') | translate"
       (click)="theme.toggle()"
     >
-      <i [class]="theme.isDark() ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></i>
+      <span class="theme-icons" aria-hidden="true">
+        <i class="pi pi-moon theme-icon" [class.theme-icon--on]="!theme.isDark()"></i>
+        <i class="pi pi-sun theme-icon" [class.theme-icon--on]="theme.isDark()"></i>
+      </span>
     </button>
   `,
   styleUrl: "./theme-switcher.scss",

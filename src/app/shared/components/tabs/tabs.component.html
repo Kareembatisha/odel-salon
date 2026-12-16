@@ -1,4 +1,4 @@
-<div class="tabs" role="tablist" [attr.aria-label]="ariaLabel() || null" (keydown)="onKeydown($event)">
+<div class="tabs" role="tablist" odlSlider=".tabs__tab--active" [attr.aria-label]="ariaLabel() || null" (keydown)="onKeydown($event)">
   @for (tab of tabs(); track tab.value) {
     <button
       type="button"

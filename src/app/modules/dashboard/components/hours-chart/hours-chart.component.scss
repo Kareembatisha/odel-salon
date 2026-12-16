@@ -31,6 +31,8 @@
   margin-inline: auto;
 
   &__value {
+    animation: odl-fade v.$dur-slow ease-out backwards;
+    @include v.stagger-delay;
     color: v.$text-secondary;
     font-size: v.$text-xs;
     font-weight: v.$fw-semibold;
@@ -47,6 +49,8 @@
     min-height: 3px;
     border-radius: v.$radius-sm v.$radius-sm 0 0;
     transition: height v.$transition-normal;
+    // Columns rise from the baseline, left to right (the grid is mirrored in RTL by flex).
+    @include v.grow-y;
   }
   &__hour {
     padding-block: v.$space-2;

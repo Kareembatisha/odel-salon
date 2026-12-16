@@ -3,7 +3,31 @@
 
 .theme-btn {
   @include p.icon-button(40px);
-  i {
-    font-size: v.$text-lg;
+}
+
+// Both icons are always present and trade places: the outgoing one turns and shrinks away while the
+// incoming one turns in. The turn follows the reading direction (--odl-dir), so it feels the same in RTL.
+.theme-icons {
+  position: relative;
+  display: block;
+  width: 1em;
+  height: 1em;
+  font-size: v.$text-lg;
+}
+.theme-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: rotate(calc(-80deg * var(--odl-dir, 1))) scale(0.5);
+  transition:
+    opacity v.$dur-base v.$ease-out,
+    transform v.$dur-slow v.$ease-out;
+
+  &--on {
+    opacity: 1;
+    transform: none;
   }
 }

@@ -1,0 +1,219 @@
+// ============================================================
+// _motion.scss — the motion system: durations, easings, stagger, and the
+// shared @keyframes used across the app.
+//
+// PERSONALITY ("razor"): precise, quick to start, soft landing. Never bouncy.
+//
+// RULES
+//  • Animate transform + opacity only (cheap, compositor-friendly).
+//  • Entrances are 120–320ms; data reveals up to 480ms; total stagger < 400ms.
+//  • Direction-aware motion multiplies by --odl-dir (1 in LTR, -1 in RTL).
+//  • prefers-reduced-motion is handled once, globally, in styles.scss.
+//
+// USAGE
+//   @use 'styles/variables' as v;
+//   animation: odl-pop v.$dur-base v.$ease-pop backwards;
+//   transition: transform v.$dur-fast v.$ease-out;
+//   // or, in markup:  class="odl-enter" [style.--i]="$index"
+//
+// Like the colour tokens, these resolve to CSS variables so a brand (or a
+// future user setting) can retune the feel at runtime without a rebuild.
+// ============================================================
+
+// ── Durations ─────────────────────────────────────────────
+$dur-instant: var(--odl-dur-instant); // 80ms  — press feedback
+$dur-fast: var(--odl-dur-fast); // 120ms — hover, small state changes
+$dur-base: var(--odl-dur-base); // 200ms — UI entrances (menus, modals, fades)
+$dur-slow: var(--odl-dur-slow); // 320ms — panels, page entrance
+$dur-reveal: var(--odl-dur-reveal); // 480ms — data reveals (charts, counters)
+$dur-exit: var(--odl-dur-exit); // 140ms — things leaving (always quicker than they arrived)
+
+// ── Easings ───────────────────────────────────────────────
+$ease-out: var(--odl-ease-out); // entrances: fast start, soft landing
+$ease-in-out: var(--odl-ease-in-out); // things that move between two places
+$ease-pop: var(--odl-ease-pop); // modal "pop": a barely-there overshoot
+
+// ── Stagger ───────────────────────────────────────────────
+$stagger-step: var(--odl-stagger-step); // delay added per item
+$stagger-max: var(--odl-stagger-max); // items beyond this share the last delay
+
+/// CSS variables behind the tokens above. Included once, on :root.
+@mixin motion-root {
+  --odl-dur-instant: 80ms;
+  --odl-dur-fast: 120ms;
+  --odl-dur-base: 200ms;
+  --odl-dur-slow: 320ms;
+  --odl-dur-reveal: 480ms;
+  --odl-dur-exit: 140ms;
+
+  --odl-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --odl-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --odl-ease-pop: cubic-bezier(0.34, 1.3, 0.64, 1);
+
+  --odl-stagger-step: 30ms;
+  --odl-stagger-max: 7;
+
+  // +1 in LTR, -1 in RTL. Multiply any horizontal offset by it.
+  --odl-dir: 1;
+  // Where horizontal growth starts (the inline-start edge) and the matching wipe.
+  --odl-origin-x: 0%;
+  --odl-wipe-from: inset(0 100% 0 0);
+}
+@mixin motion-rtl {
+  --odl-dir: -1;
+  --odl-origin-x: 100%;
+  --odl-wipe-from: inset(0 0 0 100%);
+}
+
+/// Shared keyframes. Emitted once from styles.scss (global, `odl-` prefixed).
+/// Components reference them by name; no component should redefine them.
+@mixin keyframes {
+  @keyframes odl-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  // Page / panel entrance — a small rise, not a slide.
+  @keyframes odl-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  // Dialog entrance.
+  @keyframes odl-pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.97);
+    }
+  }
+
+  // Dropdown / popover entrance.
+  @keyframes odl-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  // Popover menu: drops a few pixels and scales up from its anchor corner.
+  @keyframes odl-menu {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+    }
+  }
+
+  // Side panel entrance; flips automatically in RTL.
+  @keyframes odl-slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(calc(32px * var(--odl-dir, 1)));
+    }
+  }
+
+  // ── Exits: shorter than the matching entrance, ease-in, and only ever fade / nudge away. ──
+  @keyframes odl-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  // Dialog leaving inside a fading backdrop: the backdrop owns the fade, this only nudges.
+  @keyframes odl-pop-out {
+    to {
+      transform: translateY(4px) scale(0.98);
+    }
+  }
+  @keyframes odl-menu-out {
+    to {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+  }
+  @keyframes odl-slide-out {
+    to {
+      opacity: 0;
+      transform: translateX(calc(24px * var(--odl-dir, 1)));
+    }
+  }
+
+  // Bars / meters growing from their baseline (used by charts in later steps).
+  @keyframes odl-grow-y {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes odl-grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  // Reveal a multi-part bar from its inline-start edge (RTL aware).
+  @keyframes odl-wipe {
+    from {
+      clip-path: var(--odl-wipe-from, inset(0 100% 0 0));
+    }
+  }
+
+  // A bulk-action bar appearing: slides in from the inline-end edge it is aligned to.
+  @keyframes odl-bulk-in {
+    from {
+      opacity: 0;
+      transform: translateX(calc(12px * var(--odl-dir, 1))) scale(0.98);
+    }
+  }
+
+  // A row that just arrived or changed: a gold wash that fades away.
+  @keyframes odl-highlight {
+    from {
+      background-color: var(--odl-primary-soft);
+    }
+  }
+
+  // A small status dot announcing itself.
+  @keyframes odl-ping {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+
+  // A value just changed: a single soft pulse.
+  @keyframes odl-bump {
+    35% {
+      transform: scale(1.12);
+    }
+  }
+}
+
+/// Fade a freshly rendered block in (skeleton → content swap).
+@mixin reveal($duration: $dur-base) {
+  animation: odl-fade $duration ease-out backwards;
+}
+
+/// Delay for the n-th item (set `--i` on the element). Capped by --odl-stagger-max.
+@mixin stagger-delay {
+  animation-delay: calc(min(var(--i, 0), var(--odl-stagger-max)) * var(--odl-stagger-step));
+}
+
+/// Meter / progress fill growing from the inline-start edge.
+@mixin grow-x($duration: $dur-reveal) {
+  transform-origin: var(--odl-origin-x) 50%;
+  animation: odl-grow-x $duration $ease-out backwards;
+}
+
+/// Column / bar growing from its baseline, staggered by `--i`.
+@mixin grow-y($duration: $dur-reveal) {
+  transform-origin: 50% 100%;
+  animation: odl-grow-y $duration $ease-out backwards;
+  @include stagger-delay;
+}
+
+/// Entrance for a popover anchored to its container's inline-end edge (profile / language menus).
+@mixin menu-in($duration: $dur-base) {
+  transform-origin: calc(50% + 50% * var(--odl-dir, 1)) 0;
+  animation: odl-menu $duration $ease-out;
+}

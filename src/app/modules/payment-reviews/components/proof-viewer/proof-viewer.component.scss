@@ -10,7 +10,7 @@
   padding: v.$space-4;
   background: v.$overlay;
   backdrop-filter: blur(2px);
-  animation: fade 0.16s ease-out;
+  animation: odl-fade v.$dur-base ease-out;
 }
 
 .viewer {
@@ -25,7 +25,7 @@
   border: 1px solid v.$border;
   border-radius: v.$radius-xl;
   box-shadow: v.$shadow-lg;
-  animation: pop 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation: odl-pop v.$dur-base v.$ease-pop;
 
   &__head {
     display: flex;
@@ -103,17 +103,5 @@
     i {
       font-size: v.$text-xs;
     }
-  }
-}
-
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes pop {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.97);
   }
 }

@@ -7,6 +7,8 @@ import {
   output,
 } from "@angular/core";
 
+import { SlideIndicatorDirective } from "@shared/directives/slide-indicator.directive";
+
 /** One choice: its value, the (already translated) label and, optionally, why it can't be picked yet. */
 export interface SegmentOption<T extends string | number = string | number> {
   value: T;
@@ -29,8 +31,9 @@ export interface SegmentOption<T extends string | number = string | number> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: "app-segmented",
   standalone: true,
+  imports: [SlideIndicatorDirective],
   template: `
-    <div class="seg" role="radiogroup" [attr.aria-label]="ariaLabel() || null" (keydown)="onKeydown($event)">
+    <div class="seg" role="radiogroup" odlSlider=".seg__option--active" [attr.aria-label]="ariaLabel() || null" (keydown)="onKeydown($event)">
       @for (o of options(); track o.value) {
         <button
           type="button"

@@ -13,8 +13,22 @@
   gap: v.$space-3;
 
   &__updated {
+    display: inline-flex;
+    align-items: center;
+    gap: v.$space-2;
     color: v.$text-secondary;
     font-size: v.$text-sm;
+    animation: odl-fade v.$dur-slow ease-out backwards;
+
+    // "Live" dot: pings once each time the data is refreshed.
+    &::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: v.$success;
+      animation: odl-ping v.$dur-reveal v.$ease-out backwards;
+    }
   }
 }
 .hours {
@@ -80,6 +94,7 @@
   gap: v.$space-3;
 }
 .clear {
+  animation: odl-fade v.$dur-slow ease-out backwards;
   display: flex;
   grid-column: 1 / -1;
   align-items: center;
@@ -93,6 +108,8 @@
   font-weight: v.$fw-medium;
 }
 .chip {
+  animation: odl-rise v.$dur-slow v.$ease-out backwards;
+  @include v.stagger-delay;
   display: flex;
   align-items: center;
   gap: v.$space-3;
@@ -149,10 +166,16 @@
   }
 
   &--link {
-    transition: border-color v.$transition-fast;
+    transition:
+      border-color v.$dur-fast,
+      transform v.$dur-fast v.$ease-out;
 
     &:hover {
       border-color: currentColor;
+      transform: translateY(-1px);
+    }
+    &:active {
+      transform: translateY(0);
     }
     &:focus-visible {
       outline: 2px solid v.$primary;
@@ -256,6 +279,8 @@
   background: v.$border;
   border-radius: v.$radius-full;
   overflow: hidden;
+  // The bar is drawn from its inline-start edge, once, when the panel appears.
+  animation: odl-wipe v.$dur-reveal v.$ease-out 120ms backwards;
 
   &__part {
     height: 100%;
@@ -395,6 +420,8 @@
   height: 100%;
   border-radius: v.$radius-full;
   transition: width v.$transition-normal;
+  @include v.grow-x;
+  animation-delay: 160ms;
 
   &--gold {
     background: v.$primary;

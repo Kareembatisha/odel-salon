@@ -21,7 +21,7 @@ import { ReassignOption } from "../../model/booking-view.model";
   imports: [AppButtonComponent, FocusTrapDirective],
   template: `
     @if (isOpen()) {
-      <div class="backdrop" role="presentation" (click)="onBackdrop($event)">
+      <div class="backdrop" animate.leave="odl-leave-overlay" role="presentation" (click)="onBackdrop($event)">
         <div
           class="dialog"
           role="dialog"

@@ -50,6 +50,8 @@
         </ul>
       </div>
     }
+    <!-- One gold marker for the whole list: it glides to the active item (positioned in sidebar.ts). -->
+    <span class="sb__ind" aria-hidden="true"></span>
   </nav>
 
   <!-- Management (pinned) -->
@@ -78,20 +80,25 @@
             }
           </button>
 
-          @if (!isCollapsedView() && isExpanded(item)) {
-            <ul class="sb__sub">
-              @for (child of item.children; track child.id) {
-                <li>
-                  <button
-                    type="button"
-                    class="sb__subitem"
-                    [class.sb__subitem--active]="activeItemId() === child.id"
-                    [attr.aria-current]="activeItemId() === child.id ? 'page' : null"
-                    (click)="go(child)"
-                  >{{ child.labelKey | translate }}</button>
-                </li>
-              }
-            </ul>
+          @if (!isCollapsedView()) {
+            <!-- Always rendered so it can animate open/closed; hidden (and unfocusable) while closed. -->
+            <div class="sb__subwrap" [class.sb__subwrap--open]="isExpanded(item)">
+              <div class="sb__subclip">
+                <ul class="sb__sub">
+                  @for (child of item.children; track child.id) {
+                    <li>
+                      <button
+                        type="button"
+                        class="sb__subitem"
+                        [class.sb__subitem--active]="activeItemId() === child.id"
+                        [attr.aria-current]="activeItemId() === child.id ? 'page' : null"
+                        (click)="go(child)"
+                      >{{ child.labelKey | translate }}</button>
+                    </li>
+                  }
+                </ul>
+              </div>
+            </div>
           }
         } @else {
           <button
@@ -108,6 +115,7 @@
           </button>
         }
       }
+      <span class="sb__ind" aria-hidden="true"></span>
     </nav>
   }
 </aside>

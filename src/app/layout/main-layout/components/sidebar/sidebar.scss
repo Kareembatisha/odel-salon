@@ -6,7 +6,7 @@
   flex-shrink: 0;
   width: v.$sidebar-width;
   height: 100%;
-  transition: width v.$transition-slow;
+  transition: width v.$dur-slow v.$ease-in-out;
 }
 :host(:has(.sb--collapsed)) {
   width: v.$sidebar-rail-width;
@@ -56,10 +56,20 @@
     white-space: nowrap;
   }
 
+  // Text that appears when the rail opens waits for the width to make room, then fades in,
+  // instead of popping in squeezed while the column is still narrow.
+  &__wordmark,
+  &__text,
+  &__label,
+  &__chevron {
+    animation: odl-fade v.$dur-base ease-out 140ms backwards;
+  }
+
   // ── Scroll area & sections ──────────
   &__scroll {
     flex: 1;
     min-height: 0;
+    position: relative; // the active-item marker is positioned against this box
     overflow-y: auto;
     padding: v.$space-4 v.$space-3;
     display: flex;
@@ -73,6 +83,7 @@
     gap: v.$space-1;
   }
   &__section--bottom {
+    position: relative;
     padding: v.$space-3 v.$space-3 v.$space-4;
     border-top: 1px solid v.$sidebar-border;
     flex-shrink: 0;
@@ -138,17 +149,33 @@
       background: v.$sidebar-active-bg;
       color: v.$sidebar-active-text;
       font-weight: v.$fw-semibold;
-      // indicator bar on the leading edge
-      &::before {
-        content: "";
-        position: absolute;
-        inset-inline-start: 0;
-        top: 9px;
-        bottom: 9px;
-        width: 3px;
-        border-radius: v.$radius-full;
-        background: v.$primary;
-      }
+    }
+  }
+
+  // ── Active marker ───────────────────
+  // One bar per list (main nav, pinned management). sidebar.ts sets --ind-y / --ind-h from the active
+  // item; it is inset by the list's own side padding (space-3) so it lines up with the item's edge.
+  &__ind {
+    position: absolute;
+    inset-inline-start: v.$space-3;
+    top: 0;
+    width: 3px;
+    height: var(--ind-h, 0);
+    border-radius: v.$radius-full;
+    background: v.$primary;
+    opacity: 0;
+    transform: translateY(var(--ind-y, 0));
+    pointer-events: none;
+
+    &--on {
+      opacity: 1;
+    }
+    // Only after the first placement, so the marker never glides in from the top on load.
+    &--ready {
+      transition:
+        transform v.$dur-slow v.$ease-in-out,
+        height v.$dur-base v.$ease-out,
+        opacity v.$dur-fast linear;
     }
   }
   &--collapsed &__item {
@@ -196,13 +223,34 @@
 
   &__chevron {
     font-size: v.$text-sm;
-    transition: transform v.$transition-normal;
+    transition: transform v.$dur-base v.$ease-out;
     &--open {
       transform: rotate(180deg);
     }
   }
 
   // ── Sub items (settings) ────────────
+  // Height animates through the grid-rows trick (0fr → 1fr), so no height is ever measured in JS.
+  // `visibility` flips after the close finishes (and at once on open), which also keeps closed
+  // links out of the tab order.
+  &__subwrap {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows v.$dur-slow v.$ease-in-out,
+      visibility 0s linear v.$dur-slow;
+
+    &--open {
+      grid-template-rows: 1fr;
+      visibility: visible;
+      transition-delay: 0s, 0s;
+    }
+  }
+  &__subclip {
+    min-height: 0;
+    overflow: hidden;
+  }
   &__sub {
     margin: v.$space-1 0 0;
     padding: 0;
@@ -259,7 +307,7 @@
     inset-inline-start: 0;
     width: v.$sidebar-width;
     transform: translateX(-100%);
-    transition: transform v.$transition-slow;
+    transition: transform v.$dur-slow v.$ease-out;
     box-shadow: none;
     z-index: v.$z-overlay + 1;
 
@@ -283,7 +331,7 @@
     background: v.$overlay;
     opacity: 0;
     pointer-events: none;
-    transition: opacity v.$transition-slow;
+    transition: opacity v.$dur-slow v.$ease-out;
     &--visible {
       opacity: 1;
       pointer-events: auto;

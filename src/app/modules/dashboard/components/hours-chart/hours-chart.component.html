@@ -1,6 +1,6 @@
 <ul class="chart" role="list">
   @for (bar of bars(); track $index) {
-    <li class="col" [class]="'col col--' + bar.state" [attr.title]="bar.title" [attr.aria-label]="bar.title">
+    <li class="col" [class]="'col col--' + bar.state" [style.--i]="$index" [attr.title]="bar.title" [attr.aria-label]="bar.title">
       <span class="col__value u-num">{{ bar.value }}</span>
       <span class="col__track" aria-hidden="true">
         <span class="col__bar" [style.height.%]="bar.height"></span>

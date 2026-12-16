@@ -10,7 +10,7 @@
 
   <nav class="hd__crumbs" [attr.aria-label]="'LAYOUT.BREADCRUMB' | translate">
     <ol>
-      @for (crumb of breadcrumbs(); track $index) {
+      @for (crumb of breadcrumbs(); track crumb.label + '|' + (crumb.route ?? '')) {
         <li [class.hd__crumb--active]="crumb.isActive">
           @if (crumb.route && !crumb.isActive) {
             <a [routerLink]="crumb.route">{{ crumb.label | translate }}</a>
@@ -47,11 +47,11 @@
         <span class="hd__name">{{ user()?.fullName }}</span>
         <span class="hd__role">{{ role() }}</span>
       </span>
-      <i class="pi pi-angle-down hd__who-chevron" aria-hidden="true"></i>
+      <i class="pi pi-angle-down hd__who-chevron" [class.hd__who-chevron--open]="menuOpen()" aria-hidden="true"></i>
     </button>
 
     @if (menuOpen()) {
-      <div class="hd__menu" role="menu">
+      <div class="hd__menu" animate.leave="odl-leave-menu" role="menu">
         <div class="hd__menu-head">
           <span class="hd__menu-name">{{ user()?.fullName }}</span>
           <span class="hd__menu-mail">{{ user()?.email }}</span>

@@ -58,11 +58,22 @@
 
   &__row {
     transition: background v.$transition-fast;
+    // Rows replace skeletons (and new rows on page/filter change): fade in, no movement.
+    // A tighter stagger than elsewhere: a table has many rows, so the whole cascade stays ~340ms.
+    --odl-stagger-step: 20ms;
+    @include v.reveal;
+    @include v.stagger-delay;
     &:hover {
       background: v.$surface-hover;
     }
     &:last-child td {
       border-bottom: 0;
+    }
+
+    // Just arrived or changed (see markLiveChanges): a gold wash that fades. Comes after the fade-in
+    // above on purpose, so for a brand-new row the highlight replaces it.
+    &--flash {
+      animation: odl-highlight 1400ms ease-out;
     }
 
     // A row that opens something: say so (pointer, a hover you can actually see, an accent bar at the
@@ -192,7 +203,13 @@
       gap: v.$space-3;
       cursor: pointer;
       transition: background v.$transition-fast;
+      --odl-stagger-step: 20ms;
+      @include v.reveal;
+      @include v.stagger-delay;
 
+      &--flash {
+        animation: odl-highlight 1400ms ease-out;
+      }
       &--selected {
         background: v.$primary-soft;
         border-color: v.$primary-soft-border;

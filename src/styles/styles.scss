@@ -17,6 +17,7 @@
   @include theme.palettes;
   @include theme.light;
   @include theme.fonts-ltr;
+  @include v.motion-root;
 }
 
 [data-theme="dark"] {
@@ -25,6 +26,7 @@
 
 [dir="rtl"] {
   @include theme.fonts-rtl;
+  @include v.motion-rtl;
 }
 
 // ── 2. Base ───────────────────────────────────────────────
@@ -50,6 +52,19 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+// Theme switch: when the browser supports View Transitions, ThemeService crossfades the whole screen
+// (one calm dissolve) and these per-element colour transitions step aside so they do not fight it.
+html.odl-theming *,
+html.odl-theming *::before,
+html.odl-theming *::after {
+  transition: none !important;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--odl-dur-slow);
+  animation-timing-function: var(--odl-ease-in-out);
 }
 
 // Smooth theme change, but only after first paint (class added by ThemeService).
@@ -128,6 +143,10 @@ button {
   flex-direction: column;
   gap: v.$space-6;
 
+  // One calm entrance for every routed page. `backwards` (not `both`) so no transform /
+  // opacity is left applied afterwards: that would trap `position: fixed` children.
+  animation: odl-rise v.$dur-slow v.$ease-out backwards;
+
   @media (max-width: v.$bp-md) {
     padding: v.$space-4;
     gap: v.$space-4;
@@ -195,6 +214,65 @@ input.odl-check {
   max-width: 100%;
 }
 
+// ── Motion: shared keyframes and utilities (tokens live in _motion.scss) ──
+@include v.keyframes;
+
+// Fade a block in when it replaces a skeleton.
+.odl-reveal {
+  @include v.reveal;
+}
+
+// Entrance with optional stagger:  <li class="odl-enter" [style.--i]="$index">
+// Items past --odl-stagger-max share the last delay, so long lists never feel slow.
+.odl-enter {
+  animation: odl-rise v.$dur-slow v.$ease-out backwards;
+  @include v.stagger-delay;
+}
+
+// Exit animations. Used as  animate.leave="odl-leave-fade | -overlay | -menu | -slide"  — Angular adds the class when the element
+// is removed and keeps it in the DOM until the animation ends. `!important` because a component's own
+// entrance `animation:` would otherwise win on specificity; `pointer-events: none` so a leaving overlay
+// never swallows a click meant for the page behind it.
+.odl-leave-fade,
+.odl-leave-overlay,
+.odl-leave-menu,
+.odl-leave-slide {
+  pointer-events: none;
+}
+.odl-leave-fade {
+  animation: odl-fade-out v.$dur-exit ease-in forwards !important;
+}
+// A modal backdrop: Angular only animates the element it removes, so the dialog inside is animated
+// from the backdrop's class (its direct child).
+.odl-leave-overlay {
+  animation: odl-fade-out v.$dur-exit ease-in forwards !important;
+
+  > * {
+    animation: odl-pop-out v.$dur-exit ease-in forwards !important;
+  }
+}
+.odl-leave-menu {
+  animation: odl-menu-out v.$dur-exit ease-in forwards !important;
+}
+.odl-leave-slide {
+  animation: odl-slide-out v.$dur-exit ease-in forwards !important;
+}
+
+// Host of [odlSlider] (tabs, segmented control): the moving indicator is positioned against it.
+.odl-slider {
+  position: relative;
+}
+
+// Bulk-action bar that appears when rows are selected. Pair with animate.leave="odl-leave-fade".
+.odl-bulk-in {
+  animation: odl-bulk-in v.$dur-base v.$ease-out backwards;
+}
+
+// Added briefly by [odlCountUp] when a displayed number changes.
+.odl-bump {
+  animation: odl-bump v.$dur-slow v.$ease-out;
+}
+
 @keyframes odl-shimmer {
   0% {
     background-position: 200% 0;
@@ -217,7 +295,9 @@ p-toast,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }

@@ -19,7 +19,7 @@ import { FocusTrapDirective } from "@shared/directives/focus-trap.directive";
   imports: [FocusTrapDirective],
   template: `
     @if (src()) {
-      <div class="backdrop" role="presentation" (click)="onBackdrop($event)">
+      <div class="backdrop" animate.leave="odl-leave-overlay" role="presentation" (click)="onBackdrop($event)">
         <div
           class="viewer"
           role="dialog"

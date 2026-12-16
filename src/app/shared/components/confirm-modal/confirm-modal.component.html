@@ -1,5 +1,5 @@
 @if (isOpen()) {
-  <div class="backdrop" (click)="onBackdrop($event)" role="presentation">
+  <div class="backdrop" animate.leave="odl-leave-overlay" (click)="onBackdrop($event)" role="presentation">
     <div
       class="dialog"
       role="alertdialog"

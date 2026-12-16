@@ -11,7 +11,10 @@
         @if (hoursBadge(); as hours) {
           <span class="hours" [class.hours--closed]="!hours.open"><i class="pi pi-clock" aria-hidden="true"></i>{{ hours.label }}</span>
         }
-        @if (updatedLabel()) { <span class="bar__updated">{{ updatedLabel() }}</span> }
+        @if (updatedLabel()) {
+          <!-- Re-created whenever the text changes, so the live dot pings once per refresh. -->
+          @for (label of [updatedLabel()]; track label) { <span class="bar__updated">{{ label }}</span> }
+        }
         <app-button variant="secondary" iconClass="pi pi-refresh" [loading]="loading()"
           [ariaLabel]="'OVERVIEW.REFRESH' | translate" (clicked)="reload()" />
       </div>
@@ -47,25 +50,25 @@
       @if (allClear()) {
         <p class="clear"><i class="pi pi-check-circle" aria-hidden="true"></i>{{ 'OVERVIEW.ATTENTION.ALL_CLEAR' | translate }}</p>
       }
-      @for (a of attention(); track a.id) {
+      @for (a of attention(); track a.id; let i = $index) {
         @if (!allClear() || (a.id === 'homeVisits' && a.count > 0)) {
           @if (a.link; as l) {
-            <a class="chip" [class]="'chip chip--' + a.tone + ' chip--link'" [routerLink]="l.path" [queryParams]="l.query">
+            <a class="chip" [class]="'chip chip--' + a.tone + ' chip--link'" [style.--i]="i" [routerLink]="l.path" [queryParams]="l.query">
               <ng-container *ngTemplateOutlet="chipBody; context: { $implicit: a }" />
             </a>
           } @else {
-            <div [class]="'chip chip--' + a.tone"><ng-container *ngTemplateOutlet="chipBody; context: { $implicit: a }" /></div>
+            <div [class]="'chip chip--' + a.tone" [style.--i]="i"><ng-container *ngTemplateOutlet="chipBody; context: { $implicit: a }" /></div>
           }
         }
       }
     </section>
     <ng-template #chipBody let-a>
-      <span class="chip__count u-num">{{ a.countText }}</span>
+      <span class="chip__count u-num" [odlCountUp]="a.countText"></span>
       <span class="chip__text"><strong>{{ a.title }}</strong><small>{{ a.sub }}</small></span>
       <i class="pi pi-angle-right chip__go" aria-hidden="true"></i>
     </ng-template>
 
-    <div class="main">
+    <div class="main odl-reveal">
       <!-- 3 · Today (first on small screens) -->
       <aside class="today" [attr.aria-label]="'OVERVIEW.TODAY.TITLE' | translate">
         @if (revenue(); as r) {
@@ -75,7 +78,7 @@
               @if (r.link; as l) { <a class="go" [routerLink]="l.path" [queryParams]="l.query">{{ 'OVERVIEW.TODAY.REPORTS' | translate }}<i class="pi pi-angle-right" aria-hidden="true"></i></a> }
             </header>
             <div class="hero__row">
-              <span class="hero__value u-num">{{ r.value }}</span>
+              <span class="hero__value u-num" [odlCountUp]="r.value"></span>
               @if (r.trend) { <span class="hero__trend" [class]="'hero__trend hero__trend--' + r.direction">{{ r.trend }}</span> }
             </div>
             <span class="hero__hint">{{ r.hint }}</span>
@@ -104,11 +107,11 @@
                 <li>
                   @if (g.link; as l) {
                     <a class="legend__item legend__item--link" [routerLink]="l.path" [queryParams]="l.query">
-                      <span [class]="'dot dot--' + g.key" aria-hidden="true"></span><span class="legend__label">{{ g.label }}</span><strong class="u-num">{{ g.countText }}</strong>
+                      <span [class]="'dot dot--' + g.key" aria-hidden="true"></span><span class="legend__label">{{ g.label }}</span><strong class="u-num" [odlCountUp]="g.countText"></strong>
                     </a>
                   } @else {
                     <div class="legend__item">
-                      <span [class]="'dot dot--' + g.key" aria-hidden="true"></span><span class="legend__label">{{ g.label }}</span><strong class="u-num">{{ g.countText }}</strong>
+                      <span [class]="'dot dot--' + g.key" aria-hidden="true"></span><span class="legend__label">{{ g.label }}</span><strong class="u-num" [odlCountUp]="g.countText"></strong>
                     </div>
                   }
                 </li>
@@ -121,11 +124,11 @@
           @for (h of health(); track h.id) {
             @if (h.link; as l) {
               <a class="figure figure--link" [routerLink]="l.path" [queryParams]="l.query">
-                <span class="figure__label">{{ h.label }}</span><strong class="figure__value u-num">{{ h.value }}</strong>@if (h.hint) { <small>{{ h.hint }}</small> }
+                <span class="figure__label">{{ h.label }}</span><strong class="figure__value u-num" [odlCountUp]="h.value"></strong>@if (h.hint) { <small>{{ h.hint }}</small> }
               </a>
             } @else {
               <div class="figure">
-                <span class="figure__label">{{ h.label }}</span><strong class="figure__value u-num">{{ h.value }}</strong>@if (h.hint) { <small>{{ h.hint }}</small> }
+                <span class="figure__label">{{ h.label }}</span><strong class="figure__value u-num" [odlCountUp]="h.value"></strong>@if (h.hint) { <small>{{ h.hint }}</small> }
               </div>
             }
           }
