@@ -1,4 +1,4 @@
-import { ApplicationRef, Injectable, computed, effect, inject, signal } from "@angular/core";
+import { Injectable, computed, effect, signal } from "@angular/core";
 
 import { prefersReducedMotion } from "../theme/motion";
 
@@ -33,7 +33,6 @@ function readStoredTheme(): ThemeMode {
  */
 @Injectable({ providedIn: "root" })
 export class ThemeService {
-  private readonly appRef = inject(ApplicationRef);
   private readonly _mode = signal<ThemeMode>(readStoredTheme());
 
   readonly mode = this._mode.asReadonly();
@@ -83,15 +82,17 @@ export class ThemeService {
       return;
     }
     root.classList.add("odl-theming");
-    const transition = doc.startViewTransition(() => {
-      commit();
-      try {
-        // Flush bindings (icon, title…) so they are part of the "new" picture, not a late flicker.
-        this.appRef.tick();
-      } catch {
-        /* a failed flush must not abort the transition */
-      }
-    });
+    // `commit()` alone is enough: it sets the signal the `effect()` above
+    // and every template binding read it through, and Angular's own
+    // scheduler picks that dirty state up on its own. An explicit
+    // `ApplicationRef.tick()` here used to force that flush synchronously
+    // (so bindings were part of the "new" transition picture, not a late
+    // flicker), but this callback can run while Angular's zone is already
+    // mid-flush from the click that triggered it — calling `tick()` again
+    // in that window throws NG0101 ("ApplicationRef.tick is called
+    // recursively"), which crashed the whole app. A same-frame flicker is
+    // a far smaller cost than that.
+    const transition = doc.startViewTransition(commit);
     const done = (): void => root.classList.remove("odl-theming");
     transition.finished.then(done, done);
   }
