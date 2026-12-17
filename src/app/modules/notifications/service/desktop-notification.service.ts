@@ -29,6 +29,13 @@ function readStoredEnabled(): boolean {
  */
 @Injectable({ providedIn: "root" })
 export class DesktopNotificationService {
+  // `supported` MUST be declared (and therefore initialized) before `_permission`: class field
+  // initializers run top-to-bottom in declaration order, and `_permission`'s initializer calls
+  // `currentPermission()`, which reads `this.supported` — had it come first, `supported` would
+  // still be `undefined` at that point, making `currentPermission()` always return "denied"
+  // regardless of the real browser permission. That is exactly the bug this fixes.
+  readonly supported = typeof window !== "undefined" && "Notification" in window;
+
   private readonly _enabled = signal(readStoredEnabled());
   private readonly _permission = signal<NotificationPermission>(this.currentPermission());
   private audio: HTMLAudioElement | null = null;
@@ -36,7 +43,6 @@ export class DesktopNotificationService {
 
   readonly enabled = this._enabled.asReadonly();
   readonly permission = this._permission.asReadonly();
-  readonly supported = typeof window !== "undefined" && "Notification" in window;
   readonly canShow = computed(
     () => this.supported && this._enabled() && this._permission() === "granted",
   );
