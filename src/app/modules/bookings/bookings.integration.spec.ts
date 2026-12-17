@@ -58,7 +58,7 @@ describe("bookings, payment reviews and attendance share one database", () => {
   });
 
   it("rejecting a review shows the booking as Rejected in the Bookings list", async () => {
-    await settle(reviews.rejectBooking(401, { reason: "Wrong amount" }));
+    await settle(reviews.rejectBooking(401, { reason: "Wrong amount", final: true }));
 
     const list = await settle(
       bookings.getBookings({ pageNumber: 1, pageSize: 100, branchId: 1, search: "OD-000401" }),
@@ -68,10 +68,10 @@ describe("bookings, payment reviews and attendance share one database", () => {
 
   it("attendance counts the seeded upcoming bookings of a barber", async () => {
     const waiting = db.bookings.find((b) => b.id === 401)!.barberId; // 2 pending + 1 confirmed
-    const busy = db.bookings.find((b) => b.id === 403)!.barberId; // 1 to come + 1 in progress + 1 card
+    const busy = db.bookings.find((b) => b.id === 403)!.barberId; // 1 to come + 1 in progress + 1 card + 1 payment-rejected
 
     expect((await attendanceRow(waiting)).upcomingBookingsCount).toBe(3);
-    expect((await attendanceRow(busy)).upcomingBookingsCount).toBe(3);
+    expect((await attendanceRow(busy)).upcomingBookingsCount).toBe(4);
   });
 
   it("rejecting a waiting booking lowers the barber's upcoming count; approving does not", async () => {
@@ -81,9 +81,9 @@ describe("bookings, payment reviews and attendance share one database", () => {
     await settle(reviews.approveBooking(401));
     expect((await attendanceRow(barberId)).upcomingBookingsCount).toBe(3);
 
-    // Back to waiting, then rejected.
+    // Back to waiting, then rejected for good.
     db.bookings.find((b) => b.id === 401)!.status = BookingStatus.PendingReview;
-    await settle(reviews.rejectBooking(401, { reason: "Wrong amount" }));
+    await settle(reviews.rejectBooking(401, { reason: "Wrong amount", final: true }));
     expect((await attendanceRow(barberId)).upcomingBookingsCount).toBe(2);
   });
 
@@ -110,7 +110,7 @@ describe("bookings, payment reviews and attendance share one database", () => {
     );
     for (const b of open) {
       if (b.status === BookingStatus.PendingReview) {
-        await settle(reviews.rejectBooking(b.id, { reason: "Wrong amount" }));
+        await settle(reviews.rejectBooking(b.id, { reason: "Wrong amount", final: true }));
       } else {
         b.status = BookingStatus.Completed; // as if it was ended
       }

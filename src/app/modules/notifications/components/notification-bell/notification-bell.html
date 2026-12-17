@@ -1,0 +1,69 @@
+<button
+  type="button"
+  class="bell__btn"
+  [attr.aria-label]="'LAYOUT.NOTIFICATIONS' | translate"
+  [attr.aria-expanded]="open()"
+  aria-haspopup="menu"
+  (click)="toggle()"
+>
+  <i class="pi pi-bell" aria-hidden="true"></i>
+  @if (service.hasUnread()) {
+    <span class="bell__badge">{{ badgeLabel() }}</span>
+  }
+</button>
+
+@if (open()) {
+  <div class="bell__panel" animate.leave="odl-leave-menu" role="menu">
+    <div class="bell__head">
+      <span class="bell__title">{{ 'NOTIFICATIONS.TITLE' | translate }}</span>
+      <div class="bell__head-actions">
+        @if (desktop.supported) {
+          <button
+            type="button"
+            class="bell__icon-btn"
+            [class.bell__icon-btn--on]="desktop.enabled()"
+            [attr.aria-pressed]="desktop.enabled()"
+            [attr.title]="(desktop.enabled() ? 'NOTIFICATIONS.DESKTOP_ON' : 'NOTIFICATIONS.DESKTOP_OFF') | translate"
+            (click)="toggleDesktopAlerts()"
+          >
+            <i class="pi" [class.pi-desktop]="desktop.enabled()" [class.pi-stop-circle]="!desktop.enabled()" aria-hidden="true"></i>
+          </button>
+        }
+        @if (service.hasUnread()) {
+          <button type="button" class="bell__mark-all" (click)="markAllAsRead()">
+            {{ 'NOTIFICATIONS.MARK_ALL_READ' | translate }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="bell__list">
+      @if (service.loading() && service.items().length === 0) {
+        <div class="bell__empty">{{ 'NOTIFICATIONS.LOADING' | translate }}</div>
+      } @else if (service.items().length === 0) {
+        <div class="bell__empty">{{ 'NOTIFICATIONS.EMPTY' | translate }}</div>
+      } @else {
+        @for (item of service.items(); track item.id) {
+          <button
+            type="button"
+            role="menuitem"
+            class="bell__item"
+            [class.bell__item--unread]="!item.isRead"
+            [class.bell__item--resolved]="isResolved(item)"
+            (click)="openItem(item)"
+          >
+            <span class="bell__item-dot" aria-hidden="true"></span>
+            <span class="bell__item-body">
+              <span class="bell__item-title">{{ item.title }}</span>
+              <span class="bell__item-text">{{ item.body }}</span>
+              <span class="bell__item-time">{{ ageOf(item).key | translate: { count: ageOf(item).count } }}</span>
+            </span>
+            @if (isResolved(item)) {
+              <i class="pi pi-check-circle bell__item-check" aria-hidden="true"></i>
+            }
+          </button>
+        }
+      }
+    </div>
+  </div>
+}

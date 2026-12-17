@@ -45,7 +45,7 @@ describe("booking label keys exist in both languages", () => {
   });
 
   it("covers every booking status", () => {
-    expect(new Set(BOOKING_STATUSES).size).toBe(7);
+    expect(new Set(BOOKING_STATUSES).size).toBe(8);
   });
 });
 

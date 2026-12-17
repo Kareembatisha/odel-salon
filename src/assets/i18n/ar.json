@@ -1214,6 +1214,7 @@
       "COMPLETED": "مكتمل",
       "NO_SHOW": "لم يحضر",
       "CANCELLED": "ملغي",
+      "PAYMENT_REJECTED": "بانتظار إثبات جديد",
       "UNKNOWN": "غير معروف"
     },
     "TYPE": {
@@ -1340,6 +1341,9 @@
       "BANNER_EXPIRED_TEXT": "لم يراجع أحد الدفع قبل ميعاد الحجز.",
       "BANNER_NO_SHOW": "تم تسجيله كفائت",
       "BANNER_NO_SHOW_TEXT": "لم يحضر العميل إلى الموعد.",
+      "BANNER_PAYMENT_REJECTED": "بانتظار إثبات جديد",
+      "BANNER_PAYMENT_REJECTED_TEXT": "تم رفض إثبات الدفع. يظل الموعد والكوبون والنقاط محجوزة حتى {{time}} ليرسل العميل إثباتًا جديدًا.",
+      "REJECTION_REASON": "السبب الذي رآه العميل",
       "OVERVIEW": "نظرة عامة على الموعد",
       "DATE_TIME": "التاريخ والوقت",
       "SERVICES_COUNT": "{{count}} خدمات",
@@ -1428,7 +1432,10 @@
       "PAID_WITH_POINTS": "مدفوع بالنقاط",
       "PAID_WITH_POINTS_TEXT": "لا يوجد تحويل ولا صورة. اقبله أو ارفضه مثل أي حجز.",
       "NO_PROOF": "لا توجد صورة",
-      "NO_PROOF_TEXT": "لم يرفق العميل صورة التحويل."
+      "NO_PROOF_TEXT": "لم يرفق العميل صورة التحويل.",
+      "SENDER_ACCOUNT": "حساب المُرسِل",
+      "SENDER_PHONE": "هاتف المُرسِل",
+      "NEW_PROOF": "إثبات جديد"
     },
     "VIEW_PROOF": "عرض إثبات الدفع للحجز {{id}}",
     "PROOF_ALT": "إثبات الدفع للحجز {{id}}",
@@ -1448,8 +1455,15 @@
     "REJECT_REASON": "السبب",
     "REJECT_PLACEHOLDER": "مثال: المبلغ المحوَّل لا يطابق إجمالي الحجز.",
     "REJECT_CONFIRM": "رفض الحجز",
+    "ASK_NEW_PROOF": "طلب إثبات جديد",
+    "REJECT_FOR_GOOD": "رفض نهائي",
+    "REJECT_WARNING_TITLE": "رفض هذا الحجز نهائيًا؟",
+    "REJECT_WARNING_MESSAGE": "سيُرفض الحجز {{id}} الخاص بـ {{name}} فورًا. لا يمكن التراجع عن هذا، ويُحرَّر وقت الحلاق فورًا.",
+    "ASK_PROOF_WARNING_TITLE": "طلب إثبات جديد من {{name}}؟",
+    "ASK_PROOF_WARNING_MESSAGE": "لن يُرفض الحجز {{id}} الخاص بـ {{name}} الآن. يظل الموعد والكوبون والنقاط محجوزة لمدة 15 دقيقة ليرسل العميل إثباتًا جديدًا، ويُرفض تلقائيًا إن لم يصل شيء.",
     "APPROVED": "تم قبول الحجز.",
     "REJECTED": "تم رفض الحجز.",
+    "ASKED_FOR_NEW_PROOF": "تم طلب إثبات جديد من العميل.",
     "RESULTS": "عرض {{count}} من {{total}} دفعة",
     "RESULTS_NONE": "لا توجد مدفوعات هنا",
     "TAB": {
@@ -1497,6 +1511,23 @@
     "MARK_CONFIRM": "نعم، علّمه كمسترجع",
     "RETRY_SUCCESS": "تم إرسال الاسترجاع إلى البطاقة.",
     "MARK_SUCCESS": "تم إرسال الاسترجاع إلى البطاقة."
+  },
+  "NOTIFICATIONS": {
+    "TITLE": "الإشعارات",
+    "EMPTY": "لا توجد إشعارات بعد",
+    "LOADING": "جارٍ التحميل…",
+    "MARK_ALL_READ": "تعليم الكل كمقروء",
+    "DESKTOP_ON": "تنبيهات سطح المكتب مفعّلة",
+    "DESKTOP_OFF": "تفعيل تنبيهات سطح المكتب",
+    "TIME": {
+      "JUST_NOW": "الآن",
+      "MINUTES_AGO": "منذ {{count}} د",
+      "HOURS_AGO": "منذ {{count}} س",
+      "DAYS_AGO": "منذ {{count}} يوم"
+    },
+    "ERRORS": {
+      "NOT_FOUND": "أحد هذه الإشعارات لم يعد موجوداً."
+    }
   },
   "RICH_TEXT": {
     "TOOLBAR": "تنسيق {{name}}",

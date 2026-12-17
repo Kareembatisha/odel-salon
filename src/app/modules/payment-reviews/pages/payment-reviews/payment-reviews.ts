@@ -36,6 +36,7 @@ import {
   bookingStatusVariant,
   bookingTypeKey,
   bookingTypeVariant,
+  canOfferNewProofChoice,
   isPointsPayment,
   paymentMethodIcon,
   paymentMethodKey,
@@ -49,7 +50,10 @@ import {
 } from "../../model/payment-review.model";
 import { PaymentReviewsService } from "../../service/payment-reviews.service";
 import { ProofViewerComponent } from "../../components/proof-viewer/proof-viewer.component";
-import { RejectDialogComponent } from "@shared/components/reject-dialog/reject-dialog.component";
+import {
+  PaymentRejectChoice,
+  PaymentRejectDialogComponent,
+} from "../../components/payment-reject-dialog/payment-reject-dialog.component";
 import { ReviewCard } from "../../model/payment-review-view.model";
 import { formatDuration, formatPrice } from "@shared/utils/price.util";
 
@@ -116,7 +120,7 @@ const SKELETON_CARDS = [1, 2, 3, 4];
     AppButtonComponent,
     ConfirmModalComponent,
     ProofViewerComponent,
-    RejectDialogComponent,
+    PaymentRejectDialogComponent,
   ],
   templateUrl: "./payment-reviews.html",
   styleUrl: "./payment-reviews.scss",
@@ -171,6 +175,12 @@ export class PaymentReviewsPage implements OnInit {
   protected readonly proofTarget = signal<ReviewCard | null>(null);
   protected readonly approveTarget = signal<ReviewCard | null>(null);
   protected readonly rejectTarget = signal<ReviewCard | null>(null);
+  /** The reason + outcome the reject dialog gave — now waiting on the warning step's confirmation. */
+  protected readonly pendingReject = signal<{
+    card: ReviewCard;
+    reason: string;
+    final: boolean;
+  } | null>(null);
 
   protected readonly tabs = computed<TabItem[]>(() => {
     this.language.currentLang();
@@ -319,10 +329,24 @@ export class PaymentReviewsPage implements OnInit {
     this.service.approve(card.id).subscribe(() => this.approveTarget.set(null));
   }
 
-  protected confirmReject(reason: string): void {
+  /** The reject dialog gave its reason + outcome: ask for a warning confirmation before it fires. */
+  protected chooseReject(choice: PaymentRejectChoice): void {
     const card = this.rejectTarget();
     if (!card || this.isPending(card.id)) return;
-    this.service.reject(card.id, reason).subscribe(() => this.rejectTarget.set(null));
+    this.rejectTarget.set(null);
+    this.pendingReject.set({ card, reason: choice.reason, final: choice.final });
+  }
+
+  protected cancelRejectWarning(): void {
+    this.pendingReject.set(null);
+  }
+
+  protected confirmRejectWarning(): void {
+    const pending = this.pendingReject();
+    if (!pending || this.isPending(pending.card.id)) return;
+    this.service
+      .reject(pending.card.id, pending.reason, pending.final)
+      .subscribe(() => this.pendingReject.set(null));
   }
 
   // ── Dialog texts ─────────────────────────────────────
@@ -355,6 +379,24 @@ export class PaymentReviewsPage implements OnInit {
     return this.translate.instant("PAYMENT_REVIEWS.WAITING", { time: card.waiting });
   }
 
+  protected rejectWarningTitle(): string {
+    const final = this.pendingReject()?.final ?? true;
+    return this.translate.instant(
+      final ? "PAYMENT_REVIEWS.REJECT_WARNING_TITLE" : "PAYMENT_REVIEWS.ASK_PROOF_WARNING_TITLE",
+    );
+  }
+
+  protected rejectWarningMessage(): string {
+    const pending = this.pendingReject();
+    const key = pending?.final
+      ? "PAYMENT_REVIEWS.REJECT_WARNING_MESSAGE"
+      : "PAYMENT_REVIEWS.ASK_PROOF_WARNING_MESSAGE";
+    return this.translate.instant(key, {
+      id: pending?.card.idLabel ?? "",
+      name: pending?.card.customerName ?? "",
+    });
+  }
+
   // ── Helpers ──────────────────────────────────────────
   private toCard(
     i: PaymentReviewItem,
@@ -379,10 +421,14 @@ export class PaymentReviewsPage implements OnInit {
       amount: formatPrice(i.payment.totalPrice, lang, currency),
       paidWithPoints: isPointsPayment(i.payment.method),
       proofUrl: i.payment.proofUrl,
+      senderAccount: i.payment.senderAccount,
+      senderPhone: i.payment.senderPhone,
       waiting: i.waitingMinutes === null ? null : formatDuration(i.waitingMinutes, units),
       isLate: i.isLate,
       statusLabel: t(bookingStatusKey(i.status)),
       statusVariant: bookingStatusVariant(i.status),
+      proofResubmitCount: i.proofResubmitCount,
+      canRequestNewProof: canOfferNewProofChoice(i.payment.method, i.proofResubmitCount, i.startAt),
     };
   }
 }

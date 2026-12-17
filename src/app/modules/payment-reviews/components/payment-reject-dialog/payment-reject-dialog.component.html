@@ -1,0 +1,66 @@
+@if (isOpen()) {
+  <div class="backdrop" animate.leave="odl-leave-overlay" role="presentation" (click)="onBackdrop($event)">
+    <div
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="payment-reject-title"
+      aria-describedby="payment-reject-hint"
+      appFocusTrap
+      appFocusTrapInitial="textarea"
+      (appFocusTrapEscape)="cancel.emit()"
+    >
+      <span class="dialog__icon" aria-hidden="true"><i class="pi pi-ban"></i></span>
+      <h2 id="payment-reject-title" class="dialog__title">{{ title() }}</h2>
+      <p id="payment-reject-hint" class="dialog__hint">{{ hint() }}</p>
+
+      <label class="field">
+        <span class="field__label">{{ label() }}</span>
+        <textarea
+          class="field__input"
+          rows="4"
+          [class.field__input--invalid]="!!error()"
+          [value]="reason()"
+          [placeholder]="placeholder()"
+          [attr.maxlength]="maxLength()"
+          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-describedby]="error() ? 'payment-reject-error payment-reject-counter' : 'payment-reject-counter'"
+          (input)="onInput($event)"
+        ></textarea>
+      </label>
+
+      <div class="dialog__meta">
+        @if (error()) {
+          <span id="payment-reject-error" class="dialog__error" role="alert">{{ error() }}</span>
+        }
+        <span id="payment-reject-counter" class="dialog__counter u-num">{{ counter() }}</span>
+      </div>
+
+      <div class="dialog__actions">
+        <app-button variant="secondary" (clicked)="cancel.emit()">{{ cancelLabel() }}</app-button>
+        @if (canOfferNewProof()) {
+          <app-button
+            variant="primary"
+            iconClass="pi pi-replay"
+            [loading]="busy()"
+            (clicked)="submit(false)"
+          >
+            {{ askNewProofLabel() }}
+          </app-button>
+          <app-button
+            variant="danger"
+            iconClass="pi pi-ban"
+            [loading]="busy()"
+            (clicked)="submit(true)"
+          >
+            {{ rejectForGoodLabel() }}
+          </app-button>
+        } @else {
+          <app-button variant="danger" [loading]="busy()" (clicked)="submit(true)">
+            {{ rejectLabel() }}
+          </app-button>
+        }
+      </div>
+    </div>
+  </div>
+}

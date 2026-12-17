@@ -217,9 +217,16 @@ export class PaymentReviewsService {
     return this.act(id, this.repository.approveBooking(id), "PAYMENT_REVIEWS.APPROVED");
   }
 
-  /** PendingReview → Rejected, with the reason the customer will see. */
-  reject(id: number, reason: string): Observable<boolean> {
-    return this.act(id, this.repository.rejectBooking(id, { reason }), "PAYMENT_REVIEWS.REJECTED");
+  /**
+   * PendingReview → Rejected (final) or PaymentRejected (not final: the customer gets 15 minutes to
+   * send a new proof), with the reason the customer will see either way.
+   */
+  reject(id: number, reason: string, final: boolean): Observable<boolean> {
+    return this.act(
+      id,
+      this.repository.rejectBooking(id, { reason, final }),
+      final ? "PAYMENT_REVIEWS.REJECTED" : "PAYMENT_REVIEWS.ASKED_FOR_NEW_PROOF",
+    );
   }
 
   // ----------------------------------------------------------

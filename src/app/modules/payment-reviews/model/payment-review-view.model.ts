@@ -22,12 +22,19 @@ export interface ReviewCard {
   paidWithPoints: boolean;
   /** The transfer screenshot; null when there is none (always so when paid with points). */
   proofUrl: string | null;
+  /** InstaPay / wallet only — shown when there is no screenshot to look at. */
+  senderAccount: string | null;
+  senderPhone: string | null;
   /** "12 min" / "1 h 5 min" — ToReview only. */
   waiting: string | null;
   isLate: boolean;
   /** Current status of the booking (shown on the reviewed tabs). */
   statusLabel: string;
   statusVariant: StatusBadgeVariant;
+  /** Already resent proof at least once after a non-final reject. */
+  proofResubmitCount: number;
+  /** Whether Reject can offer "ask for a new proof" instead of only "reject for good". */
+  canRequestNewProof: boolean;
 }
 
 export type ReviewBranchOption = Pick<BranchListItem, "id" | "nameAr" | "nameEn">;

@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+﻿import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { Observable, Subject, of, throwError } from "rxjs";
@@ -55,6 +55,11 @@ function details(over: Partial<BookingDetails> = {}): BookingDetails {
       pointsUsed: 0,
       pointsDiscount: 0,
       card: null,
+      proofUrl: null,
+      senderAccount: null,
+      senderPhone: null,
+      proofResubmitCount: 0,
+      newProofDeadlineAt: null,
     },
     customer: {
       fullName: "Ahmed Hassan",
@@ -65,6 +70,7 @@ function details(over: Partial<BookingDetails> = {}): BookingDetails {
     },
     refund: null,
     cancellation: null,
+    rejectionReason: null,
     actions: {
       canComplete: true,
       canStart: false,
@@ -74,6 +80,7 @@ function details(over: Partial<BookingDetails> = {}): BookingDetails {
       canMarkCardRefunded: false,
       canCancel: false,
       canReassign: false,
+      canRequestNewProof: false,
     },
     ...over,
   };
@@ -203,6 +210,7 @@ describe("BookingDetailsPage", () => {
     canMarkCardRefunded: false,
     canCancel: false,
     canReassign: false,
+    canRequestNewProof: false,
   };
 
   async function open() {
@@ -573,6 +581,11 @@ describe("BookingDetailsPage", () => {
           pointsUsed: 0,
           pointsDiscount: 0,
           card: null,
+          proofUrl: null,
+          senderAccount: null,
+          senderPhone: null,
+          proofResubmitCount: 0,
+          newProofDeadlineAt: null,
         },
       });
       await open();
@@ -594,6 +607,11 @@ describe("BookingDetailsPage", () => {
           pointsUsed: 400,
           pointsDiscount: 40,
           card: null,
+          proofUrl: null,
+          senderAccount: null,
+          senderPhone: null,
+          proofResubmitCount: 0,
+          newProofDeadlineAt: null,
         },
       });
       await open();
@@ -618,6 +636,11 @@ describe("BookingDetailsPage", () => {
           pointsUsed: 400,
           pointsDiscount: 40,
           card: null,
+          proofUrl: null,
+          senderAccount: null,
+          senderPhone: null,
+          proofResubmitCount: 0,
+          newProofDeadlineAt: null,
         },
       });
       await open();
@@ -643,6 +666,11 @@ describe("BookingDetailsPage", () => {
           pointsUsed: 0,
           pointsDiscount: 0,
           card: null,
+          proofUrl: null,
+          senderAccount: null,
+          senderPhone: null,
+          proofResubmitCount: 0,
+          newProofDeadlineAt: null,
         },
       });
       await open();
@@ -673,6 +701,11 @@ describe("BookingDetailsPage", () => {
           pointsUsed: 3400,
           pointsDiscount: 340,
           card: null,
+          proofUrl: null,
+          senderAccount: null,
+          senderPhone: null,
+          proofResubmitCount: 0,
+          newProofDeadlineAt: null,
         },
       });
       await open();
@@ -694,6 +727,11 @@ describe("BookingDetailsPage", () => {
           pointsUsed: 400,
           pointsDiscount: 40,
           card: null,
+          proofUrl: null,
+          senderAccount: null,
+          senderPhone: null,
+          proofResubmitCount: 0,
+          newProofDeadlineAt: null,
         },
       });
       await open();
@@ -715,6 +753,11 @@ describe("BookingDetailsPage", () => {
           pointsUsed: 400,
           pointsDiscount: 40,
           card: null,
+          proofUrl: null,
+          senderAccount: null,
+          senderPhone: null,
+          proofResubmitCount: 0,
+          newProofDeadlineAt: null,
         },
       });
       await open();
@@ -864,6 +907,7 @@ describe("BookingDetailsPage", () => {
           canMarkCardRefunded: false,
           canCancel: true,
           canReassign: true,
+          canRequestNewProof: false,
         },
       });
       await open();
@@ -892,6 +936,7 @@ describe("BookingDetailsPage", () => {
           canMarkCardRefunded: false,
           canCancel: true,
           canReassign: true,
+          canRequestNewProof: false,
         },
       });
       await open();
@@ -957,6 +1002,7 @@ describe("BookingDetailsPage", () => {
           canMarkCardRefunded: false,
           canCancel: true,
           canReassign: true,
+          canRequestNewProof: false,
         },
       });
       await open();

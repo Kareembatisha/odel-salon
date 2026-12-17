@@ -35,6 +35,11 @@ const details = (): BookingDetails => ({
     pointsUsed: 0,
     pointsDiscount: 0,
     card: null,
+    proofUrl: null,
+    senderAccount: null,
+    senderPhone: null,
+    proofResubmitCount: 0,
+    newProofDeadlineAt: null,
   },
   customer: {
     fullName: "Ahmed Hassan",
@@ -45,6 +50,7 @@ const details = (): BookingDetails => ({
   },
   refund: null,
   cancellation: null,
+  rejectionReason: null,
   actions: {
     canComplete: true,
     canStart: false,
@@ -54,6 +60,7 @@ const details = (): BookingDetails => ({
     canMarkCardRefunded: false,
     canCancel: false,
     canReassign: false,
+    canRequestNewProof: false,
   },
 });
 

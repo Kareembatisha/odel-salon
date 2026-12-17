@@ -37,6 +37,11 @@ export enum BookingStatus {
   NoShow = 5,
   /** Cancelled — by the customer before the start time, or by the branch (see `cancellation`). */
   Cancelled = 6,
+  /**
+   * A reject that is not final: the branch asked for a new proof. The slot, coupon and points stay
+   * held until `newProofDeadlineAt` (15 minutes); shown as "Upcoming" until then.
+   */
+  PaymentRejected = 9,
 }
 
 /** BookingTypeEnum. */
@@ -201,6 +206,19 @@ export interface BookingDetailsPayment extends BookingListPayment {
   pointsDiscount: number;
   /** Set only when `method` is Card, otherwise null. */
   card: BookingCardPayment | null;
+  /**
+   * The payment screenshot (InstaPay / wallet only); null when the customer sent only sender
+   * details, or on Points / Card bookings.
+   */
+  proofUrl: string | null;
+  /** InstaPay / wallet only; null for Points / Card. */
+  senderAccount: string | null;
+  /** InstaPay / wallet only; null for Points / Card. */
+  senderPhone: string | null;
+  /** How many times the customer has resent proof after a non-final reject. */
+  proofResubmitCount: number;
+  /** Salon-local, no offset; set only while `status` is PaymentRejected. */
+  newProofDeadlineAt: string | null;
 }
 
 export interface BookingDetailsCustomer extends BookingCustomerSummary {
@@ -258,6 +276,11 @@ export interface BookingActions {
   canCancel: boolean;
   /** Shows "Change barber" (PATCH /bookings/{id}/barber): PendingReview / Confirmed, not ended — always equals `canCancel`. */
   canReassign: boolean;
+  /**
+   * Whether a reject can offer "ask for a new proof" instead of only "reject for good": false when
+   * paid fully with points, already resubmitted twice, or the start time has passed.
+   */
+  canRequestNewProof: boolean;
 }
 
 /** The map pin of a Home booking. */
@@ -301,5 +324,7 @@ export interface BookingDetails {
   refund: BookingRefund | null;
   /** Cancelled bookings only. */
   cancellation: BookingCancellation | null;
+  /** Set for Rejected and PaymentRejected bookings only. */
+  rejectionReason: string | null;
   actions: BookingActions;
 }

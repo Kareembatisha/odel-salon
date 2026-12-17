@@ -1214,6 +1214,7 @@
       "COMPLETED": "Completed",
       "NO_SHOW": "Missed",
       "CANCELLED": "Cancelled",
+      "PAYMENT_REJECTED": "Waiting for new proof",
       "UNKNOWN": "Unknown"
     },
     "TYPE": {
@@ -1340,6 +1341,9 @@
       "BANNER_EXPIRED_TEXT": "Nobody reviewed the payment before the appointment time.",
       "BANNER_NO_SHOW": "Marked as missed",
       "BANNER_NO_SHOW_TEXT": "The customer didn’t come to the appointment.",
+      "BANNER_PAYMENT_REJECTED": "Waiting for a new proof",
+      "BANNER_PAYMENT_REJECTED_TEXT": "The payment proof was rejected. The slot, coupon and points stay held until {{time}} while the customer may send a new one.",
+      "REJECTION_REASON": "Reason given to the customer",
       "OVERVIEW": "Appointment overview",
       "DATE_TIME": "Date & time",
       "SERVICES_COUNT": "{{count}} services",
@@ -1428,7 +1432,10 @@
       "PAID_WITH_POINTS": "Paid with points",
       "PAID_WITH_POINTS_TEXT": "No transfer and no screenshot. Approve or reject it like any booking.",
       "NO_PROOF": "No screenshot",
-      "NO_PROOF_TEXT": "The customer did not attach a payment screenshot."
+      "NO_PROOF_TEXT": "The customer did not attach a payment screenshot.",
+      "SENDER_ACCOUNT": "Sender account",
+      "SENDER_PHONE": "Sender phone",
+      "NEW_PROOF": "New proof"
     },
     "VIEW_PROOF": "View payment proof of {{id}}",
     "PROOF_ALT": "Payment proof of {{id}}",
@@ -1448,8 +1455,15 @@
     "REJECT_REASON": "Reason",
     "REJECT_PLACEHOLDER": "e.g. The transferred amount doesn’t match the booking total.",
     "REJECT_CONFIRM": "Reject booking",
+    "ASK_NEW_PROOF": "Ask for a new proof",
+    "REJECT_FOR_GOOD": "Reject for good",
+    "REJECT_WARNING_TITLE": "Reject this booking for good?",
+    "REJECT_WARNING_MESSAGE": "{{id}} for {{name}} will be rejected right away. This can’t be undone, and the barber’s time is freed immediately.",
+    "ASK_PROOF_WARNING_TITLE": "Ask {{name}} for a new proof?",
+    "ASK_PROOF_WARNING_MESSAGE": "{{id}} for {{name}} will NOT be rejected yet. The slot, coupon and points stay held for 15 minutes while the customer may send a new proof; it is rejected automatically if none arrives.",
     "APPROVED": "Booking approved.",
     "REJECTED": "Booking rejected.",
+    "ASKED_FOR_NEW_PROOF": "Asked the customer for a new proof.",
     "RESULTS": "Showing {{count}} of {{total}} payments",
     "RESULTS_NONE": "No payments here",
     "TAB": {
@@ -1497,6 +1511,23 @@
     "MARK_CONFIRM": "Yes, mark as refunded",
     "RETRY_SUCCESS": "The refund was sent to the card.",
     "MARK_SUCCESS": "The refund was sent to the card."
+  },
+  "NOTIFICATIONS": {
+    "TITLE": "Notifications",
+    "EMPTY": "No notifications yet",
+    "LOADING": "Loading…",
+    "MARK_ALL_READ": "Mark all as read",
+    "DESKTOP_ON": "Desktop alerts on",
+    "DESKTOP_OFF": "Turn on desktop alerts",
+    "TIME": {
+      "JUST_NOW": "Just now",
+      "MINUTES_AGO": "{{count}} min ago",
+      "HOURS_AGO": "{{count}}h ago",
+      "DAYS_AGO": "{{count}}d ago"
+    },
+    "ERRORS": {
+      "NOT_FOUND": "One of these notifications no longer exists."
+    }
   },
   "RICH_TEXT": {
     "TOOLBAR": "Formatting for {{name}}",

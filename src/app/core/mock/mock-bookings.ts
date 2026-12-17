@@ -32,6 +32,12 @@ import type {
 /** Confirmed bookings left open are completed automatically this long after they end. */
 export const AUTO_COMPLETE_AFTER_MINUTES = 120;
 
+/** How long a PaymentRejected booking's slot is held for a new proof before it becomes Rejected. */
+export const NEW_PROOF_WINDOW_MINUTES = 15;
+
+/** A reject is always final once resubmitted this many times. */
+export const MAX_PROOF_RESUBMITS = 2;
+
 const FIRST_BOOKING_ID = 401;
 const FIRST_CUSTOMER_ID = 1001;
 const MINUTE = 60_000;
@@ -81,9 +87,18 @@ export function isOpenBooking(b: MockBooking): boolean {
   return b.status === BookingStatus.PendingReview || b.status === BookingStatus.Confirmed;
 }
 
-/** Pending / confirmed and not over yet — the bookings that keep a present barber from leaving. */
-export function isUpcomingBooking(b: MockBooking, now: Date): boolean {
+/** Pending / confirmed and not over yet. */
+function isOpenAndNotEnded(b: MockBooking, now: Date): boolean {
   return isOpenBooking(b) && bookingEndAt(b) > cairoNow(now);
+}
+
+/**
+ * Pending / confirmed and not over yet, OR a payment reject still holding its slot while the
+ * customer may send a new proof — the bookings that keep a present barber from leaving and that
+ * show under the Upcoming tab. NOT itself cancellable / reassignable — see {@link canCancelBooking}.
+ */
+export function isUpcomingBooking(b: MockBooking, now: Date): boolean {
+  return isOpenAndNotEnded(b, now) || b.status === BookingStatus.PaymentRejected;
 }
 
 /** Confirmed and between its start and its end — shown as "Started". */
@@ -116,9 +131,12 @@ export function canNoShowBooking(b: MockBooking, now: Date): boolean {
   return canCompleteBooking(b, now) && !b.startedAt;
 }
 
-/** What the server allows: staff can cancel a pending / confirmed booking until it ends. */
+/**
+ * What the server allows: staff can cancel a pending / confirmed booking until it ends. Refused
+ * (409) while PaymentRejected — the customer, not staff, decides the outcome during that window.
+ */
 export function canCancelBooking(b: MockBooking, now: Date): boolean {
-  return isUpcomingBooking(b, now);
+  return isOpenAndNotEnded(b, now);
 }
 
 /**
@@ -198,7 +216,8 @@ export function cairoDayOf(iso: string): string {
 /**
  * Applies what the backend does on its own, in place:
  * - a booking nobody reviewed before its start time EXPIRES, and the customer is owed a full refund;
- * - a Confirmed booking left open is COMPLETED 2 hours after it ends.
+ * - a Confirmed booking left open is COMPLETED 2 hours after it ends;
+ * - a PaymentRejected booking nobody sent a new proof for before its deadline becomes REJECTED.
  */
 export function settleBookings(bookings: MockBooking[], now: Date): void {
   const clock = cairoNow(now);
@@ -209,6 +228,11 @@ export function settleBookings(bookings: MockBooking[], now: Date): void {
     } else if (b.status === BookingStatus.Confirmed) {
       const done = addMinutesToStartAt(bookingEndAt(b), AUTO_COMPLETE_AFTER_MINUTES);
       if (done !== null && done <= clock) b.status = BookingStatus.Completed;
+    } else if (b.status === BookingStatus.PaymentRejected) {
+      if (b.newProofDeadlineAt !== null && b.newProofDeadlineAt <= clock) {
+        b.status = BookingStatus.Rejected;
+        b.newProofDeadlineAt = null;
+      }
     }
   }
 }
@@ -241,6 +265,7 @@ export function paymentProofUrl(b: MockBooking, branch: MockBranch | undefined):
   if (b.paymentMethod === PaymentMethod.Points || b.paymentMethod === PaymentMethod.Card) {
     return null;
   }
+  if (!b.hasProofScreenshot) return null;
   const sent = bookingTotal(b) - b.proofShortfall;
   const slug = (branch?.nameEn ?? "branch").toLowerCase().replace(/[^a-z0-9]/g, "");
   const target =
@@ -363,6 +388,12 @@ interface SeedRow {
   cardStatus?: CardPaymentStatus;
   /** Card bookings with `cardStatus: RefundFailed` only — defaults to the contract's example message. */
   cardFailure?: string;
+  /** How many times the customer has already resent proof (PendingReview / PaymentRejected only). */
+  resubmits?: number;
+  /** PaymentRejected only: minutes from now until the new-proof window closes. */
+  deadlineIn?: number;
+  /** InstaPay / wallet only: the customer sent sender details but no screenshot. */
+  noScreenshot?: boolean;
 }
 
 const R = BookingType.Regular;
@@ -370,6 +401,7 @@ const V = BookingType.Vip;
 const PR = BookingStatus.PendingReview;
 const CF = BookingStatus.Confirmed;
 const RJ = BookingStatus.Rejected;
+const PRJ = BookingStatus.PaymentRejected;
 const EX = BookingStatus.Expired;
 const CP = BookingStatus.Completed;
 const NS = BookingStatus.NoShow;
@@ -432,6 +464,8 @@ const BRANCH_CANCEL_NOTE = "The barber is sick and no other barber is available"
  * - 414 Cancelled by the branch, paid by Card — the automatic refund FAILED (Paymob), the failed
  *   card refunds list and the "Retry refund" / "Refunded from Paymob" actions can be tried on it;
  * - 415 Missed, paid by Card — the automatic refund (minus the no-show fee) already SUCCEEDED.
+ * - 416 PaymentRejected — asked for a new proof once already (resubmitted once), 9 minutes left to
+ *   send another before it becomes Rejected on its own.
  *
  * (The three points bookings and the three card bookings are the only ones beyond "one per status".)
  *
@@ -469,6 +503,12 @@ const SEED: ReadonlyArray<[number, SeedRow[]]> = [
         cardStatus: CARD_FAILED,
       }),
       row(-300, 1, R, NS, [1], CARD, 6, { refund: SENT, cardStatus: CARD_REFUNDED }),
+      row(75, 2, R, PRJ, [1], WALLET, 7, {
+        rejectedAgo: 6,
+        reason: DEFAULT_REJECT_REASON,
+        resubmits: 1,
+        deadlineIn: 9,
+      }),
     ],
   ],
 ];
@@ -573,6 +613,15 @@ export function buildMockBookingSeed(
       const isHome = seedRow.type === BookingType.Home;
       const homeSlot = isHome ? homeIndex++ % HOME_ADDRESSES.length : 0;
 
+      const customer = customers[seedRow.customer % customers.length];
+      const needsSenderDetails = seedRow.method === INSTA || seedRow.method === WALLET;
+      const senderAccount = needsSenderDetails
+        ? seedRow.method === INSTA
+          ? `${customer.fullName.split(" ")[0].toLowerCase()}@instapay`
+          : customer.phoneNumber
+        : null;
+      const senderPhone = needsSenderDetails ? customer.phoneNumber : null;
+
       let cardPayment: BookingCardPayment | null = null;
       let cardRefundFailedAt: string | null = null;
       if (seedRow.method === CARD) {
@@ -600,7 +649,7 @@ export function buildMockBookingSeed(
         branchId,
         barberId: barber.id,
         chairId: chair?.id ?? null,
-        customerId: customers[seedRow.customer % customers.length].id,
+        customerId: customer.id,
         type: seedRow.type,
         status: seedRow.status,
         startAt: startAtOf(seedRow.when, now),
@@ -620,8 +669,20 @@ export function buildMockBookingSeed(
             ? ago(seedRow.waiting)
             : ago((seedRow.approvedAgo ?? seedRow.rejectedAgo ?? 3 * DAY) + 20),
         approvedAt: approved ? ago(seedRow.approvedAgo ?? 2 * DAY) : null,
-        rejectedAt: seedRow.status === RJ ? ago(seedRow.rejectedAgo ?? 2 * DAY) : null,
-        rejectionReason: seedRow.status === RJ ? (seedRow.reason ?? DEFAULT_REJECT_REASON) : null,
+        rejectedAt:
+          seedRow.status === RJ || seedRow.status === PRJ
+            ? ago(seedRow.rejectedAgo ?? 2 * DAY)
+            : null,
+        rejectionReason:
+          seedRow.status === RJ || seedRow.status === PRJ
+            ? (seedRow.reason ?? DEFAULT_REJECT_REASON)
+            : null,
+        senderAccount,
+        senderPhone,
+        proofResubmitCount: seedRow.resubmits ?? 0,
+        newProofDeadlineAt:
+          seedRow.status === PRJ ? cairoStartAt(seedRow.deadlineIn ?? 10, now) : null,
+        hasProofScreenshot: !seedRow.noScreenshot,
         refund,
         cardPayment,
         cardRefundFailedAt,
@@ -680,6 +741,11 @@ export function upcomingBookingsFor(barberId: number, count: number, branchId = 
     approvedAt: now.toISOString(),
     rejectedAt: null,
     rejectionReason: null,
+    senderAccount: null,
+    senderPhone: null,
+    proofResubmitCount: 0,
+    newProofDeadlineAt: null,
+    hasProofScreenshot: true,
     refund: null,
     cardPayment: null,
     cardRefundFailedAt: null,

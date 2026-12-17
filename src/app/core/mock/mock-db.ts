@@ -20,8 +20,13 @@ import {
   PaymentMethod,
 } from "@modules/bookings/model/booking.model";
 import { SettingsData, SettingsPolicies } from "@modules/settings/model/settings.model";
+import {
+  NotificationState,
+  NotificationType,
+} from "@modules/notifications/model/notification.model";
 import { buildCouponSeed } from "./mock-coupons";
 import { buildReviewSeed } from "./mock-reviews";
+import { buildNotificationSeed } from "./mock-notifications";
 import { buildPoliciesSeed, buildSettingsSeed } from "./mock-settings";
 import { buildMockBookingSeed, settleBookings, upcomingBookingsCount } from "./mock-bookings";
 import { ServiceBranchPayload } from "@modules/services/model/service.model";
@@ -170,6 +175,32 @@ export interface MockReview {
   hideNote: string | null;
 }
 
+/**
+ * A notification row (GET /notifications). `state` is the same for every user; `readByCurrentUser`
+ * simulates the per-signed-in-user `isRead` — this mock has only one signed-in user at a time, so
+ * a single flag on the row stands in for a real per-user read table.
+ */
+export interface MockNotification {
+  id: number;
+  type: NotificationType;
+  titleAr: string;
+  titleEn: string;
+  bodyAr: string;
+  bodyEn: string;
+  branchId: number | null;
+  branchNameAr: string | null;
+  branchNameEn: string | null;
+  bookingId: number | null;
+  bookingNumber: string | null;
+  cardPaymentId: number | null;
+  supportMessageId: number | null;
+  state: NotificationState;
+  resolvedBy: string | null;
+  readByCurrentUser: boolean;
+  /** UTC ISO. */
+  createdAt: string;
+}
+
 /** One service of a booking, snapshotted at booking time (later price edits don't change it). */
 export interface MockBookingItem {
   serviceId: number;
@@ -237,6 +268,19 @@ export interface MockBooking {
   rejectedAt: string | null;
   /** Shown to the customer; set with `rejectedAt`. */
   rejectionReason: string | null;
+  /** InstaPay / wallet only; null for Points / Card. */
+  senderAccount: string | null;
+  /** InstaPay / wallet only; null for Points / Card. */
+  senderPhone: string | null;
+  /** How many times the customer has resent proof after a non-final reject. */
+  proofResubmitCount: number;
+  /** Cairo wall clock, no offset; set only while `status` is PaymentRejected. */
+  newProofDeadlineAt: string | null;
+  /**
+   * Whether the customer sent a screenshot with the transfer (InstaPay / wallet only) — some send
+   * only the sender account/phone. Always true for Points / Card (no screenshot applies).
+   */
+  hasProofScreenshot: boolean;
   /** Cancelled / Expired / NoShow bookings only. */
   refund: BookingRefund | null;
   /** Cancelled bookings only: who cancelled it and why. */
@@ -625,6 +669,19 @@ export class MockDb {
   supportInfo: SupportInfo = buildSupportInfoSeed();
   supportMessages: SupportMessage[] = buildSupportMessageSeed(this.customers, new Date());
   policies: SettingsPolicies = buildPoliciesSeed();
+
+  // ----------------------------------------------------------
+  // Notifications
+  // ----------------------------------------------------------
+
+  /** One per type (0-8), each tied to an existing seed row (see `mock-notifications.ts`). */
+  notifications: MockNotification[] = buildNotificationSeed(
+    this.bookings,
+    this.branches,
+    this.reviews,
+    this.supportMessages,
+  );
+  nextNotificationId = 10;
 
   /** Pending / confirmed bookings of a barber that haven't ended — what blocks marking them absent. */
   upcomingBookingsCount(barberId: number, now: Date = new Date()): number {

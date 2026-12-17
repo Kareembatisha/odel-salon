@@ -5,6 +5,7 @@ import { Observable } from "rxjs";
 import {
   bookingTotal,
   cairoDayOf,
+  NEW_PROOF_WINDOW_MINUTES,
   paymentProofUrl,
   waitingMinutesOf,
 } from "@core/mock/mock-bookings";
@@ -13,6 +14,8 @@ import { mockFail, mockInvalid, mockReply, mockReplyWithMeta } from "@core/mock/
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { BookingStatus } from "../../bookings/model/booking.model";
+import { canOfferNewProofChoice } from "../../bookings/utils/booking-labels.util";
+import { cairoStartAt } from "@shared/utils/booking-dates.util";
 import { cairoToday } from "@shared/utils/salon-date.util";
 import {
   PaymentReviewItem,
@@ -61,7 +64,10 @@ export class PaymentReviewMockRepository implements IPaymentReviewRepository {
         case PaymentReviewTab.ApprovedToday:
           return b.approvedAt !== null && cairoDayOf(b.approvedAt) === today;
         case PaymentReviewTab.RejectedToday:
-          return b.rejectedAt !== null && cairoDayOf(b.rejectedAt) === today;
+          return (
+            b.status === BookingStatus.PaymentRejected ||
+            (b.rejectedAt !== null && cairoDayOf(b.rejectedAt) === today)
+          );
         default:
           return b.status === BookingStatus.PendingReview;
       }
@@ -125,8 +131,11 @@ export class PaymentReviewMockRepository implements IPaymentReviewRepository {
   }
 
   /**
-   * PendingReview → Rejected, which frees the barber / chair time (they stop counting as upcoming).
-   * The reason is required (max 500) and is kept to show the customer.
+   * PendingReview → Rejected (final) or PaymentRejected (not final — the customer gets
+   * {@link NEW_PROOF_WINDOW_MINUTES} to send a new proof, the slot/coupon/points stay held). The
+   * caller's `final` is forced to `true` regardless when the booking can't offer that choice — see
+   * `canOfferNewProofChoice` — so the server, not an omitted flag, decides the irreversible case.
+   * The reason is required (max 500) and is kept to show the customer either way.
    */
   rejectBooking(id: number, payload: RejectBookingRequest): Observable<ApiResponse<null>> {
     const now = new Date();
@@ -145,9 +154,23 @@ export class PaymentReviewMockRepository implements IPaymentReviewRepository {
       return this.fail("BOOKINGS.ERRORS.NOT_ALLOWED", 409);
     }
 
-    booking.status = BookingStatus.Rejected;
+    const canOfferChoice = canOfferNewProofChoice(
+      booking.paymentMethod,
+      booking.proofResubmitCount,
+      booking.startAt,
+      now,
+    );
+    const final = payload.final === true || !canOfferChoice;
+
     booking.rejectedAt = now.toISOString();
     booking.rejectionReason = reason;
+    if (final) {
+      booking.status = BookingStatus.Rejected;
+      booking.newProofDeadlineAt = null;
+    } else {
+      booking.status = BookingStatus.PaymentRejected;
+      booking.newProofDeadlineAt = cairoStartAt(NEW_PROOF_WINDOW_MINUTES, now);
+    }
     return mockReply(null, "Booking Updated Successfully");
   }
 
@@ -180,9 +203,12 @@ export class PaymentReviewMockRepository implements IPaymentReviewRepository {
         method: b.paymentMethod,
         totalPrice: bookingTotal(b),
         proofUrl: paymentProofUrl(b, branch),
+        senderAccount: b.senderAccount,
+        senderPhone: b.senderPhone,
       },
       waitingMinutes: waiting,
       isLate: waiting !== null && waiting >= reviewTarget,
+      proofResubmitCount: b.proofResubmitCount,
     };
   }
 }

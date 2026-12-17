@@ -36,9 +36,16 @@ function review(id: number, over: Partial<PaymentReviewItem> = {}): PaymentRevie
       { nameAr: "قص شعر", nameEn: "Haircut" },
       { nameAr: "تحديد لحية", nameEn: "Beard trim" },
     ],
-    payment: { method: PaymentMethod.InstaPay, totalPrice: 340, proofUrl: PROOF },
+    payment: {
+      method: PaymentMethod.InstaPay,
+      totalPrice: 340,
+      proofUrl: PROOF,
+      senderAccount: null,
+      senderPhone: null,
+    },
     waitingMinutes: 12,
     isLate: false,
+    proofResubmitCount: 0,
     ...over,
   };
 }
@@ -128,6 +135,8 @@ describe("PaymentReviewsPage", () => {
   const rejectBox = () => el().querySelector<HTMLTextAreaElement>(".dialog textarea");
   const rejectButtons = () =>
     Array.from(el().querySelectorAll<HTMLButtonElement>(".dialog__actions button"));
+  const rejectButton = (label: string) =>
+    rejectButtons().find((b) => plain(b.textContent).includes(label))!;
   const viewer = () => el().querySelector<HTMLElement>(".viewer");
 
   async function open(initial?: ApiResponse<PaymentReviewItem[]>) {
@@ -145,11 +154,23 @@ describe("PaymentReviewsPage", () => {
     envelope([
       review(489, { type: BookingType.Vip }),
       review(487, {
-        payment: { method: PaymentMethod.MobileWallet, totalPrice: 260, proofUrl: PROOF },
+        payment: {
+          method: PaymentMethod.MobileWallet,
+          totalPrice: 260,
+          proofUrl: PROOF,
+          senderAccount: null,
+          senderPhone: null,
+        },
         waitingMinutes: 39,
         isLate: true,
       }),
     ]);
+
+  /** Same as {@link sample}, but with a start time far enough ahead that Reject can offer a choice. */
+  const sampleWithChoice = () => {
+    const base = sample();
+    return { ...base, data: base.data!.map((i) => ({ ...i, startAt: "2099-01-01T21:30:00" })) };
+  };
 
   beforeEach(() => {
     repo = new FakeRepo();
@@ -585,24 +606,26 @@ describe("PaymentReviewsPage", () => {
   });
 
   describe("rejecting", () => {
-    it("asks for the reason, and tells the reviewer the customer will see it", async () => {
-      await open(sample());
+    it("asks for the reason, and offers both outcomes when there really is a choice", async () => {
+      await open(sampleWithChoice());
 
       cardButton(cards()[0], "Reject").click();
       fixture.detectChanges();
 
       expect(rejectBox()).not.toBeNull();
       expect(text()).toContain("The customer will see this reason.");
-      expect(el().querySelector("#reject-counter")?.textContent?.trim()).toBe("0/500");
+      expect(el().querySelector("#payment-reject-counter")?.textContent?.trim()).toBe("0/500");
       expect(rejectBox()!.getAttribute("maxlength")).toBe("500");
+      expect(rejectButton("Ask for a new proof")).toBeTruthy();
+      expect(rejectButton("Reject for good")).toBeTruthy();
     });
 
     it("won't send without a reason", async () => {
-      await open(sample());
+      await open(sampleWithChoice());
       cardButton(cards()[0], "Reject").click();
       fixture.detectChanges();
 
-      rejectButtons()[1].click();
+      rejectButton("Reject for good").click();
       fixture.detectChanges();
 
       expect(repo.rejected).toEqual([]);
@@ -611,51 +634,118 @@ describe("PaymentReviewsPage", () => {
       );
     });
 
-    it("rejects with the trimmed reason, closes and reloads", async () => {
-      await open(sample());
+    it("asks for a new proof: warns first, then keeps the slot held (not final)", async () => {
+      await open(sampleWithChoice());
       cardButton(cards()[1], "Reject").click();
       fixture.detectChanges();
       rejectBox()!.value = "  The transferred amount doesn't match the booking total.  ";
       rejectBox()!.dispatchEvent(new Event("input"));
       repo.respond = () => of(envelope([review(489)]));
 
-      rejectButtons()[1].click();
+      rejectButton("Ask for a new proof").click();
+      fixture.detectChanges();
+
+      expect(rejectBox()).toBeNull(); // the reason dialog closed
+      expect(repo.rejected).toEqual([]); // nothing sent yet — the warning step comes first
+      expect(confirmDialog()).not.toBeNull();
+
+      confirmButtons()
+        .find((b) => plain(b.textContent).includes("Ask for a new proof"))!
+        .click();
       await settle();
 
       expect(repo.rejected).toEqual([
-        { id: 487, payload: { reason: "The transferred amount doesn't match the booking total." } },
+        {
+          id: 487,
+          payload: {
+            reason: "The transferred amount doesn't match the booking total.",
+            final: false,
+          },
+        },
       ]);
-      expect(success).toHaveBeenCalledWith("PAYMENT_REVIEWS.REJECTED");
-      expect(rejectBox()).toBeNull();
+      expect(success).toHaveBeenCalledWith("PAYMENT_REVIEWS.ASKED_FOR_NEW_PROOF");
+      expect(confirmDialog()).toBeNull();
       expect(repo.queries).toHaveLength(2);
       expect(cards()).toHaveLength(1);
     });
 
-    it("cancels without sending", async () => {
+    it("rejects for good: warns first, then sends final: true", async () => {
+      await open(sampleWithChoice());
+      cardButton(cards()[1], "Reject").click();
+      fixture.detectChanges();
+      rejectBox()!.value = "The transferred amount doesn't match the booking total.";
+      rejectBox()!.dispatchEvent(new Event("input"));
+      repo.respond = () => of(envelope([review(489)]));
+
+      rejectButton("Reject for good").click();
+      fixture.detectChanges();
+      expect(confirmDialog()).not.toBeNull();
+
+      confirmButtons()
+        .find((b) => plain(b.textContent).includes("Reject for good"))!
+        .click();
+      await settle();
+
+      expect(repo.rejected).toEqual([
+        {
+          id: 487,
+          payload: {
+            reason: "The transferred amount doesn't match the booking total.",
+            final: true,
+          },
+        },
+      ]);
+      expect(success).toHaveBeenCalledWith("PAYMENT_REVIEWS.REJECTED");
+      expect(cards()).toHaveLength(1);
+    });
+
+    it("cancels the reason dialog without sending", async () => {
       await open(sample());
       cardButton(cards()[0], "Reject").click();
       fixture.detectChanges();
 
-      rejectButtons()[0].click();
+      rejectButton("Cancel").click();
       fixture.detectChanges();
 
       expect(rejectBox()).toBeNull();
       expect(repo.rejected).toEqual([]);
     });
 
+    it("cancels the warning step without sending", async () => {
+      await open(sampleWithChoice());
+      cardButton(cards()[0], "Reject").click();
+      fixture.detectChanges();
+      rejectBox()!.value = "Wrong amount";
+      rejectBox()!.dispatchEvent(new Event("input"));
+
+      rejectButton("Reject for good").click();
+      fixture.detectChanges();
+      confirmButtons()
+        .find((b) => plain(b.textContent).includes("Cancel"))!
+        .click();
+      fixture.detectChanges();
+
+      expect(confirmDialog()).toBeNull();
+      expect(repo.rejected).toEqual([]);
+    });
+
     it("closes and reloads after a failure too", async () => {
-      await open(sample());
+      await open(sampleWithChoice());
       cardButton(cards()[0], "Reject").click();
       fixture.detectChanges();
       rejectBox()!.value = "Wrong amount";
       rejectBox()!.dispatchEvent(new Event("input"));
       repo.rejectWith = () => throwError(() => ({ status: 409 }));
 
-      rejectButtons()[1].click();
+      rejectButton("Reject for good").click();
+      fixture.detectChanges();
+      confirmButtons()
+        .find((b) => plain(b.textContent).includes("Reject for good"))!
+        .click();
       await settle();
 
       expect(success).not.toHaveBeenCalled();
-      expect(rejectBox()).toBeNull();
+      expect(confirmDialog()).toBeNull();
       expect(repo.queries).toHaveLength(2);
     });
 
@@ -665,7 +755,7 @@ describe("PaymentReviewsPage", () => {
       fixture.detectChanges();
       rejectBox()!.value = "Wrong amount";
       rejectBox()!.dispatchEvent(new Event("input"));
-      rejectButtons()[0].click();
+      rejectButton("Cancel").click();
       fixture.detectChanges();
 
       cardButton(cards()[1], "Reject").click();
@@ -872,7 +962,13 @@ describe("PaymentReviewsPage", () => {
     const withPoints = () =>
       envelope([
         review(483, {
-          payment: { method: PaymentMethod.Points, totalPrice: 0, proofUrl: null },
+          payment: {
+            method: PaymentMethod.Points,
+            totalPrice: 0,
+            proofUrl: null,
+            senderAccount: null,
+            senderPhone: null,
+          },
         }),
       ]);
 

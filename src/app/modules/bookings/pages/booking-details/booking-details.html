@@ -71,6 +71,9 @@
         @if (banner.text) {
           <p>{{ banner.text }}</p>
         }
+        @if (view()!.rejectionReason) {
+          <p><strong>{{ 'BOOKINGS.DETAILS.REJECTION_REASON' | translate }}:</strong> {{ view()!.rejectionReason }}</p>
+        }
       </app-status-banner>
     } @else if (view()!.step !== null) {
       <app-details-section [title]="'BOOKINGS.DETAILS.PROGRESS' | translate">

@@ -140,6 +140,8 @@ export interface BookingView {
   /** A Completed booking: every step is finished. */
   stepsDone: boolean;
   banner: BookingBanner | null;
+  /** Shown to the customer; set for Rejected and PaymentRejected bookings only. */
+  rejectionReason: string | null;
   /** Where the booking is: branch, chair or home address. */
   location: InfoItem[];
   /** Initials-based avatar of the customer, the phone to call. */

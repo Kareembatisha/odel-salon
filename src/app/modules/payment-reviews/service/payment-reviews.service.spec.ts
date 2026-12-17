@@ -23,9 +23,16 @@ function item(id: number): PaymentReviewItem {
     startAt: "2026-11-13T21:30:00",
     customer: { fullName: `Customer ${id}`, phoneNumber: "+201017772310" },
     items: [{ nameAr: "قص شعر", nameEn: "Haircut" }],
-    payment: { method: PaymentMethod.InstaPay, totalPrice: 340, proofUrl: "https://x/p.jpg" },
+    payment: {
+      method: PaymentMethod.InstaPay,
+      totalPrice: 340,
+      proofUrl: "https://x/p.jpg",
+      senderAccount: null,
+      senderPhone: null,
+    },
     waitingMinutes: 12,
     isLate: false,
+    proofResubmitCount: 0,
   };
 }
 
@@ -502,9 +509,11 @@ describe("PaymentReviewsService", () => {
     it("sends the reason, toasts and reloads", async () => {
       const before = repo.queries.length;
 
-      expect(await run(service.reject(2, "Wrong amount"))).toBe(true);
+      expect(await run(service.reject(2, "Wrong amount", true))).toBe(true);
 
-      expect(repo.rejected).toEqual([{ id: 2, payload: { reason: "Wrong amount" } }]);
+      expect(repo.rejected).toEqual([
+        { id: 2, payload: { reason: "Wrong amount", final: true } },
+      ]);
       expect(success).toHaveBeenCalledWith("PAYMENT_REVIEWS.REJECTED");
       expect(repo.queries).toHaveLength(before + 1);
     });
@@ -513,7 +522,7 @@ describe("PaymentReviewsService", () => {
       const before = repo.queries.length;
       repo.rejectWith = () => throwError(() => ({ status: 409 }));
 
-      expect(await run(service.reject(2, "Wrong amount"))).toBe(false);
+      expect(await run(service.reject(2, "Wrong amount", true))).toBe(false);
 
       expect(success).not.toHaveBeenCalled();
       expect(repo.queries).toHaveLength(before + 1);

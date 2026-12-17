@@ -19,8 +19,10 @@ import {
   isRefundWaiting,
   isUpcomingBooking,
   noShowRefund,
+  paymentProofUrl,
   settleCardRefund,
 } from "@core/mock/mock-bookings";
+import { canOfferNewProofChoice } from "../utils/booking-labels.util";
 import {
   mockFail,
   mockInvalid,
@@ -436,6 +438,11 @@ export class BookingMockRepository implements IBookingRepository {
         pointsDiscount: b.pointsDiscount,
         totalPrice: bookingTotal(b),
         card: b.cardPayment ? { ...b.cardPayment } : null,
+        proofUrl: paymentProofUrl(b, branch),
+        senderAccount: b.senderAccount,
+        senderPhone: b.senderPhone,
+        proofResubmitCount: b.proofResubmitCount,
+        newProofDeadlineAt: b.newProofDeadlineAt,
       },
       customer: {
         fullName: customer?.fullName ?? "",
@@ -445,6 +452,7 @@ export class BookingMockRepository implements IBookingRepository {
       },
       refund: b.refund ? { ...b.refund } : null,
       cancellation: b.cancellation ? { ...b.cancellation } : null,
+      rejectionReason: b.rejectionReason,
       actions: {
         canStart: canStartBooking(b, now),
         canComplete: canCompleteBooking(b, now),
@@ -454,6 +462,12 @@ export class BookingMockRepository implements IBookingRepository {
         canMarkCardRefunded: b.cardPayment?.status === CardPaymentStatus.RefundFailed,
         canCancel: canCancelBooking(b, now),
         canReassign: canCancelBooking(b, now),
+        canRequestNewProof: canOfferNewProofChoice(
+          b.paymentMethod,
+          b.proofResubmitCount,
+          b.startAt,
+          now,
+        ),
       },
     };
   }

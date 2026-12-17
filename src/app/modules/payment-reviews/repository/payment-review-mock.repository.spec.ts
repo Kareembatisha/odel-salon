@@ -103,7 +103,7 @@ describe("PaymentReviewMockRepository", () => {
       expect(res.meta!.additionalData).toEqual({
         toReviewCount: 2,
         approvedTodayCount: 3,
-        rejectedTodayCount: 1,
+        rejectedTodayCount: 2, // 404 (rejected today) + 416 (PaymentRejected, counts regardless of day)
         reviewTargetMinutes: 30,
       });
       expect(res.meta).toMatchObject({ totalCount: 2, totalPages: 1, hasNextPage: false });
@@ -251,15 +251,17 @@ describe("PaymentReviewMockRepository", () => {
       }
     });
 
-    it("RejectedToday: bookings rejected today", async () => {
+    it("RejectedToday: bookings rejected today, plus any still PaymentRejected regardless of day", async () => {
       const res = await queue(PaymentReviewTab.RejectedToday);
 
-      expect(res.data!.map((b) => b.id)).toEqual([404]);
-      expect(res.data![0].status).toBe(BookingStatus.Rejected);
-      expect(res.data![0].waitingMinutes).toBeNull();
+      // 416 (rejected 6 min ago, still PaymentRejected) sorts before 404 (rejected 30 min ago).
+      expect(res.data!.map((b) => b.id)).toEqual([416, 404]);
+      expect(res.data![0].status).toBe(BookingStatus.PaymentRejected);
+      expect(res.data![1].status).toBe(BookingStatus.Rejected);
+      expect(res.data!.every((b) => b.waitingMinutes === null)).toBe(true);
     });
 
-    it("leaves out reviews of earlier days", async () => {
+    it("leaves out reviews of earlier days (but keeps a still-open PaymentRejected one)", async () => {
       db.bookings.push({
         ...stored(404),
         id: 9301,
@@ -268,7 +270,7 @@ describe("PaymentReviewMockRepository", () => {
 
       const ids = (await queue(PaymentReviewTab.RejectedToday)).data!.map((b) => b.id);
 
-      expect(ids).toEqual([404]);
+      expect(ids).toEqual([416, 404]);
     });
   });
 
@@ -326,8 +328,8 @@ describe("PaymentReviewMockRepository", () => {
   describe("rejectBooking", () => {
     const reason = "The transferred amount doesn't match the booking total.";
 
-    it("rejects a waiting booking, keeps the reason for the customer and moves it to the rejected tab", async () => {
-      const res = await settle(repo.rejectBooking(401, { reason }));
+    it("final: true rejects a waiting booking right away, keeps the reason for the customer and moves it to the rejected tab", async () => {
+      const res = await settle(repo.rejectBooking(401, { reason, final: true }));
 
       expect(res).toMatchObject({
         status: true,
@@ -342,8 +344,27 @@ describe("PaymentReviewMockRepository", () => {
       expect(rejected.data![0].id).toBe(401); // latest first
       expect(rejected.meta!.additionalData).toMatchObject({
         toReviewCount: 1, // 410 (paid with points) is still waiting
-        rejectedTodayCount: 2,
+        rejectedTodayCount: 3, // 404 + 416 (still PaymentRejected) + 401
       });
+    });
+
+    it("without final (default), moves the booking to PaymentRejected and gives it a new-proof deadline, keeping its slot held", async () => {
+      await settle(repo.rejectBooking(401, { reason }));
+
+      expect(stored(401)).toMatchObject({
+        status: BookingStatus.PaymentRejected,
+        rejectionReason: reason,
+      });
+      expect(stored(401).newProofDeadlineAt).not.toBeNull();
+    });
+
+    it("forces final when the booking already can't offer a new-proof choice (2 resubmits already)", async () => {
+      stored(401).proofResubmitCount = 2;
+
+      await settle(repo.rejectBooking(401, { reason }));
+
+      expect(stored(401).status).toBe(BookingStatus.Rejected);
+      expect(stored(401).newProofDeadlineAt).toBeNull();
     });
 
     it("trims the reason", async () => {
@@ -352,13 +373,22 @@ describe("PaymentReviewMockRepository", () => {
       expect(stored(401).rejectionReason).toBe(reason);
     });
 
-    it("frees the barber: the rejected booking no longer counts as upcoming", async () => {
+    it("frees the barber: a booking rejected for good no longer counts as upcoming", async () => {
+      const barberId = stored(401).barberId;
+      const before = db.upcomingBookingsCount(barberId, NOW);
+
+      await settle(repo.rejectBooking(401, { reason, final: true }));
+
+      expect(db.upcomingBookingsCount(barberId, NOW)).toBe(before - 1);
+    });
+
+    it("a non-final reject keeps the barber's slot held (PaymentRejected still counts as upcoming)", async () => {
       const barberId = stored(401).barberId;
       const before = db.upcomingBookingsCount(barberId, NOW);
 
       await settle(repo.rejectBooking(401, { reason }));
 
-      expect(db.upcomingBookingsCount(barberId, NOW)).toBe(before - 1);
+      expect(db.upcomingBookingsCount(barberId, NOW)).toBe(before);
     });
 
     it("answers 400 for a missing reason (blank counts as missing) — and changes nothing", async () => {
@@ -407,7 +437,13 @@ describe("PaymentReviewMockRepository", () => {
     it("comes with method Points, no screenshot and a total of 0 — and still waits for a review", async () => {
       const item = (await queue()).data!.find((b) => b.id === 410)!;
 
-      expect(item.payment).toEqual({ method: PaymentMethod.Points, proofUrl: null, totalPrice: 0 });
+      expect(item.payment).toEqual({
+        method: PaymentMethod.Points,
+        proofUrl: null,
+        senderAccount: null,
+        senderPhone: null,
+        totalPrice: 0,
+      });
       expect(item.status).toBe(BookingStatus.PendingReview);
     });
 

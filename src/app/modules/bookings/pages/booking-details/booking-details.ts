@@ -560,6 +560,15 @@ export class BookingDetailsPage implements OnInit {
         title: t("BOOKINGS.DETAILS.BANNER_NO_SHOW"),
         text: t("BOOKINGS.DETAILS.BANNER_NO_SHOW_TEXT"),
       };
+    } else if (b.status === BookingStatus.PaymentRejected) {
+      banner = {
+        tone: "warning",
+        icon: "pi pi-hourglass",
+        title: t("BOOKINGS.DETAILS.BANNER_PAYMENT_REJECTED"),
+        text: t("BOOKINGS.DETAILS.BANNER_PAYMENT_REJECTED_TEXT", {
+          time: b.payment.newProofDeadlineAt ? formatBookingTime(b.payment.newProofDeadlineAt, lang) : "",
+        }),
+      };
     }
 
     // One short sentence about the state and what can be done (none once the booking has ended).
@@ -757,6 +766,7 @@ export class BookingDetailsPage implements OnInit {
       step,
       stepsDone: b.status === BookingStatus.Completed,
       banner,
+      rejectionReason: b.rejectionReason,
       location,
       customerContact: b.customer.phoneNumber,
     };

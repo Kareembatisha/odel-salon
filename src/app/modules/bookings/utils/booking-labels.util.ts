@@ -1,4 +1,5 @@
 import { StatusBadgeVariant } from "@shared/components/status-badge/status-badge.component";
+import { isBookingStarted } from "@shared/utils/booking-dates.util";
 import {
   BookingItemName,
   BookingStatus,
@@ -22,6 +23,7 @@ const STATUS_KEYS: Record<BookingStatus, string> = {
   [BookingStatus.Completed]: "BOOKINGS.STATUS.COMPLETED",
   [BookingStatus.NoShow]: "BOOKINGS.STATUS.NO_SHOW",
   [BookingStatus.Cancelled]: "BOOKINGS.STATUS.CANCELLED",
+  [BookingStatus.PaymentRejected]: "BOOKINGS.STATUS.PAYMENT_REJECTED",
 };
 
 const STATUS_VARIANTS: Record<BookingStatus, StatusBadgeVariant> = {
@@ -32,11 +34,13 @@ const STATUS_VARIANTS: Record<BookingStatus, StatusBadgeVariant> = {
   [BookingStatus.Completed]: "neutral",
   [BookingStatus.NoShow]: "danger",
   [BookingStatus.Cancelled]: "danger",
+  [BookingStatus.PaymentRejected]: "warning",
 };
 
 /** Every booking status, in lifecycle order (filter options, tests). */
 export const BOOKING_STATUSES: readonly BookingStatus[] = [
   BookingStatus.PendingReview,
+  BookingStatus.PaymentRejected,
   BookingStatus.Confirmed,
   BookingStatus.Completed,
   BookingStatus.Rejected,
@@ -174,4 +178,22 @@ export function bookingItemsLabel(items: BookingItemName[], lang: string): strin
     .map((i) => localizedItemName(i, lang))
     .filter(Boolean)
     .join(lang === "ar" ? "، " : ", ");
+}
+
+/**
+ * Whether a reject can offer "ask for a new proof" instead of only "reject for good" — mirrors
+ * `BookingActions.canRequestNewProof`, for the payment-reviews QUEUE which doesn't get that flag
+ * from the list endpoint. Always false once already forced final: paid fully with points, 2 proofs
+ * already resubmitted, or the start time has passed.
+ */
+export function canOfferNewProofChoice(
+  method: PaymentMethod,
+  proofResubmitCount: number,
+  startAt: string,
+  now: Date = new Date(),
+): boolean {
+  if (isPointsPayment(method)) return false;
+  if (proofResubmitCount >= 2) return false;
+  if (isBookingStarted(startAt, now)) return false;
+  return true;
 }

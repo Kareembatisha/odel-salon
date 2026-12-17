@@ -15,13 +15,21 @@ import { SidebarService } from "../sidebar/sidebar.service";
 import { BreadcrumbService } from "./breadcrumb.service";
 import { LanguageSwitcher } from "../language-switcher/language-switcher";
 import { ThemeSwitcher } from "../theme-switcher/theme-switcher";
+import { NotificationBell } from "@modules/notifications/components/notification-bell/notification-bell";
 
 /** Top bar: sidebar toggle, breadcrumbs, language, theme, notifications, profile menu. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: "app-header",
   standalone: true,
-  imports: [RouterLink, TranslateModule, LanguageSwitcher, ThemeSwitcher, AvatarComponent],
+  imports: [
+    RouterLink,
+    TranslateModule,
+    LanguageSwitcher,
+    ThemeSwitcher,
+    NotificationBell,
+    AvatarComponent,
+  ],
   templateUrl: "./header.html",
   styleUrl: "./header.scss",
 })

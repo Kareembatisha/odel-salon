@@ -82,6 +82,9 @@
                   @if (card.typeLabel) {
                     <app-status-badge [variant]="card.typeVariant" [dot]="false">{{ card.typeLabel }}</app-status-badge>
                   }
+                  @if (card.proofResubmitCount > 0) {
+                    <app-status-badge variant="info" [dot]="false">{{ 'PAYMENT_REVIEWS.CARD.NEW_PROOF' | translate }}</app-status-badge>
+                  }
                 </div>
                 <div class="review__state">
                   <app-status-badge [variant]="card.statusVariant">{{ card.statusLabel }}</app-status-badge>
@@ -159,6 +162,18 @@
                       <dt>{{ 'PAYMENT_REVIEWS.CARD.START_TIME' | translate }}</dt>
                       <dd class="u-num">{{ card.startTime }}</dd>
                     </div>
+                    @if (card.senderAccount) {
+                      <div class="info__item">
+                        <dt>{{ 'PAYMENT_REVIEWS.CARD.SENDER_ACCOUNT' | translate }}</dt>
+                        <dd class="cell-text">{{ card.senderAccount }}</dd>
+                      </div>
+                    }
+                    @if (card.senderPhone) {
+                      <div class="info__item">
+                        <dt>{{ 'PAYMENT_REVIEWS.CARD.SENDER_PHONE' | translate }}</dt>
+                        <dd><a class="phone" dir="ltr" [attr.href]="'tel:' + card.senderPhone">{{ card.senderPhone }}</a></dd>
+                      </div>
+                    }
                   </dl>
                 </div>
               </div>
@@ -223,19 +238,35 @@
       (cancel)="approveTarget.set(null)"
     />
 
-    <app-reject-dialog
+    <app-payment-reject-dialog
       [isOpen]="rejectTarget() !== null"
       [title]="'PAYMENT_REVIEWS.REJECT_TITLE' | translate"
       [hint]="'PAYMENT_REVIEWS.REJECT_HINT' | translate"
       [label]="'PAYMENT_REVIEWS.REJECT_REASON' | translate"
       [placeholder]="'PAYMENT_REVIEWS.REJECT_PLACEHOLDER' | translate"
-      [confirmLabel]="'PAYMENT_REVIEWS.REJECT_CONFIRM' | translate"
       [cancelLabel]="'COMMON.CANCEL' | translate"
+      [rejectLabel]="'PAYMENT_REVIEWS.REJECT_CONFIRM' | translate"
+      [askNewProofLabel]="'PAYMENT_REVIEWS.ASK_NEW_PROOF' | translate"
+      [rejectForGoodLabel]="'PAYMENT_REVIEWS.REJECT_FOR_GOOD' | translate"
+      [canOfferNewProof]="rejectTarget() !== null && rejectTarget()!.canRequestNewProof"
       [requiredMessage]="'PAYMENT_REVIEWS.ERRORS.REASON_REQUIRED' | translate"
       [maxLength]="rejectMaxLength"
-      [busy]="rejectTarget() !== null && isPending(rejectTarget()!.id)"
-      (confirm)="confirmReject($event)"
+      (confirm)="chooseReject($event)"
       (cancel)="rejectTarget.set(null)"
+    />
+
+    <!-- Warning step before the reject actually fires (either outcome): confirms what is about to
+         happen, since a non-final reject is new behavior and a final one is irreversible. -->
+    <app-confirm-modal
+      [isOpen]="pendingReject() !== null"
+      [variant]="pendingReject()?.final ? 'danger' : 'primary'"
+      [title]="rejectWarningTitle()"
+      [message]="rejectWarningMessage()"
+      [confirmLabel]="(pendingReject()?.final ? 'PAYMENT_REVIEWS.REJECT_FOR_GOOD' : 'PAYMENT_REVIEWS.ASK_NEW_PROOF') | translate"
+      [cancelLabel]="'COMMON.CANCEL' | translate"
+      [busy]="pendingReject() !== null && isPending(pendingReject()!.card.id)"
+      (confirm)="confirmRejectWarning()"
+      (cancel)="cancelRejectWarning()"
     />
   }
 </div>

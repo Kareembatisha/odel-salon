@@ -1,0 +1,152 @@
+@use "styles/variables" as v;
+@use "styles/patterns" as p;
+
+:host {
+  position: relative;
+  display: inline-flex;
+}
+
+.bell {
+  &__btn {
+    position: relative;
+    @include p.icon-button(40px);
+    i {
+      font-size: v.$text-lg;
+    }
+  }
+
+  &__badge {
+    position: absolute;
+    top: 2px;
+    inset-inline-end: 2px;
+    min-width: 16px;
+    height: 16px;
+    padding-inline: 3px;
+    border-radius: v.$radius-full;
+    background: v.$danger;
+    color: #fff;
+    font-size: 10px;
+    font-weight: v.$fw-semibold;
+    line-height: 16px;
+    text-align: center;
+  }
+
+  &__panel {
+    @include p.menu-surface;
+    position: absolute;
+    inset-block-start: calc(100% + v.$space-2);
+    inset-inline-end: 0;
+    z-index: v.$z-dropdown;
+    width: 360px;
+    max-width: calc(100vw - v.$space-6);
+    display: flex;
+    flex-direction: column;
+    @include v.menu-in;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: v.$space-2;
+    padding: v.$space-3 v.$space-4;
+    border-bottom: 1px solid v.$border;
+  }
+  &__title {
+    font-weight: v.$fw-semibold;
+  }
+  &__head-actions {
+    display: flex;
+    align-items: center;
+    gap: v.$space-2;
+  }
+  &__icon-btn {
+    @include p.icon-button(28px);
+    i {
+      font-size: v.$text-sm;
+    }
+    &--on {
+      color: v.$primary-text;
+    }
+  }
+  &__mark-all {
+    background: transparent;
+    border: 0;
+    color: v.$primary-text;
+    font-size: v.$text-sm;
+    cursor: pointer;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &__list {
+    max-height: 420px;
+    overflow-y: auto;
+    padding: v.$space-1;
+  }
+
+  &__empty {
+    padding: v.$space-6 v.$space-4;
+    text-align: center;
+    color: v.$text-muted;
+    font-size: v.$text-sm;
+  }
+
+  &__item {
+    display: flex;
+    align-items: flex-start;
+    gap: v.$space-2;
+    width: 100%;
+    padding: v.$space-3;
+    background: transparent;
+    border: 0;
+    border-radius: v.$radius-md;
+    text-align: start;
+    cursor: pointer;
+    transition: background v.$transition-normal;
+    &:hover {
+      background: v.$surface-hover;
+    }
+  }
+  &__item-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    margin-block-start: 6px;
+    border-radius: v.$radius-full;
+    background: transparent;
+  }
+  &__item--unread &__item-dot {
+    background: v.$primary;
+  }
+  &__item-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  &__item-title {
+    font-size: v.$text-sm;
+    font-weight: v.$fw-semibold;
+    @include p.truncate;
+  }
+  &__item-text {
+    font-size: v.$text-xs;
+    color: v.$text-muted;
+    @include p.truncate;
+  }
+  &__item-time {
+    font-size: 11px;
+    color: v.$text-placeholder;
+    margin-block-start: 2px;
+  }
+  &__item-check {
+    flex-shrink: 0;
+    margin-block-start: 4px;
+    color: v.$success-text;
+  }
+  &__item--resolved {
+    opacity: 0.65;
+  }
+}

@@ -35,6 +35,10 @@ export interface PaymentReviewPayment {
    * booking was paid fully with points (`method` Points): there is nothing to look at.
    */
   proofUrl: string | null;
+  /** InstaPay / wallet only; null for Points. */
+  senderAccount: string | null;
+  /** InstaPay / wallet only; null for Points. */
+  senderPhone: string | null;
 }
 
 /** GET /bookings/payment-reviews → data[] (note: no `bookingNumber` in this list). */
@@ -52,6 +56,8 @@ export interface PaymentReviewItem {
   waitingMinutes: number | null;
   /** waitingMinutes >= reviewTargetMinutes — ToReview only (false on the reviewed tabs). */
   isLate: boolean;
+  /** How many times the customer has resent proof after a non-final reject. */
+  proofResubmitCount: number;
 }
 
 /** `meta.additionalData`: the tab badges of the SELECTED BRANCH, and the review-time target. */
@@ -74,7 +80,14 @@ export interface PaymentReviewsQuery {
 /** Longest rejection reason the API accepts. */
 export const REJECT_REASON_MAX_LENGTH = 500;
 
-/** PATCH /bookings/{id}/reject body. The reason is required and is shown to the customer. */
+/**
+ * PATCH /bookings/{id}/reject body. The reason is required and is shown to the customer.
+ * `final` defaults to `false` when omitted: the booking then moves to PaymentRejected and the
+ * customer gets 15 minutes to send a new proof, instead of being rejected right away. The server
+ * forces `final` behavior regardless when the booking can't offer that choice (see
+ * `BookingActions.canRequestNewProof`).
+ */
 export interface RejectBookingRequest {
   reason: string;
+  final?: boolean;
 }
