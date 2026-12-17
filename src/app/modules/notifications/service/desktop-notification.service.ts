@@ -94,31 +94,18 @@ export class DesktopNotificationService {
   /** Shows the OS toast (if allowed) and plays the alert sound (if armed). `onClick` is optional. */
   show(title: string, body: string, onClick?: () => void): void {
     this.playSound();
-    // TEMPORARY diagnostic — remove once the live desktop-toast issue is confirmed fixed.
-    // console.log (not .debug): Chrome's console hides "Verbose" level messages by default.
-    console.log("[DesktopNotificationService.show]", {
-      supported: this.supported,
-      enabled: this._enabled(),
-      permission: this._permission(),
-      canShow: this.canShow(),
-    });
     if (!this.canShow()) return;
-    try {
-      // `renotify` is required alongside a fixed `tag`: without it, a notification reusing a tag
-      // that still has an undismissed notification in the OS tray silently replaces it instead of
-      // alerting the user again — it shows up updated in the tray, but no new toast banner pops up.
-      // TS's own `NotificationOptions` is missing `renotify` even though every browser supports it.
-      const options: NotificationOptions & { renotify?: boolean } = {
-        body,
-        tag: "odl-notification",
-        renotify: true,
-      };
-      const n = new Notification(title, options);
-      if (onClick) n.onclick = (): void => onClick();
-    } catch (err) {
-      // TEMPORARY diagnostic — remove once the live desktop-toast issue is confirmed fixed.
-      console.error("[DesktopNotificationService.show] Notification() threw", err);
-    }
+    // `renotify` is required alongside a fixed `tag`: without it, a notification reusing a tag
+    // that still has an undismissed notification in the OS tray silently replaces it instead of
+    // alerting the user again — it shows up updated in the tray, but no new toast banner pops up.
+    // TS's own `NotificationOptions` is missing `renotify` even though every browser supports it.
+    const options: NotificationOptions & { renotify?: boolean } = {
+      body,
+      tag: "odl-notification",
+      renotify: true,
+    };
+    const n = new Notification(title, options);
+    if (onClick) n.onclick = (): void => onClick();
   }
 
   private playSound(): void {
