@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NotificationItem, NotificationState, NotificationType } from "../../model/notification.model";
 import { NOTIFICATION_REPOSITORY } from "../../repository/notification.repository";
-import { NotificationHubService } from "../../service/notification-hub.service";
+import { NOTIFICATION_HUB } from "../../service/notification-hub";
 import { NotificationBell } from "./notification-bell";
 
 function item(id: number, isRead = false): NotificationItem {
@@ -69,7 +69,7 @@ describe("NotificationBell", () => {
         provideRouter([]),
         { provide: NOTIFICATION_REPOSITORY, useValue: repository },
         {
-          provide: NotificationHubService,
+          provide: NOTIFICATION_HUB,
           useValue: { connect: vi.fn(), selectBranch: vi.fn(), notificationCreated$: new Subject() },
         },
       ],

@@ -17,7 +17,7 @@ import { INotificationRepository } from "./notification.repository";
  *
  * Thin pass-through — no mapping or side effects. Errors are surfaced by the error interceptor;
  * this class does not catch them. The live-push side (SignalR hub `/hubs/notifications`) is NOT
- * part of this repository — see `NotificationHubService`.
+ * part of this repository — see `NOTIFICATION_HUB`.
  */
 @Injectable({ providedIn: "root" })
 export class NotificationApiRepository implements INotificationRepository {

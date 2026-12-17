@@ -6,7 +6,7 @@ import { NotificationService as ToastService } from "@core/services/notification
 import { LanguageService } from "@core/services/language.service";
 import { NotificationItem, NotificationType } from "../model/notification.model";
 import { NOTIFICATION_REPOSITORY } from "../repository/notification.repository";
-import { NotificationHubService } from "./notification-hub.service";
+import { NOTIFICATION_HUB } from "./notification-hub";
 import { DesktopNotificationService } from "./desktop-notification.service";
 import { notificationTargetRoute } from "../utils/notification-target.util";
 
@@ -15,7 +15,7 @@ export const NOTIFICATIONS_PAGE_SIZE = 20;
 
 /**
  * State behind the header's notification bell: the recent list, the unread badge, and the live
- * SignalR feed ({@link NotificationHubService}). `branchId` is optional throughout — omitted means
+ * SignalR feed ({@link NOTIFICATION_HUB}). `branchId` is optional throughout — omitted means
  * every branch, matching the API's own default.
  *
  * On every live `NotificationCreated` push: reload the unread count (and the list, if open), toast
@@ -24,7 +24,7 @@ export const NOTIFICATIONS_PAGE_SIZE = 20;
 @Injectable({ providedIn: "root" })
 export class NotificationsService {
   private readonly repository = inject(NOTIFICATION_REPOSITORY);
-  private readonly hub = inject(NotificationHubService);
+  private readonly hub = inject(NOTIFICATION_HUB);
   private readonly desktop = inject(DesktopNotificationService);
   private readonly toast = inject(ToastService);
   private readonly language = inject(LanguageService);

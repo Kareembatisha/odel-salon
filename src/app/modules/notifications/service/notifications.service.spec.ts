@@ -12,7 +12,7 @@ import {
   NotificationType,
 } from "../model/notification.model";
 import { NOTIFICATION_REPOSITORY } from "../repository/notification.repository";
-import { NotificationHubService } from "./notification-hub.service";
+import { NOTIFICATION_HUB } from "./notification-hub";
 import { NotificationsService } from "./notifications.service";
 
 function item(id: number, over: Partial<NotificationItem> = {}): NotificationItem {
@@ -66,7 +66,7 @@ describe("NotificationsService", () => {
       providers: [
         provideRouter([]),
         { provide: NOTIFICATION_REPOSITORY, useValue: repository },
-        { provide: NotificationHubService, useValue: hub },
+        { provide: NOTIFICATION_HUB, useValue: hub },
       ],
     });
     service = TestBed.inject(NotificationsService);

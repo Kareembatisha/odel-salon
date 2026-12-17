@@ -49,6 +49,9 @@ import { CARD_REFUND_REPOSITORY } from "@modules/card-refunds/repository/card-re
 import { NotificationApiRepository } from "@modules/notifications/repository/notification-api.repository";
 import { NotificationMockRepository } from "@modules/notifications/repository/notification-mock.repository";
 import { NOTIFICATION_REPOSITORY } from "@modules/notifications/repository/notification.repository";
+import { NotificationHubApiService } from "@modules/notifications/service/notification-hub-api.service";
+import { NotificationHubMockService } from "@modules/notifications/service/notification-hub-mock.service";
+import { NOTIFICATION_HUB } from "@modules/notifications/service/notification-hub";
 import { UserApiRepository } from "@modules/users/repository/user-api.repository";
 import { UserMockRepository } from "@modules/users/repository/user-mock.repository";
 import { USER_REPOSITORY } from "@modules/users/repository/user.repository";
@@ -137,6 +140,10 @@ export const DATA_PROVIDERS: Provider[] = [
   {
     provide: NOTIFICATION_REPOSITORY,
     useClass: environment.useMock ? NotificationMockRepository : NotificationApiRepository,
+  },
+  {
+    provide: NOTIFICATION_HUB,
+    useClass: environment.useMock ? NotificationHubMockService : NotificationHubApiService,
   },
   {
     provide: USER_REPOSITORY,

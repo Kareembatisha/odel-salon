@@ -32,6 +32,8 @@ import { CardRefundApiRepository } from "@modules/card-refunds/repository/card-r
 import { CARD_REFUND_REPOSITORY } from "@modules/card-refunds/repository/card-refund.repository";
 import { NotificationApiRepository } from "@modules/notifications/repository/notification-api.repository";
 import { NOTIFICATION_REPOSITORY } from "@modules/notifications/repository/notification.repository";
+import { NotificationHubApiService } from "@modules/notifications/service/notification-hub-api.service";
+import { NOTIFICATION_HUB } from "@modules/notifications/service/notification-hub";
 import { UserApiRepository } from "@modules/users/repository/user-api.repository";
 import { USER_REPOSITORY } from "@modules/users/repository/user.repository";
 import { RoleApiRepository } from "@modules/roles/repository/role-api.repository";
@@ -68,6 +70,7 @@ export const DATA_PROVIDERS: Provider[] = [
   { provide: PAYMENT_REVIEW_REPOSITORY, useClass: PaymentReviewApiRepository },
   { provide: CARD_REFUND_REPOSITORY, useClass: CardRefundApiRepository },
   { provide: NOTIFICATION_REPOSITORY, useClass: NotificationApiRepository },
+  { provide: NOTIFICATION_HUB, useClass: NotificationHubApiService },
   { provide: USER_REPOSITORY, useClass: UserApiRepository },
   { provide: ROLE_REPOSITORY, useClass: RoleApiRepository },
   { provide: PROFILE_REPOSITORY, useClass: ProfileApiRepository },
