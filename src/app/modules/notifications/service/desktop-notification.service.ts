@@ -74,7 +74,16 @@ export class DesktopNotificationService {
   show(title: string, body: string, onClick?: () => void): void {
     this.playSound();
     if (!this.canShow()) return;
-    const n = new Notification(title, { body, tag: "odl-notification" });
+    // `renotify` is required alongside a fixed `tag`: without it, a notification reusing a tag
+    // that still has an undismissed notification in the OS tray silently replaces it instead of
+    // alerting the user again — it shows up updated in the tray, but no new toast banner pops up.
+    // TS's own `NotificationOptions` is missing `renotify` even though every browser supports it.
+    const options: NotificationOptions & { renotify?: boolean } = {
+      body,
+      tag: "odl-notification",
+      renotify: true,
+    };
+    const n = new Notification(title, options);
     if (onClick) n.onclick = (): void => onClick();
   }
 
