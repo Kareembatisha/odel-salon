@@ -51,6 +51,21 @@ export class DesktopNotificationService {
       document.addEventListener("click", arm, { once: true });
       document.addEventListener("keydown", arm, { once: true });
     }
+
+    // Reading `Notification.permission` only once above goes stale the moment the user changes
+    // it from the browser's own site-settings panel (the padlock icon) without reloading the
+    // page — the Permissions API's `onchange` event is how to notice that live instead.
+    if (typeof navigator !== "undefined" && "permissions" in navigator) {
+      navigator.permissions
+        .query({ name: "notifications" as PermissionName })
+        .then((status) => {
+          status.onchange = (): void => this._permission.set(this.currentPermission());
+        })
+        .catch(() => {
+          /* Permissions API unsupported for this name in some browsers — permission then only
+           * updates via requestPermission(), same as before this fix. */
+        });
+    }
   }
 
   /** Must be called from a click handler — browsers ignore `requestPermission()` otherwise. */
