@@ -74,7 +74,8 @@ export class DesktopNotificationService {
   show(title: string, body: string, onClick?: () => void): void {
     this.playSound();
     // TEMPORARY diagnostic — remove once the live desktop-toast issue is confirmed fixed.
-    console.debug("[DesktopNotificationService.show]", {
+    // console.log (not .debug): Chrome's console hides "Verbose" level messages by default.
+    console.log("[DesktopNotificationService.show]", {
       supported: this.supported,
       enabled: this._enabled(),
       permission: this._permission(),

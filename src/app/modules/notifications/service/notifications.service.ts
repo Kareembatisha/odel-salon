@@ -135,6 +135,8 @@ export class NotificationsService {
     bookingId: number | null;
     supportMessageId: number | null;
   }): void {
+    // TEMPORARY diagnostic — remove once the live desktop-toast issue is confirmed fixed.
+    console.log("[NotificationsService.onLiveAlert] received", event);
     this.refreshUnreadCount();
     if (this._loaded()) this.load();
 
