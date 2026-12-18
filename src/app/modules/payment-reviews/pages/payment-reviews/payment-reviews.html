@@ -165,7 +165,7 @@
                     @if (card.senderAccount) {
                       <div class="info__item">
                         <dt>{{ 'PAYMENT_REVIEWS.CARD.SENDER_ACCOUNT' | translate }}</dt>
-                        <dd class="cell-text">{{ card.senderAccount }}</dd>
+                        <dd class="cell-text"><bdi dir="ltr">{{ card.senderAccount }}</bdi></dd>
                       </div>
                     }
                     @if (card.senderPhone) {

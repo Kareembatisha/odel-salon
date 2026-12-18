@@ -16,6 +16,7 @@ import {
   catchError,
   filter,
   finalize,
+  map,
   race,
   switchMap,
   take,
@@ -26,7 +27,7 @@ import {
 
 import { NotificationService } from "../services/notification.service";
 import { ErrorLoggingService } from "../services/error-logging.service";
-import { AuthApiRepository } from "../../modules/auth/repository/auth-api.repository";
+import { AUTH_REPOSITORY } from "../../modules/auth/repository/auth.repository";
 import { AuthService } from "../../modules/auth/service/auth.service";
 import { ApiErrors } from "@shared/model/api_response.model";
 import { parseRetryAfterMs } from "./retry-strategy.util";
@@ -179,7 +180,12 @@ function handleUnauthorized(
   router: Router,
   authService: AuthService,
 ): Observable<HttpEvent<unknown>> {
-  const authRepository = inject(AuthApiRepository);
+  // Via the DI token (not the concrete `AuthApiRepository`), so this honors
+  // `environment.useMock` exactly like every other repository in the app —
+  // it used to inject `AuthApiRepository` directly, which meant a silent
+  // refresh always called the real backend even in mock mode, with a
+  // refresh token the real backend never issued and always rejects.
+  const authRepository = inject(AUTH_REPOSITORY);
 
   if (!isRefreshing) {
     isRefreshing = true;
@@ -197,7 +203,7 @@ function handleUnauthorized(
     }
 
     return authRepository.refreshToken({ refreshToken }).pipe(
-      switchMap((res) => {
+      map((res) => {
         const newAccessToken = res.data?.accessToken;
         if (!newAccessToken) {
           throw new Error("Refresh token response missing accessToken");
@@ -214,16 +220,27 @@ function handleUnauthorized(
         );
         refreshedAccessToken$.next(newAccessToken);
 
-        return next(cloneWithToken(req, newAccessToken));
+        return newAccessToken;
       }),
       catchError((refreshErr) => {
         // Refresh call failed (expired/invalid refresh token, network, etc.)
         // -> warn the user, send them back to login, and unblock any
         // other requests that were queued waiting for this same refresh.
+        //
+        // This catchError sits BEFORE the retry's switchMap on purpose: it
+        // must only ever see errors from the refresh call itself. It used
+        // to wrap the retried original request too, so *any* failure of
+        // that retry — a plain 500, a dropped connection, even an
+        // unrelated second 401 — was treated as "the refresh failed" and
+        // forced the user back to login, even though the refresh had just
+        // succeeded and the session was perfectly valid. Scoping it here
+        // means a failed retry now propagates to its caller like any other
+        // request error, with no bogus logout.
         forceLogout(notify, router, authService);
         refreshFailed$.next(refreshErr);
         return throwError(() => refreshErr);
       }),
+      switchMap((newAccessToken) => next(cloneWithToken(req, newAccessToken))),
       finalize(() => {
         isRefreshing = false;
       }),

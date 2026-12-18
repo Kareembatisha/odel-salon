@@ -42,6 +42,18 @@
     display: flex;
     flex-direction: column;
     @include v.menu-in;
+
+    // Below $bp-md the bell isn't the header's outermost icon (the profile avatar
+    // is), so anchoring to the bell itself can push the fixed-width panel past the
+    // opposite edge of a narrow viewport. Anchor to the viewport instead.
+    @media (max-width: v.$bp-md) {
+      position: fixed;
+      inset-inline-end: v.$space-4;
+      inset-block-start: v.$header-height;
+      width: auto;
+      max-width: none;
+      inset-inline-start: v.$space-4;
+    }
   }
 
   &__head {

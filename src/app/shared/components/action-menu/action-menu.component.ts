@@ -9,6 +9,7 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from "@angular/core";
 
 import { AppButtonComponent } from "../app-button/app-button.component";
@@ -57,7 +58,7 @@ export interface ActionMenuItem {
         </app-button>
 
         @if (open()) {
-          <div class="menu__panel" animate.leave="odl-leave-menu" role="menu" [attr.aria-label]="ariaLabel() || label()" (keydown)="onPanelKeydown($event)">
+          <div #panel class="menu__panel" animate.leave="odl-leave-menu" role="menu" [attr.aria-label]="ariaLabel() || label()" (keydown)="onPanelKeydown($event)">
             @for (item of items(); track item.id) {
               <button
                 type="button"
@@ -86,6 +87,7 @@ export interface ActionMenuItem {
 export class ActionMenuComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly panel = viewChild<ElementRef<HTMLElement>>("panel");
 
   readonly items = input<ActionMenuItem[]>([]);
   /** The trigger's text. */
@@ -165,9 +167,28 @@ export class ActionMenuComponent {
       () => {
         const entries = this.entries();
         entries[index < 0 ? entries.length - 1 : index]?.focus();
+        this.keepPanelOnScreen();
       },
       { injector: this.injector },
     );
+  }
+
+  /**
+   * The panel is CSS-anchored to the trigger's edge, which overflows the opposite side of the
+   * viewport when the trigger isn't near that edge (e.g. a toolbar button on a narrow screen).
+   * Nudge it back on-screen after render — direction-agnostic, since it works from the panel's
+   * actual rendered position rather than from `dir`.
+   */
+  private keepPanelOnScreen(): void {
+    const panelEl = this.panel()?.nativeElement;
+    if (!panelEl) return;
+    panelEl.style.transform = "";
+    const margin = 8;
+    const rect = panelEl.getBoundingClientRect();
+    const overflowEnd = rect.right - (window.innerWidth - margin);
+    const overflowStart = margin - rect.left;
+    const shift = overflowEnd > 0 ? -overflowEnd : overflowStart > 0 ? overflowStart : 0;
+    if (shift) panelEl.style.transform = `translateX(${shift}px)`;
   }
 
   private close(returnFocus: boolean): void {

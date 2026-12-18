@@ -1,11 +1,12 @@
-import { HttpClient, provideHttpClient, withInterceptors } from "@angular/common/http";
+import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
+import { Router, provideRouter } from "@angular/router";
 import { TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { of, throwError } from "rxjs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AuthApiRepository } from "../../modules/auth/repository/auth-api.repository";
+import { AUTH_REPOSITORY } from "../../modules/auth/repository/auth.repository";
 import { AuthService } from "../../modules/auth/service/auth.service";
 import { ErrorLoggingService } from "../services/error-logging.service";
 import { NotificationService } from "../services/notification.service";
@@ -24,7 +25,7 @@ describe("errorInterceptor — localized toasts", () => {
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
         { provide: AuthService, useValue: {} },
-        { provide: AuthApiRepository, useValue: {} },
+        { provide: AUTH_REPOSITORY, useValue: {} },
         { provide: ErrorLoggingService, useValue: { logHttpError: () => undefined } },
       ],
     });
@@ -83,5 +84,102 @@ describe("errorInterceptor — localized toasts", () => {
     fail(429, {}, { "Retry-After": "30" });
 
     expect(warning).toHaveBeenCalledWith("ERRORS.RATE_LIMITED", "حاول مرة أخرى بعد 30 ثانية");
+  });
+});
+
+describe("errorInterceptor — 401 silent refresh", () => {
+  let http: HttpClient;
+  let backend: HttpTestingController;
+  let router: Router;
+  let authService: { applyRefreshedSession: ReturnType<typeof vi.fn>; clearSession: ReturnType<typeof vi.fn> };
+  let authRepository: { refreshToken: ReturnType<typeof vi.fn> };
+
+  function refreshedResponse() {
+    return {
+      status: true,
+      statusCode: 200,
+      message: "ok",
+      errors: null,
+      meta: null,
+      data: { accessToken: "new-token", refreshToken: "new-refresh", role: "Admin", permissions: [] },
+    };
+  }
+
+  beforeEach(() => {
+    localStorage.setItem("odl_refresh_token", "stale-refresh-token");
+
+    authService = { applyRefreshedSession: vi.fn(), clearSession: vi.fn() };
+    authRepository = { refreshToken: vi.fn() };
+
+    TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(withInterceptors([errorInterceptor])),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: authService },
+        { provide: AUTH_REPOSITORY, useValue: authRepository },
+        { provide: ErrorLoggingService, useValue: { logHttpError: () => undefined } },
+      ],
+    });
+
+    http = TestBed.inject(HttpClient);
+    backend = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+    vi.spyOn(router, "navigate").mockResolvedValue(true);
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("silently refreshes the token and retries the original request on a 401", () => {
+    authRepository.refreshToken.mockReturnValue(of(refreshedResponse()));
+
+    const onNext = vi.fn();
+    http.get("/api/x").subscribe({ next: onNext });
+
+    backend.expectOne("/api/x").flush(null, { status: 401, statusText: "Unauthorized" });
+    const retried = backend.expectOne("/api/x");
+    expect(retried.request.headers.get("Authorization")).toBe("Bearer new-token");
+    retried.flush({ ok: true });
+
+    expect(onNext).toHaveBeenCalled();
+    expect(authService.applyRefreshedSession).toHaveBeenCalledWith("new-token", "new-refresh", "Admin", []);
+    expect(authService.clearSession).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalledWith(["/login"]);
+  });
+
+  it("does not force a logout when the refresh succeeds but the retried request still fails", () => {
+    authRepository.refreshToken.mockReturnValue(of(refreshedResponse()));
+
+    const onError = vi.fn();
+    http.get("/api/x").subscribe({ error: onError });
+
+    backend.expectOne("/api/x").flush(null, { status: 401, statusText: "Unauthorized" });
+    // The refresh itself succeeded (session should be considered valid) —
+    // but the retried request fails for an unrelated reason (e.g. a plain
+    // 500). This must propagate as a normal request error, not a logout.
+    backend.expectOne("/api/x").flush(null, { status: 500, statusText: "Server Error" });
+
+    expect(onError).toHaveBeenCalled();
+    expect(authService.applyRefreshedSession).toHaveBeenCalled();
+    expect(authService.clearSession).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalledWith(["/login"]);
+  });
+
+  it("forces a logout when the refresh call itself fails", () => {
+    authRepository.refreshToken.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 401 })),
+    );
+
+    const onError = vi.fn();
+    http.get("/api/x").subscribe({ error: onError });
+
+    backend.expectOne("/api/x").flush(null, { status: 401, statusText: "Unauthorized" });
+
+    expect(onError).toHaveBeenCalled();
+    expect(authService.clearSession).toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(["/login"]);
   });
 });

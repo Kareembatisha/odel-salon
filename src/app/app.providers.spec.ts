@@ -13,10 +13,10 @@ const asClass = (p: Provider) => p as unknown as ClassProvider;
  * `npm run check:providers` (scripts/check-providers.mjs), because the build swaps the module.
  */
 describe("production repository providers", () => {
-  it("register one provider for each of the 20 repository tokens", () => {
+  it("register one provider for each of the 22 repository/hub tokens", () => {
     const tokens = DATA_PROVIDERS.map((p) => asClass(p).provide._desc);
 
-    expect(new Set(tokens).size).toBe(20);
+    expect(new Set(tokens).size).toBe(22);
     expect([...tokens].sort()).toEqual(
       [
         "AUTH_REPOSITORY",
@@ -31,6 +31,8 @@ describe("production repository providers", () => {
         "SUPPORT_REPOSITORY",
         "REPORT_REPOSITORY",
         "CUSTOMER_REPOSITORY",
+        "NOTIFICATION_HUB",
+        "NOTIFICATION_REPOSITORY",
         "OFFER_REPOSITORY",
         "PACKAGE_REPOSITORY",
         "PAYMENT_REVIEW_REPOSITORY",
@@ -43,9 +45,12 @@ describe("production repository providers", () => {
     );
   });
 
-  it("use API repositories only — never a mock", () => {
+  it("use API implementations only — never a mock", () => {
+    // Every repository token's real implementation is named `*ApiRepository`, except
+    // NOTIFICATION_HUB: it's a push channel, not a REST repository, so its real
+    // implementation is `NotificationHubApiService` instead.
     for (const p of DATA_PROVIDERS) {
-      expect(asClass(p).useClass.name).toMatch(/ApiRepository$/);
+      expect(asClass(p).useClass.name).toMatch(/Api(Repository|Service)$/);
     }
   });
 });

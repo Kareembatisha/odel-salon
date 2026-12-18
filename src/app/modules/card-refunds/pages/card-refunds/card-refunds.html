@@ -70,7 +70,7 @@
         <span class="strong u-num">{{ row.amount }}</span>
       </ng-template>
       <ng-template odlCol="failure" [label]="'CARD_REFUNDS.COL.FAILURE' | translate" width="22%" let-row>
-        <span class="cell-text" [attr.title]="row.failureMessage">{{ row.failureMessage }}</span>
+        <span class="cell-text" dir="ltr" [attr.title]="row.failureMessage">{{ row.failureMessage }}</span>
       </ng-template>
       <ng-template odlCol="dates" [label]="'CARD_REFUNDS.COL.FAILED_AT' | translate" width="170px" let-row>
         <span class="stack">

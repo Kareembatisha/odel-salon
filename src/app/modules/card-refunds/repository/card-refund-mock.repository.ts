@@ -7,7 +7,7 @@ import { MockBooking, MockDb } from "@core/mock/mock-db";
 import { mockFail, mockReply, mockReplyWithMeta } from "@core/mock/mock-responses";
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
-import { CardPaymentStatus } from "../../bookings/model/booking.model";
+import { BookingCardPayment, CardPaymentStatus } from "../../bookings/model/booking.model";
 import { CardRefundKind, FailedCardRefund, FailedCardRefundsQuery } from "../model/card-refund.model";
 import { ICardRefundRepository } from "./card-refund.repository";
 
@@ -34,7 +34,7 @@ export class CardRefundMockRepository implements ICardRefundRepository {
     this.db.settleBookings(new Date());
 
     const matches = this.db.bookings.filter(
-      (b) =>
+      (b): b is MockBooking & { cardPayment: BookingCardPayment } =>
         b.cardPayment?.status === CardPaymentStatus.RefundFailed &&
         (query.branchId === undefined || b.branchId === query.branchId),
     );
@@ -88,8 +88,8 @@ export class CardRefundMockRepository implements ICardRefundRepository {
     return mockFail(this.notify, this.translate.instant(key), status);
   }
 
-  private toFailedCardRefundRow(b: MockBooking): FailedCardRefund {
-    const card = b.cardPayment!;
+  private toFailedCardRefundRow(b: MockBooking & { cardPayment: BookingCardPayment }): FailedCardRefund {
+    const card = b.cardPayment;
     const customer = this.db.customers.find((c) => c.id === b.customerId);
     const branch = this.db.branches.find((x) => x.id === b.branchId);
 
