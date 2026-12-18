@@ -25,7 +25,7 @@ export const BRAND: BrandConfig = {
   name: "Odel Salon",
   shortName: "Odel",
   nameAr: "أوديل صالون",
-  logoMark: "assets/brand/logo-mark.svg",
+  logoMark: "assets/brand/logo-mark.png",
   themeColor: "#141311",
   supportEmail: "support@odel-salon.com",
   copyrightHolder: "Odel Salon",
