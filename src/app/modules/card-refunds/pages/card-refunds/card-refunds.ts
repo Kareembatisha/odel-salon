@@ -88,15 +88,20 @@ export class CardRefundsPage implements OnInit {
     return this.rows().map((r) => this.toRow(r, lang, currency));
   });
 
-  protected readonly totalOwedText = computed(() => {
+  /** The pending amount alone, formatted — the headline figure of the banner. */
+  protected readonly totalOwedAmountText = computed(() => {
     const c = this.counters();
     if (!c) return "";
     const lang = this.language.currentLang();
     const currency = this.translate.instant("SERVICES.CURRENCY");
-    return this.translate.instant("CARD_REFUNDS.TOTAL_OWED", {
-      count: c.count,
-      amount: formatPrice(c.amount, lang, currency),
-    });
+    return formatPrice(c.amount, lang, currency);
+  });
+
+  /** "N cases" — the badge beside the headline figure. */
+  protected readonly totalOwedCasesText = computed(() => {
+    const c = this.counters();
+    if (!c) return "";
+    return this.translate.instant("CARD_REFUNDS.TOTAL_OWED_CASES", { count: c.count });
   });
 
   protected readonly announcement = computed(() => {

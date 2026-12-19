@@ -300,6 +300,7 @@ export class CustomerProfilePage implements OnInit {
           value: number(c.pointsBalance),
           hint: t("CUSTOMERS.PROFILE.POINTS_HINT"),
           hintIcon: "pi pi-star",
+          strong: true,
         },
       ],
       contact: [

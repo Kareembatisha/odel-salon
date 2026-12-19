@@ -222,9 +222,9 @@ describe("CardRefundsPage", () => {
       expect(plain(rows[1].textContent)).toContain("OD-000501");
     });
 
-    it("shows the total owed chip from the response's counters", async () => {
+    it("shows the total owed banner from the response's counters", async () => {
       await open(envelope([row(1, { amount: 144 }), row(2, { amount: 100 })]));
-      expect(text()).toContain("2 failed");
+      expect(text()).toContain("2 cases");
     });
   });
 

@@ -4,6 +4,16 @@
     [subtitle]="'CARD_REFUNDS.SUBTITLE' | translate"
   />
 
+  @if (totalOwedAmountText()) {
+    <div class="total-banner">
+      <div class="total-banner__text">
+        <span class="total-banner__label">{{ 'CARD_REFUNDS.TOTAL_OWED_LABEL' | translate }}</span>
+        <span class="total-banner__amount u-num">{{ totalOwedAmountText() }}</span>
+      </div>
+      <span class="total-banner__badge">{{ totalOwedCasesText() }}</span>
+    </div>
+  }
+
   <div class="toolbar">
     <app-filter-select
       [label]="'CARD_REFUNDS.BRANCH' | translate"
@@ -11,12 +21,6 @@
       [value]="branchValue()"
       (changed)="onBranch($event)"
     />
-    @if (totalOwedText()) {
-      <span class="chip chip--total">
-        <i class="pi pi-credit-card" aria-hidden="true"></i>
-        {{ totalOwedText() }}
-      </span>
-    }
   </div>
 
   <!-- Polite live region: says what the list shows after every branch / page change. -->

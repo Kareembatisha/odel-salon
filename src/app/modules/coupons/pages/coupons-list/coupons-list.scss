@@ -50,20 +50,27 @@
   font-weight: v.$fw-semibold;
 }
 
-// Usage: a thin bar under the "37 / 200" text.
-.bar {
-  display: block;
-  height: 4px;
-  margin-top: v.$space-1;
-  background: v.$border;
-  border-radius: 2px;
-  overflow: hidden;
+// Usage: a small progress ring beside the "37 / 200" text.
+.usage {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+}
+.ring {
+  flex-shrink: 0;
+  transform: rotate(-90deg);
 
+  &__track {
+    fill: none;
+    stroke: v.$border;
+    stroke-width: 3;
+  }
   &__fill {
-    display: block;
-    height: 100%;
-    background: v.$primary;
-    border-radius: 2px;
+    fill: none;
+    stroke: v.$primary;
+    stroke-width: 3;
+    stroke-linecap: round;
+    transition: stroke-dasharray v.$dur-base v.$ease-out;
   }
 }
 

@@ -78,6 +78,18 @@
         }
       </button>
 
+      <!-- A second built-in shortcut: today's bookings still waiting on a review decision. -->
+      <button
+        type="button"
+        class="chip"
+        [class.chip--active]="pendingReviewTodayActive()"
+        [attr.aria-pressed]="pendingReviewTodayActive()"
+        (click)="togglePendingReviewToday()"
+      >
+        <i class="pi pi-clock" aria-hidden="true"></i>
+        {{ 'BOOKINGS.FILTER.PENDING_TODAY' | translate }}
+      </button>
+
       <button
         type="button"
         class="chip"

@@ -118,7 +118,7 @@
     gap: v.$space-3;
   }
   &__count {
-    font-family: v.$font-display;
+    font-family: v.$font-ui;
     font-size: v.$text-3xl;
     font-weight: v.$fw-bold;
     line-height: 1;
@@ -133,19 +133,21 @@
     color: v.$text-secondary;
     font-size: v.$text-sm;
   }
-  &__bar {
-    flex: 1 1 200px;
-    height: 10px;
-    background: v.$border;
-    border-radius: v.$radius-full;
-    overflow: hidden;
+  &__ring {
+    flex-shrink: 0;
+    transform: rotate(-90deg);
   }
-  &__fill {
-    display: block;
-    height: 100%;
-    background: v.$success;
-    border-radius: v.$radius-full;
-    transition: width v.$transition-normal;
+  &__ring-track {
+    fill: none;
+    stroke: v.$border;
+    stroke-width: 3;
+  }
+  &__ring-fill {
+    fill: none;
+    stroke: v.$success;
+    stroke-width: 3;
+    stroke-linecap: round;
+    transition: stroke-dasharray v.$transition-normal;
   }
 }
 

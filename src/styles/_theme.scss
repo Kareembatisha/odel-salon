@@ -57,9 +57,10 @@
   --odl-success: #2e7d57;
   --odl-success-text: #1f6040;
   --odl-success-bg: #e4f2ea;
-  --odl-warning: #b7791f;
-  --odl-warning-text: #8a5a12;
-  --odl-warning-bg: #fbf0d9;
+  // Shifted toward orange (not amber) so it reads as "warning", not as the gold brand color.
+  --odl-warning: #c2660f;
+  --odl-warning-text: #8a480a;
+  --odl-warning-bg: #fbe9d6;
   --odl-danger: #b5443a;
   --odl-danger-text: #92322a;
   --odl-danger-bg: #f9e4e1;
@@ -117,9 +118,10 @@
   --odl-success: #4cae7f;
   --odl-success-text: #86d0a6;
   --odl-success-bg: rgba(76, 174, 127, 0.15);
-  --odl-warning: #d99a3a;
-  --odl-warning-text: #ebbf6e;
-  --odl-warning-bg: rgba(217, 154, 58, 0.15);
+  // Shifted toward orange (not amber) so it reads as "warning", not as the gold brand color.
+  --odl-warning: #e08a3d;
+  --odl-warning-text: #f0b67d;
+  --odl-warning-bg: rgba(224, 138, 61, 0.16);
   --odl-danger: #d9695e;
   --odl-danger-text: #f0a198;
   --odl-danger-bg: rgba(217, 105, 94, 0.16);

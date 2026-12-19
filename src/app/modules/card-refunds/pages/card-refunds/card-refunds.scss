@@ -8,19 +8,50 @@
   min-height: 42px;
 }
 
-.chip {
-  display: inline-flex;
+// The pending amount is the first thing to see on this page: a banner, not a toolbar chip.
+.total-banner {
+  display: flex;
   align-items: center;
-  gap: v.$space-2;
-  height: 42px;
-  padding-inline: v.$space-3;
-  border-radius: v.$radius-md;
-  font-size: v.$text-base;
+  justify-content: space-between;
+  gap: v.$space-3;
+  padding: v.$space-5 v.$space-6;
+  margin-bottom: v.$space-4;
+  background: v.$danger-bg;
+  border: 1px solid v.$danger;
+  border-radius: v.$radius-lg;
 
-  &--total {
-    background: v.$warning-bg;
-    color: v.$warning-text;
-    font-weight: v.$fw-medium;
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  &__label {
+    color: v.$danger-text;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-semibold;
+  }
+  &__amount {
+    color: v.$danger-text;
+    font-size: v.$text-3xl;
+    font-weight: v.$fw-bold;
+    line-height: 1.1;
+  }
+  &__badge {
+    flex-shrink: 0;
+    padding: v.$space-1 v.$space-3;
+    background: v.$surface;
+    border-radius: v.$radius-sm;
+    color: v.$danger-text;
+    font-size: v.$text-sm;
+    font-weight: v.$fw-semibold;
+  }
+}
+
+@media (max-width: v.$bp-sm) {
+  .total-banner {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 

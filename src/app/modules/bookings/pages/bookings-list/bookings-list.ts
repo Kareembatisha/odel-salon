@@ -216,6 +216,16 @@ export class BookingsList implements OnInit {
     () => this.counters()?.refundWaitingCount ?? null,
   );
 
+  /** A built-in shortcut: today's tab, narrowed to bookings still waiting for a decision. */
+  protected readonly pendingReviewTodayActive = computed(() => {
+    const q = this.query();
+    return (
+      this.tab() === BookingTab.Today &&
+      q.statuses?.length === 1 &&
+      q.statuses[0] === BookingStatus.PendingReview
+    );
+  });
+
   /** Barber, type and date range sit behind "More filters" — branch/search/status cover most days. */
   protected readonly moreFiltersOpen = signal(false);
   protected readonly moreFiltersActiveCount = computed(() => {
@@ -352,6 +362,14 @@ export class BookingsList implements OnInit {
     this.service.setFilters({
       refundStatus: this.refundWaitingActive() ? undefined : RefundStatus.Waiting,
     });
+  }
+
+  protected togglePendingReviewToday(): void {
+    this.service.setFilters(
+      this.pendingReviewTodayActive()
+        ? { tab: BookingTab.All, statuses: undefined }
+        : { tab: BookingTab.Today, statuses: [BookingStatus.PendingReview] },
+    );
   }
 
   protected onFrom(value: string): void {

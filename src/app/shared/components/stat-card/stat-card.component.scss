@@ -42,7 +42,8 @@
   }
 
   &__value {
-    font-family: v.$font-display;
+    // UI face, not the display serif: this is a number meant to be scanned fast, not a title.
+    font-family: v.$font-ui;
     font-size: 38px;
     font-weight: v.$fw-semibold;
     line-height: 1;
