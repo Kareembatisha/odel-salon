@@ -7,6 +7,10 @@ import { DASHBOARD_REPOSITORY } from "../repository/dashboard.repository";
 
 const REFRESH_MS = 60_000;
 
+/** The branch this read last for, kept across a reload — so the very first read after a
+ * refresh already asks for the right branch instead of "all branches" (see `setBranch()`). */
+const LAST_BRANCH_KEY = "odl.overview.lastBranchId";
+
 /**
  * The sidebar badges (`GET /overview/counters`): today's bookings, payment reviews waiting and
  * low ratings. Its own small request — never the full overview — read once when the sidebar
@@ -21,7 +25,7 @@ export class OverviewCountersService {
   private readonly _counters = signal<OverviewCounters | null>(null);
   readonly counters = this._counters.asReadonly();
 
-  private readonly branch$ = new BehaviorSubject<number | undefined>(undefined);
+  private readonly branch$ = new BehaviorSubject<number | undefined>(this.readLastBranch());
   private readonly refresh$ = new Subject<void>();
   private started = false;
 
@@ -43,13 +47,36 @@ export class OverviewCountersService {
       });
   }
 
-  /** The counters follow this branch (the one the Overview page shows). */
+  /**
+   * The counters follow this branch (the one the Overview page shows).
+   *
+   * A no-op when it's already the branch in use: without this, reopening the Overview page on a
+   * branch it was already reading for (the common case — `branch$` is seeded from the last branch
+   * used, see `readLastBranch()`) fired a second, redundant request that immediately cancelled the
+   * one already in flight from `start()`'s own first read — a harmless but confusing "(canceled)"
+   * row in the network tab on every Overview page load.
+   */
   setBranch(branchId: number | undefined): void {
+    if (this.branch$.value === branchId) return;
     this.branch$.next(branchId);
+    this.writeLastBranch(branchId);
   }
 
   /** Read again now (after an action changed the numbers). */
   refresh(): void {
     this.refresh$.next();
+  }
+
+  private readLastBranch(): number | undefined {
+    if (typeof localStorage === "undefined") return undefined;
+    const raw = localStorage.getItem(LAST_BRANCH_KEY);
+    const id = raw ? Number(raw) : NaN;
+    return Number.isFinite(id) ? id : undefined;
+  }
+
+  private writeLastBranch(branchId: number | undefined): void {
+    if (typeof localStorage === "undefined") return;
+    if (branchId === undefined) localStorage.removeItem(LAST_BRANCH_KEY);
+    else localStorage.setItem(LAST_BRANCH_KEY, String(branchId));
   }
 }

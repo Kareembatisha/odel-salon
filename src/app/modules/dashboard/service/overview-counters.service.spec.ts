@@ -21,6 +21,7 @@ describe("OverviewCountersService", () => {
   let service: OverviewCountersService;
 
   beforeEach(() => {
+    localStorage.clear();
     vi.useFakeTimers();
     getCounters = vi.fn(() =>
       of(
@@ -37,7 +38,10 @@ describe("OverviewCountersService", () => {
     });
     service = TestBed.inject(OverviewCountersService);
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    localStorage.clear();
+  });
 
   it("reads the counters once started — for all branches until one is picked", () => {
     expect(service.counters()).toBeNull();
@@ -79,5 +83,37 @@ describe("OverviewCountersService", () => {
     vi.advanceTimersByTime(60_000);
 
     expect(service.counters()?.todayBookingsCount).toBe(42);
+  });
+
+  it("does not re-read when told the branch it is already following", () => {
+    service.start();
+    vi.advanceTimersByTime(0);
+    service.setBranch(7);
+    expect(getCounters).toHaveBeenCalledTimes(2); // initial (undefined) + the branch switch
+
+    service.setBranch(7);
+    expect(getCounters).toHaveBeenCalledTimes(2); // same branch again — no extra call
+  });
+
+  it("remembers the branch across a reload, so the very first read already uses it", () => {
+    localStorage.setItem("odl.overview.lastBranchId", "9");
+    // A fresh instance — like a real page reload — so its constructor re-reads localStorage
+    // instead of reusing the one `beforeEach` already created before the key was set.
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [{ provide: DASHBOARD_REPOSITORY, useValue: { getCounters } }],
+    });
+    const fresh = TestBed.inject(OverviewCountersService);
+
+    fresh.start();
+    vi.advanceTimersByTime(0);
+
+    expect(getCounters).toHaveBeenCalledWith(9);
+    expect(getCounters).toHaveBeenCalledTimes(1);
+
+    // The Overview page re-confirms the same (persisted) branch on load — no second,
+    // self-cancelling request this time.
+    fresh.setBranch(9);
+    expect(getCounters).toHaveBeenCalledTimes(1);
   });
 });

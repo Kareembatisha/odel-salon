@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from "@angular/core";
-import { Observable, Subscription, catchError, finalize, map, of, tap } from "rxjs";
+import { Observable, Subscription, catchError, finalize, map, of, shareReplay, tap } from "rxjs";
 
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse, PaginationMeta } from "@shared/model/api_response.model";
@@ -43,6 +43,9 @@ export class RolesService {
    */
   private inFlight?: Subscription;
   private requestId = 0;
+
+  /** Cached {@link loadOptions} result — cleared by any mutation that could change it. */
+  private optionsCache$: Observable<Array<{ id: number; name: string }>> | null = null;
 
   readonly roles = this._roles.asReadonly();
   readonly meta = this._meta.asReadonly();
@@ -88,12 +91,23 @@ export class RolesService {
     this.load();
   }
 
-  /** All roles for dropdowns (user form, user filter). Independent of the list's search/paging. */
+  /**
+   * All roles for dropdowns (user form, user filter). Independent of the list's search/paging.
+   * Shared and cached — every caller gets the same request instead of each re-fetching the
+   * full roles list; mutations clear it so a renamed/created/deleted role shows up next read.
+   */
   loadOptions(): Observable<Array<{ id: number; name: string }>> {
-    return this.repository.getRoles({ pageNumber: 1, pageSize: 100 }).pipe(
-      map((res) => (res.data ?? []).map((r) => ({ id: r.id, name: r.name }))),
-      catchError(() => of([])),
-    );
+    if (!this.optionsCache$) {
+      this.optionsCache$ = this.repository.getRoles({ pageNumber: 1, pageSize: 100 }).pipe(
+        map((res) => (res.data ?? []).map((r) => ({ id: r.id, name: r.name }))),
+        catchError(() => {
+          this.optionsCache$ = null;
+          return of([]);
+        }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    }
+    return this.optionsCache$;
   }
 
   // ── Detail ───────────────────────────────────────────
@@ -106,11 +120,15 @@ export class RolesService {
 
   // ── Mutations ────────────────────────────────────────
   createRole(name: string): Observable<boolean> {
-    return this.mutate(this.repository.createRole({ name: name.trim() }), "ROLES.CREATED");
+    return this.mutate(this.repository.createRole({ name: name.trim() }), "ROLES.CREATED").pipe(
+      tap((ok) => ok && (this.optionsCache$ = null)),
+    );
   }
 
   rename(id: number, name: string): Observable<boolean> {
-    return this.mutate(this.repository.updateRole(id, { name: name.trim() }), "ROLES.RENAMED");
+    return this.mutate(this.repository.updateRole(id, { name: name.trim() }), "ROLES.RENAMED").pipe(
+      tap((ok) => ok && (this.optionsCache$ = null)),
+    );
   }
 
   /** Saves the permission set. If it belongs to the signed-in user's own role, their session is refreshed. */
@@ -130,9 +148,10 @@ export class RolesService {
   }
 
   remove(ids: number[]): Observable<boolean> {
-    return this.mutate(this.repository.deleteRoles({ ids }), "ROLES.DELETED", () =>
-      this.reloadAfterRemoval(ids.length),
-    );
+    return this.mutate(this.repository.deleteRoles({ ids }), "ROLES.DELETED", () => {
+      this.optionsCache$ = null;
+      this.reloadAfterRemoval(ids.length);
+    });
   }
 
   /** If the delete emptied the current page, step back one page first so the user isn't stranded. */

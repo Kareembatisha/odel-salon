@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from "@angular/core";
-import { Observable, Subscription, catchError, finalize, map, of, tap } from "rxjs";
+import { Observable, Subscription, catchError, finalize, map, of, shareReplay, tap } from "rxjs";
 
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse, PaginationMeta } from "@shared/model/api_response.model";
@@ -68,6 +68,10 @@ export class BranchesService {
    */
   private inFlight?: Subscription;
   private requestId = 0;
+
+  /** Cached {@link loadOptions} result — cleared by any mutation that could change it. */
+  private optionsCache$: Observable<Array<Pick<BranchListItem, "id" | "nameAr" | "nameEn">>> | null =
+    null;
 
   // ----------------------------------------------------------
   // Public Read-Only State
@@ -150,12 +154,28 @@ export class BranchesService {
    * Branches for dropdowns (e.g. the chairs filter and form). Independent of the list
    * screen's search / paging / loading state — it never touches those signals.
    * Capped at the API maximum page size (100); a failure yields an empty list.
+   *
+   * Shared and cached: nearly every module (services, offers, customers, barbers, bookings,
+   * payment reviews, card refunds, packages…) calls this once per page load for its branch
+   * filter — before this cache, opening any of those pages re-fetched the full branches list
+   * from scratch every time, even though it had just been read seconds earlier for another
+   * page. `createBranch` / `updateBranch` / `remove` clear it since they can change what this
+   * returns; `toggleStatus` doesn't (it never changes a branch's id or name).
    */
   loadOptions(): Observable<Array<Pick<BranchListItem, "id" | "nameAr" | "nameEn">>> {
-    return this.repository.getBranches({ pageNumber: 1, pageSize: 100 }).pipe(
-      map((res) => (res.data ?? []).map((b) => ({ id: b.id, nameAr: b.nameAr, nameEn: b.nameEn }))),
-      catchError(() => of([])),
-    );
+    if (!this.optionsCache$) {
+      this.optionsCache$ = this.repository.getBranches({ pageNumber: 1, pageSize: 100 }).pipe(
+        map((res) => (res.data ?? []).map((b) => ({ id: b.id, nameAr: b.nameAr, nameEn: b.nameEn }))),
+        catchError(() => {
+          // Don't cache a failure — an empty list would otherwise stick around (via
+          // shareReplay) until a full page reload; the next caller gets a fresh try instead.
+          this.optionsCache$ = null;
+          return of([]);
+        }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    }
+    return this.optionsCache$;
   }
 
   // ----------------------------------------------------------
@@ -188,6 +208,7 @@ export class BranchesService {
    */
   createBranch(payload: BranchPayload): Observable<number | null> {
     return this.mutate(this.repository.createBranch(payload), "BRANCHES.CREATED").pipe(
+      tap((res) => res && (this.optionsCache$ = null)),
       map((res) => res?.data ?? null),
     );
   }
@@ -195,6 +216,7 @@ export class BranchesService {
   /** Update a branch → `true` on success. Same list-refresh contract as {@link createBranch}. */
   updateBranch(id: number, payload: BranchPayload): Observable<boolean> {
     return this.mutate(this.repository.updateBranch(id, payload), "BRANCHES.UPDATED").pipe(
+      tap((res) => res && (this.optionsCache$ = null)),
       map((res) => res !== null),
     );
   }
@@ -213,7 +235,11 @@ export class BranchesService {
 
     return this.mutate(this.repository.deleteBranches(payload), "BRANCHES.DELETED").pipe(
       map((res) => res !== null),
-      tap((ok) => ok && this.reloadAfterRemoval(ids.length)),
+      tap((ok) => {
+        if (!ok) return;
+        this.optionsCache$ = null;
+        this.reloadAfterRemoval(ids.length);
+      }),
     );
   }
 
