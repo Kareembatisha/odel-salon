@@ -403,7 +403,7 @@ describe("BookingsList", () => {
   });
 
   describe("rows", () => {
-    it("shows the booking number, when, customer, services, barber, amount and method", async () => {
+    it("shows the booking number, when, customer, barber, amount and method", async () => {
       await open(envelope([booking(482)]));
       const row = tableRows()[0];
 
@@ -411,7 +411,6 @@ describe("BookingsList", () => {
       expect(plain(row.textContent)).toContain("Nov 13, 2026");
       expect(plain(row.textContent)).toContain("7:00 PM");
       expect(plain(row.textContent)).toContain("Customer 482");
-      expect(plain(row.textContent)).toContain("Haircut, Beard trim");
       expect(plain(row.textContent)).toContain("Karim Adel");
       expect(plain(row.textContent)).toContain("EGP 340");
       expect(plain(row.textContent)).toContain("InstaPay");

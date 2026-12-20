@@ -205,7 +205,9 @@ describe("CardRefundsPage", () => {
       expect(plain(row0.textContent)).toContain("Omar Fawzy");
       expect(plain(row0.textContent)).toContain("Visa");
       expect(plain(row0.textContent)).toContain("4242");
-      expect(plain(row0.textContent)).toContain("Paymob refused the refund");
+      // The failure reason is a hover flag beside the amount, not its own column.
+      const flag = row0.querySelector<HTMLElement>(".failure-flag")!;
+      expect(flag.title).toContain("Paymob refused the refund");
     });
 
     it("links to the booking only when canOpenBooking is true", async () => {

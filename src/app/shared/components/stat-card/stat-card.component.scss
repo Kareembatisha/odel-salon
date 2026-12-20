@@ -11,6 +11,9 @@
 
 .stat {
   @include p.card(v.$space-5);
+  // A KPI is the one number on the page worth a second glance: a little more
+  // depth than the plain .odl-card default, so it reads as the headline, not a list row.
+  box-shadow: v.$shadow-md;
   display: flex;
   flex-direction: column;
   gap: v.$space-3;

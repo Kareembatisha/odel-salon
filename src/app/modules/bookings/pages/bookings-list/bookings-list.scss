@@ -100,6 +100,12 @@
   max-width: 100%;
   line-height: v.$lh-snug;
 }
+.stack__top {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  min-width: 0;
+}
 .strong {
   font-weight: v.$fw-semibold;
 }

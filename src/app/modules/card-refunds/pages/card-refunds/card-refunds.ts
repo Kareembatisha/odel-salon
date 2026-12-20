@@ -82,6 +82,9 @@ export class CardRefundsPage implements OnInit {
     return id === undefined ? "" : String(id);
   });
 
+  /** The branch column repeats what the filter above already says once one branch is chosen. */
+  protected readonly showBranchColumn = computed(() => this.branchId() === undefined);
+
   protected readonly tableRows = computed<CardRefundRow[]>(() => {
     const lang = this.language.currentLang();
     const currency = this.translate.instant("SERVICES.CURRENCY");

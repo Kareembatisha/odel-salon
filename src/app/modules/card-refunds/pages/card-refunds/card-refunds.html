@@ -58,23 +58,27 @@
           <span class="cell-text">{{ row.bookingNumber }}</span>
         }
       </ng-template>
-      <ng-template odlCol="branch" [label]="'CARD_REFUNDS.COL.BRANCH' | translate" width="130px" let-row>
-        <span class="cell-text">{{ row.branch }}</span>
-      </ng-template>
-      <ng-template odlCol="customer" [label]="'CARD_REFUNDS.COL.CUSTOMER' | translate" width="180px" let-row>
+      @if (showBranchColumn()) {
+        <ng-template odlCol="branch" [label]="'CARD_REFUNDS.COL.BRANCH' | translate" width="130px" let-row>
+          <span class="cell-text">{{ row.branch }}</span>
+        </ng-template>
+      }
+      <ng-template odlCol="customer" [label]="'CARD_REFUNDS.COL.CUSTOMER' | translate" width="190px" let-row>
         <span class="stack">
           <span class="cell-text strong" [attr.title]="row.customerName">{{ row.customerName }}</span>
           <a class="phone muted" dir="ltr" [attr.href]="'tel:' + row.customerPhone">{{ row.customerPhone }}</a>
+          <span class="muted" dir="ltr">{{ row.cardLabel }}</span>
         </span>
       </ng-template>
-      <ng-template odlCol="card" [label]="'CARD_REFUNDS.COL.CARD' | translate" width="140px" let-row>
-        <span class="cell-text" dir="ltr">{{ row.cardLabel }}</span>
-      </ng-template>
-      <ng-template odlCol="amount" [label]="'CARD_REFUNDS.COL.AMOUNT' | translate" width="110px" let-row>
-        <span class="strong u-num">{{ row.amount }}</span>
-      </ng-template>
-      <ng-template odlCol="failure" [label]="'CARD_REFUNDS.COL.FAILURE' | translate" width="22%" let-row>
-        <span class="cell-text" dir="ltr" [attr.title]="row.failureMessage">{{ row.failureMessage }}</span>
+      <ng-template odlCol="amount" [label]="'CARD_REFUNDS.COL.AMOUNT' | translate" width="130px" let-row>
+        <span class="amount-cell">
+          <span class="strong u-num">{{ row.amount }}</span>
+          <i
+            class="pi pi-exclamation-triangle failure-flag"
+            [title]="row.failureMessage"
+            [attr.aria-label]="row.failureMessage"
+          ></i>
+        </span>
       </ng-template>
       <ng-template odlCol="dates" [label]="'CARD_REFUNDS.COL.FAILED_AT' | translate" width="170px" let-row>
         <span class="stack">

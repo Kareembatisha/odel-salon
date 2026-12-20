@@ -86,14 +86,13 @@
         [clickable]="true"
         (rowClick)="openEdit($event)"
       >
-        <ng-template odlCol="service" [label]="'SERVICES.COL.SERVICE' | translate" width="26%" let-row>
+        <ng-template odlCol="service" [label]="'SERVICES.COL.SERVICE' | translate" width="30%" let-row>
           <span class="svc">
             <span class="cell-text svc__name" [attr.title]="name(row)">{{ name(row) }}</span>
-            <span class="cell-text svc__other" [attr.title]="otherName(row)">{{ otherName(row) }}</span>
+            <span class="cell-text svc__other" [attr.title]="otherName(row)">
+              {{ otherName(row) }} &middot; {{ duration(row.pricing.durationMinutes) }}
+            </span>
           </span>
-        </ng-template>
-        <ng-template odlCol="duration" [label]="'SERVICES.COL.DURATION' | translate" width="110px" let-row>
-          <span class="num" [class.muted]="!row.pricing.isPriced">{{ duration(row.pricing.durationMinutes) }}</span>
         </ng-template>
         <ng-template odlCol="regular" [label]="'SERVICES.COL.REGULAR' | translate" width="120px" let-row>
           <span class="num" [class.muted]="!row.pricing.isPriced">{{ price(row.pricing.regularPrice) }}</span>

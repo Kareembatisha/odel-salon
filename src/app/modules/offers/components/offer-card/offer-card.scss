@@ -225,7 +225,16 @@
       gap: v.$space-2;
     }
     i {
-      color: v.$text-muted;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      border-radius: v.$radius-full;
+      background: v.$primary-soft;
+      color: v.$primary-text;
+      font-size: 11px;
     }
   }
 }

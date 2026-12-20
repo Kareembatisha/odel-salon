@@ -195,9 +195,6 @@
               <a class="phone muted" dir="ltr" [attr.href]="'tel:' + row.customerPhone" (click)="$event.stopPropagation()">{{ row.customerPhone }}</a>
             </span>
           </ng-template>
-          <ng-template odlCol="services" [label]="'BOOKINGS.COL.SERVICES' | translate" width="22%" let-row>
-            <span class="cell-text" [attr.title]="row.services">{{ row.services }}</span>
-          </ng-template>
           <ng-template odlCol="barber" [label]="'BOOKINGS.COL.BARBER' | translate" width="140px" let-row>
             <span class="cell-text" [attr.title]="row.barber">{{ row.barber }}</span>
           </ng-template>

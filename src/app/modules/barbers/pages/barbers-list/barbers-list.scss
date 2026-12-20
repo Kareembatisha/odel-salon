@@ -31,8 +31,18 @@
   min-width: 0;
   max-width: 100%;
 }
+.who__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: v.$lh-snug;
+}
 .who__name {
   font-weight: v.$fw-semibold;
+}
+.who__text .phone {
+  color: v.$text-secondary;
+  font-size: v.$text-sm;
 }
 
 // Phone numbers stay left-to-right (and readable) even inside an RTL page.

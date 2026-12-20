@@ -171,6 +171,16 @@ button {
   @include p.card;
 }
 
+// Depth as a hierarchy signal, not decoration: most cards stay at the quiet default
+// above, but the one thing on a page that earns extra attention (a KPI, the record
+// being edited) can ask for more weight, and a low-priority aside for less.
+.odl-card--elevated {
+  box-shadow: v.$shadow-md;
+}
+.odl-card--flat {
+  box-shadow: none;
+}
+
 // Checkbox (table selection, permission matrix). Native element, themed.
 input.odl-check {
   appearance: none;

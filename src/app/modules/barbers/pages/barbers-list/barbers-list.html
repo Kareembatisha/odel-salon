@@ -44,17 +44,17 @@
       [clickable]="true"
       (rowClick)="openEdit($event)"
     >
-      <ng-template odlCol="barber" [label]="'BARBERS.COL.BARBER' | translate" width="34%" let-row>
+      <ng-template odlCol="barber" [label]="'BARBERS.COL.BARBER' | translate" width="30%" let-row>
         <span class="who">
           <app-avatar size="md" [name]="row.fullName" [src]="row.imageUrl" />
-          <span class="cell-text who__name" [attr.title]="row.fullName">{{ row.fullName }}</span>
+          <span class="who__text">
+            <span class="cell-text who__name" [attr.title]="row.fullName">{{ row.fullName }}</span>
+            <a class="phone muted" dir="ltr" [attr.href]="'tel:' + row.phone" (click)="$event.stopPropagation()">{{ row.phone }}</a>
+          </span>
         </span>
       </ng-template>
       <ng-template odlCol="branch" [label]="'BARBERS.COL.BRANCH' | translate" width="22%" let-row>
         <span class="cell-text" [attr.title]="branchName(row)">{{ branchName(row) }}</span>
-      </ng-template>
-      <ng-template odlCol="phone" [label]="'BARBERS.COL.PHONE' | translate" width="170px" let-row>
-        <a class="phone" dir="ltr" [attr.href]="'tel:' + row.phone" (click)="$event.stopPropagation()">{{ row.phone }}</a>
       </ng-template>
       <ng-template odlCol="status" [label]="'BARBERS.COL.STATUS' | translate" width="190px" let-row>
         <span class="status" (click)="$event.stopPropagation()">

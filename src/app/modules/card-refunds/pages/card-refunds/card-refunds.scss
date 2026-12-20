@@ -109,6 +109,17 @@ a.number:focus-visible {
   gap: v.$space-2;
 }
 
+// The amount plus a quiet flag for why it failed: a hover away, not a whole column.
+.amount-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+}
+.failure-flag {
+  color: v.$danger-text;
+  cursor: help;
+}
+
 // ── Card layout (narrow viewport) ─────────────────────
 .card__top {
   display: flex;
