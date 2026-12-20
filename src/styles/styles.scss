@@ -151,6 +151,19 @@ button {
     padding: v.$space-4;
     gap: v.$space-4;
   }
+
+  // Pages with status tabs (<app-tabs>) wrap their content in a [role="tabpanel"] div for ARIA.
+  // That wrapper, not its children, is this flex column's direct child — without its own gap, a
+  // list and the <app-pagination> after it sit flush against each other.
+  > [role="tabpanel"] {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-6;
+
+    @media (max-width: v.$bp-md) {
+      gap: v.$space-4;
+    }
+  }
 }
 
 // Standard surface for any panel.
