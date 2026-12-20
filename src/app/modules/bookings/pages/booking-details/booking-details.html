@@ -29,13 +29,6 @@
       </div>
     </div>
   } @else {
-    <header class="topbar">
-      <a class="back" routerLink="/main/bookings">
-        <i class="pi pi-arrow-left" aria-hidden="true"></i>{{ 'BOOKINGS.DETAILS.BACK' | translate }}
-      </a>
-      <span class="topbar__date">{{ view()!.date }}</span>
-    </header>
-
     <!-- Stage & actions: which booking, where it is in its life, what can be done right now -->
     <section class="odl-card panel stage" [attr.aria-label]="'BOOKINGS.DETAILS.SUMMARY' | translate">
       <div class="stage__head">

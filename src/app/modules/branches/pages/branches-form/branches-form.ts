@@ -7,7 +7,7 @@ import {
   signal,
 } from "@angular/core";
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from "@angular/forms";
-import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { TranslateModule } from "@ngx-translate/core";
 
 import { HasUnsavedChanges } from "@core/guards/unsaved-changes.guard";
@@ -76,7 +76,6 @@ const DAY_ERRORS: Record<string, string> = {
   selector: "odl-branches-form",
   imports: [
     ReactiveFormsModule,
-    RouterLink,
     TranslateModule,
     PageHeaderComponent,
     AppButtonComponent,

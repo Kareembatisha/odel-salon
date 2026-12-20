@@ -1301,6 +1301,7 @@
       "CALL": "Call",
       "VISITS": "Completed visits",
       "MISSED": "Missed bookings",
+      "RELIABILITY": "Show-up reliability",
       "REFUND_STATUS": "Status",
       "REFUND_FEE": "Missed-booking fee",
       "END_SESSION": "End session",

@@ -1,6 +1,4 @@
 <div class="odl-page">
-  <a class="back" routerLink="/main/roles"><i class="pi pi-arrow-left" aria-hidden="true"></i>{{ 'ROLES.DETAILS.BACK' | translate }}</a>
-
   @if (failed()) {
     <div class="odl-card"><app-failed-state (retry)="load()" /></div>
   } @else if (loading() || !role()) {

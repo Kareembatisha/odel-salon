@@ -7,7 +7,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
-import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { PERMISSIONS } from "@core/auth/permissions";
@@ -43,7 +43,6 @@ import { ModuleState } from "../../model/role-view.model";
   selector: "app-role-details",
   standalone: true,
   imports: [
-    RouterLink,
     TranslateModule,
     PageHeaderComponent,
     AppButtonComponent,

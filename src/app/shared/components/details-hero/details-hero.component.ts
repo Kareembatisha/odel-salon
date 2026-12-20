@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, input } from "@angular/core";
-import { RouterLink } from "@angular/router";
 
 /**
- * DetailsHero — the top of a details page: back link, an optional leading visual (an avatar), the
+ * DetailsHero — the top of a details page: an optional leading visual (an avatar), the
  * title with its badges, a one-line summary and the page's actions.
  *
- *   <app-details-hero title="OD-000482" subtitle="Fri, Nov 20 · 7:00 PM" backLink="/main/bookings" backLabel="Back to bookings">
+ *   <app-details-hero title="OD-000482" subtitle="Fri, Nov 20 · 7:00 PM">
  *     <app-avatar dhLead … />
  *     <app-status-badge dhBadges …>Started</app-status-badge>
  *     <div dhActions> <app-button …/> <app-action-menu …/> </div>
@@ -18,13 +17,7 @@ import { RouterLink } from "@angular/router";
 @Component({
   selector: "app-details-hero",
   standalone: true,
-  imports: [RouterLink],
-  template: `
-    @if (backLink()) {
-      <a class="back" [routerLink]="backLink()">
-        <i class="pi pi-arrow-left" aria-hidden="true"></i>{{ backLabel() }}
-      </a>
-    }
+    template: `
     <header class="odl-card hero">
       <div class="hero__lead"><ng-content select="[dhLead]" /></div>
       <div class="hero__text">
@@ -46,7 +39,4 @@ import { RouterLink } from "@angular/router";
 export class DetailsHeroComponent {
   readonly title = input.required<string>();
   readonly subtitle = input<string>("");
-  /** Router commands of the page this one came from. */
-  readonly backLink = input<string | readonly unknown[] | null>(null);
-  readonly backLabel = input<string>("");
 }

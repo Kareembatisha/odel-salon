@@ -18,8 +18,6 @@
     <app-details-hero
       [title]="view()!.code"
       [subtitle]="view()!.name"
-      backLink="/main/coupons"
-      [backLabel]="'COUPONS.BACK' | translate"
     >
       <app-status-badge dhBadges [variant]="view()!.statusVariant">{{ view()!.statusLabel }}</app-status-badge>
       <div dhActions class="actions">

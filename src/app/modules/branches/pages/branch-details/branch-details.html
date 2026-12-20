@@ -19,8 +19,6 @@
     <app-details-hero
       [title]="primaryName()"
       [subtitle]="secondaryName()"
-      backLink="/main/branches"
-      [backLabel]="'BRANCHES.BACK' | translate"
     >
       <app-status-badge dhBadges [variant]="visibilityVariant()">
         {{ (branch()!.isVisible ? 'BRANCHES.STATUS.VISIBLE' : 'BRANCHES.STATUS.HIDDEN') | translate }}

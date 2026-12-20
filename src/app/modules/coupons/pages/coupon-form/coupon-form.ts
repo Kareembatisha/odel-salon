@@ -11,7 +11,7 @@ import {
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
-import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { LanguageService } from "@core/services/language.service";
@@ -99,7 +99,6 @@ const ERRORS: Record<string, Record<string, string>> = {
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    RouterLink,
     TranslateModule,
     PageHeaderComponent,
     AppButtonComponent,

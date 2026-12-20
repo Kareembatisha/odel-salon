@@ -9,7 +9,7 @@ import { DetailsHeroComponent } from "./details-hero.component";
   standalone: true,
   imports: [DetailsHeroComponent],
   template: `
-    <app-details-hero title="OD-000482" subtitle="Fri · 7:00 PM" backLink="/main/bookings" backLabel="Back to bookings">
+    <app-details-hero title="OD-000482" subtitle="Fri · 7:00 PM">
       <i dhLead class="lead">L</i>
       <span dhBadges class="badge">Started</span>
       <button dhActions class="act">End</button>
@@ -32,13 +32,6 @@ describe("DetailsHeroComponent", () => {
 
     expect(el.querySelector("h1")?.textContent).toBe("OD-000482");
     expect(el.querySelector(".hero__subtitle")?.textContent).toBe("Fri · 7:00 PM");
-  });
-
-  it("links back to where the page came from", () => {
-    const back = render().querySelector("a.back")!;
-
-    expect(back.getAttribute("href")).toBe("/main/bookings");
-    expect(back.textContent).toContain("Back to bookings");
   });
 
   it("puts each projected piece in its slot", () => {

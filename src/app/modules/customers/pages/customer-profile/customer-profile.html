@@ -30,8 +30,6 @@
     <app-details-hero
       [title]="view()!.name"
       [subtitle]="'CUSTOMERS.PROFILE.SINCE' | translate: { date: view()!.since }"
-      backLink="/main/customers"
-      [backLabel]="'CUSTOMERS.PROFILE.BACK' | translate"
     >
       <app-avatar dhLead size="xl" [name]="view()!.name" [src]="view()!.imageUrl" />
       <div dhActions class="actions">

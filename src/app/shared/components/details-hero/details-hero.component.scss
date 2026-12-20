@@ -7,32 +7,6 @@
   min-width: 0;
 }
 
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: v.$space-2;
-  align-self: flex-start;
-  color: v.$text-secondary;
-  font-size: v.$text-sm;
-  font-weight: v.$fw-semibold;
-  text-decoration: none;
-
-  &:hover {
-    color: v.$text;
-  }
-  &:focus-visible {
-    outline: 2px solid v.$primary;
-    outline-offset: 2px;
-    border-radius: v.$radius-xs;
-  }
-  i {
-    font-size: v.$text-xs;
-  }
-}
-:host-context([dir="rtl"]) .back i {
-  transform: scaleX(-1);
-}
-
 .hero {
   display: flex;
   flex-wrap: wrap;

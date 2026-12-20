@@ -295,13 +295,6 @@ describe("BookingDetailsPage", () => {
       expect(plain(stage().querySelector("h1")?.textContent)).toBe("OD-000482");
       expect(plain(stage().querySelector(".stage__status")?.textContent)).toBe("Started");
       expect(plain(stage().querySelector(".stage__type")?.textContent)).toBe("VIP");
-      expect(plain(el().querySelector(".topbar__date")?.textContent)).toBe("Nov 13, 2026");
-    });
-
-    it("links back to the bookings list", async () => {
-      await open();
-
-      expect(el().querySelector(".topbar a.back")?.getAttribute("href")).toBe("/main/bookings");
     });
 
     it("puts the booking number in the breadcrumb", async () => {

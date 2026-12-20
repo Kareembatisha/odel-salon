@@ -62,20 +62,6 @@ ul {
   }
 }
 
-// ── Top bar ───────────────────────────────────────────────
-.topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: v.$space-2 v.$space-4;
-  margin-bottom: calc(#{v.$space-3} - #{v.$space-6}); // as close to the card as on every details page
-
-  &__date {
-    color: v.$text-secondary;
-    font-size: v.$text-sm;
-  }
-}
 .back {
   display: inline-flex;
   align-items: center;
@@ -518,9 +504,6 @@ ul {
 
 // ── Small screens ─────────────────────────────────────────
 @media (max-width: v.$bp-md) {
-  .topbar {
-    margin-bottom: 0;
-  }
   .columns,
   .columns__col {
     gap: v.$space-4;
