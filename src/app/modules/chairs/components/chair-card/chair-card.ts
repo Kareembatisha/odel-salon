@@ -60,4 +60,12 @@ export class ChairCard {
   protected readonly hasFooter = computed(
     () => this.canToggle() || this.canEdit() || this.canDelete(),
   );
+
+  /** A click anywhere in the content opens the edit drawer too — unless it started on a real control. */
+  protected onContentClick(event: Event): void {
+    if (!this.canEdit()) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("button, a, input, label")) return;
+    this.edit.emit(this.chair());
+  }
 }

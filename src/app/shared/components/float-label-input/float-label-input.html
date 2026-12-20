@@ -28,6 +28,7 @@
       (input)="onInput($event)"
       (focus)="onFocus()"
       (blur)="onBlur()"
+      (animationstart)="onAutofillAnimation($event)"
     />
 
     @if (suffix()) {

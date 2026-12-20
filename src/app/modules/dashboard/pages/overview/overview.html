@@ -74,7 +74,19 @@
         @if (revenue(); as r) {
           <article class="odl-card panel hero">
             <header class="panel__head">
-              <h2>{{ 'OVERVIEW.KPI.REVENUE' | translate }}</h2>
+              <span class="panel__head-title">
+                <h2>{{ 'OVERVIEW.KPI.REVENUE' | translate }}</h2>
+                <button
+                  type="button"
+                  class="money-toggle"
+                  [attr.aria-pressed]="moneyHidden()"
+                  [attr.aria-label]="(moneyHidden() ? 'OVERVIEW.KPI.SHOW_MONEY' : 'OVERVIEW.KPI.HIDE_MONEY') | translate"
+                  [title]="(moneyHidden() ? 'OVERVIEW.KPI.SHOW_MONEY' : 'OVERVIEW.KPI.HIDE_MONEY') | translate"
+                  (click)="toggleMoneyHidden()"
+                >
+                  <i [class]="moneyHidden() ? 'pi pi-eye-slash' : 'pi pi-eye'" aria-hidden="true"></i>
+                </button>
+              </span>
               @if (r.link; as l) { <a class="go" [routerLink]="l.path" [queryParams]="l.query">{{ 'OVERVIEW.TODAY.REPORTS' | translate }}<i class="pi pi-angle-right" aria-hidden="true"></i></a> }
             </header>
             <div class="hero__row">

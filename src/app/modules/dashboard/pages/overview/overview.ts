@@ -47,6 +47,10 @@ import {
 import { signedValue } from "../../utils/overview-format.util";
 import { count, hourLabel, money, percent, rating, signedPercent } from "@shared/utils/format.util";
 
+/** Shown instead of a real amount while "hide money" is on. Not a number, so odlCountUp leaves it as-is. */
+const MONEY_MASK = "•••";
+const MONEY_HIDDEN_KEY = "odl.overview.hideMoney";
+
 /**
  * Overview (`/main/overview`) — today's picture of ONE branch, read from `GET /overview`.
  *
@@ -93,6 +97,29 @@ export class Overview {
   private readonly branches = signal<Array<{ id: number; nameAr: string; nameEn: string }>>([]);
   protected readonly branchesLoading = signal(true);
   protected readonly skeletons = [1, 2, 3, 4];
+
+  /** Masks revenue and booking prices on screen — a glance-privacy toggle, kept per device. */
+  protected readonly moneyHidden = signal(this.readMoneyHidden());
+
+  protected toggleMoneyHidden(): void {
+    this.moneyHidden.update((v) => !v);
+    this.writeMoneyHidden(this.moneyHidden());
+  }
+
+  private readMoneyHidden(): boolean {
+    if (typeof localStorage === "undefined") return false;
+    return localStorage.getItem(MONEY_HIDDEN_KEY) === "1";
+  }
+
+  private writeMoneyHidden(value: boolean): void {
+    if (typeof localStorage === "undefined") return;
+    localStorage.setItem(MONEY_HIDDEN_KEY, value ? "1" : "0");
+  }
+
+  /** `money()`, unless the figure is currently masked. */
+  private moneyText(value: number, lang: string, currency: string): string {
+    return this.moneyHidden() ? MONEY_MASK : money(value, lang, currency);
+  }
 
   protected readonly canManage = computed(() =>
     this.auth.hasPermission(PERMISSIONS.Booking.Manage),
@@ -235,7 +262,7 @@ export class Overview {
         title: this.t("OVERVIEW.METRIC.REFUNDS"),
         sub: this.t("OVERVIEW.ACTION.REFUNDS_TO_SEND", {
           count: count(n.refunds.count, lang),
-          amount: money(n.refunds.amount, lang, currency),
+          amount: this.moneyText(n.refunds.amount, lang, currency),
         }),
         count: n.refunds.count,
         countText: count(n.refunds.count, lang),
@@ -248,7 +275,7 @@ export class Overview {
         title: this.t("OVERVIEW.METRIC.CARD_REFUND_ISSUES"),
         sub: this.t("OVERVIEW.ACTION.CARD_REFUNDS_TO_SEND", {
           count: count(n.cardRefundIssues.count, lang),
-          amount: money(n.cardRefundIssues.amount, lang, currency),
+          amount: this.moneyText(n.cardRefundIssues.amount, lang, currency),
         }),
         count: n.cardRefundIssues.count,
         countText: count(n.cardRefundIssues.count, lang),
@@ -323,7 +350,7 @@ export class Overview {
       items: this.itemsText(b.items),
       tag: this.typeTag(b.type),
       time: salonTime(b.startAt, lang),
-      price: money(b.totalPrice, lang, this.t("SERVICES.CURRENCY")),
+      price: this.moneyText(b.totalPrice, lang, this.t("SERVICES.CURRENCY")),
       address: b.homeAddress,
       isLate: b.isLate,
       pending: b.status === OverviewBookingStatus.PendingReview,
@@ -413,7 +440,7 @@ export class Overview {
     const currency = this.t("SERVICES.CURRENCY");
     const change = s.revenueChangePercent;
     return {
-      value: money(s.revenue, lang, currency),
+      value: this.moneyText(s.revenue, lang, currency),
       // `null` = nothing last week: no percentage, never 0%.
       trend: change === null ? "" : signedPercent(change, lang),
       direction: change === null || change === 0 ? "flat" : change > 0 ? "up" : "down",
@@ -421,7 +448,7 @@ export class Overview {
         change === null
           ? this.t("OVERVIEW.KPI.NO_LAST_WEEK")
           : this.t("OVERVIEW.KPI.VS_LAST_WEEK", {
-              amount: money(s.revenueLastWeek, lang, currency),
+              amount: this.moneyText(s.revenueLastWeek, lang, currency),
             }),
       link: this.link(PERMISSIONS.Report.View, "/main/reports"),
     };

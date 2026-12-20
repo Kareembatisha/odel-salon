@@ -210,4 +210,15 @@
       </footer>
     </form>
   }
+
+  <!-- Leaving with unsaved changes (route guard) -->
+  <app-confirm-modal
+    [isOpen]="leaveOpen()"
+    [title]="'SERVICES.FORM.LEAVE_TITLE' | translate"
+    [message]="'SERVICES.FORM.LEAVE_MESSAGE' | translate"
+    [confirmLabel]="'SERVICES.FORM.LEAVE_CONFIRM' | translate"
+    [cancelLabel]="'SERVICES.FORM.LEAVE_STAY' | translate"
+    (confirm)="leave()"
+    (cancel)="stay()"
+  />
 </div>

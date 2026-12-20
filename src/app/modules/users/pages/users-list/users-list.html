@@ -14,6 +14,12 @@
     <app-filter-select [label]="'USERS.FILTER.STATUS' | translate" [options]="statusFilterOptions()"
       [value]="query().status === undefined ? '' : '' + query().status" (changed)="onStatusFilter($event)" />
 
+    @if (isFiltered()) {
+      <app-button variant="ghost" size="sm" iconClass="pi pi-filter-slash" (clicked)="clearFilters()">
+        {{ 'USERS.FILTER.CLEAR' | translate }}
+      </app-button>
+    }
+
     @if (selection().length) {
       <div class="bulk odl-bulk-in" animate.leave="odl-leave-fade" role="status">
         <span class="bulk__count">{{ 'COMMON.SELECTED' | translate: { count: selection().length } }}</span>
@@ -167,4 +173,15 @@
   [busy]="saving()"
   (confirm)="confirmDeactivate()"
   (cancel)="cancelDeactivate()"
+/>
+
+<!-- Closing the drawer with unsaved edits -->
+<app-confirm-modal
+  [isOpen]="leaveOpen()"
+  [title]="'USERS.FORM.LEAVE_TITLE' | translate"
+  [message]="'USERS.FORM.LEAVE_MESSAGE' | translate"
+  [confirmLabel]="'USERS.FORM.LEAVE_CONFIRM' | translate"
+  [cancelLabel]="'USERS.FORM.LEAVE_STAY' | translate"
+  (confirm)="confirmLeave()"
+  (cancel)="cancelLeave()"
 />

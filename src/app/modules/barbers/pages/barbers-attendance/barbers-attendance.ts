@@ -23,6 +23,7 @@ import { PageHeaderComponent } from "@shared/components/page-header/page-header.
 import { SkeletonComponent } from "@shared/components/skeleton/skeleton.component";
 import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
 import { TabItem, TabsComponent } from "@shared/components/tabs/tabs.component";
+import { FocusTrapDirective } from "@shared/directives/focus-trap.directive";
 import { AuthService } from "../../../auth/service/auth.service";
 import { cairoToday } from "@shared/utils/salon-date.util";
 import { BarberAttendanceRow } from "../../model/barber.model";
@@ -62,6 +63,7 @@ const FILTERS: readonly AttendanceFilter[] = ["all", "present", "absent"];
     SkeletonComponent,
     EmptyStateComponent,
     FailedStateComponent,
+    FocusTrapDirective,
   ],
   templateUrl: "./barbers-attendance.html",
   styleUrl: "./barbers-attendance.scss",
@@ -146,6 +148,13 @@ export class BarbersAttendance implements OnInit {
 
   /** What the last save did, for the polite live region (the page shows no toast). */
   protected readonly announcement = signal("");
+
+  /** The "how this screen works" guide, shown as a popup instead of taking page space inline. */
+  protected readonly guideOpen = signal(false);
+
+  protected onGuideBackdrop(event: MouseEvent): void {
+    if (event.target === event.currentTarget) this.guideOpen.set(false);
+  }
 
   ngOnInit(): void {
     const branchId = Number(this.route.snapshot.queryParamMap.get("branchId"));

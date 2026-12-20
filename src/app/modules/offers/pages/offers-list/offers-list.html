@@ -71,10 +71,12 @@
               [canEdit]="canEdit()"
               [canToggle]="canToggle()"
               [canDelete]="canDelete()"
+              [canDuplicate]="canCreate()"
               [busy]="saving()"
               (edit)="openEdit($event)"
               (toggleStatus)="toggle($event)"
               (delete)="askDelete($event)"
+              (duplicate)="openDuplicate($event)"
             />
           }
         </div>
@@ -91,8 +93,8 @@
 
 <app-drawer
   [open]="drawerOpen()"
-  [title]="(drawerMode() === 'create' ? 'OFFERS.FORM.CREATE_TITLE' : 'OFFERS.FORM.EDIT_TITLE') | translate"
-  [subtitle]="(drawerMode() === 'create' ? 'OFFERS.FORM.CREATE_SUBTITLE' : 'OFFERS.FORM.EDIT_SUBTITLE') | translate"
+  [title]="drawerTitleKey() | translate"
+  [subtitle]="drawerSubtitleKey() | translate"
   [closeLabel]="'COMMON.CLOSE' | translate"
   (closed)="closeDrawer()"
 >
@@ -109,6 +111,9 @@
         [branchName]="branchName()"
         [services]="serviceOptions()"
         [saving]="saving()"
+        [duplicateFrom]="duplicateFrom()"
+        [branchOptions]="branchOptions()"
+        (branchChanged)="onDrawerBranchChanged($event)"
         (submitted)="onSubmitted($event)"
         (cancelled)="closeDrawer()"
       />

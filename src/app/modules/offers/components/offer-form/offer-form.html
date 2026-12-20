@@ -30,14 +30,32 @@
       }
     </section>
 
-    <!-- The branch is fixed: the one selected on the list (create) or the offer's own (edit). -->
-    <p class="of__branch">
-      <i class="pi pi-lock" aria-hidden="true"></i>
-      <span>
-        <strong>{{ branchName() }}</strong>
-        {{ (mode() === 'create' ? 'OFFERS.FORM.BRANCH_NOTE_CREATE' : 'OFFERS.FORM.BRANCH_NOTE_EDIT') | translate }}
-      </span>
-    </p>
+    @if (duplicateFrom()) {
+      <!-- Duplicating: the only field that is NOT prefilled — you must actively choose it. -->
+      <div class="of__field">
+        <label class="of__branch-label" for="of-dup-branch">{{ 'OFFERS.FORM.BRANCH_PICK' | translate }}</label>
+        <select id="of-dup-branch" class="of__branch-select" [value]="'' + pickedBranchId()" (change)="onBranchPick($event)">
+          @for (opt of branchOptions(); track opt.value) {
+            @if (opt.value !== '') {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          }
+        </select>
+      </div>
+      <p class="of__note">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        {{ 'OFFERS.FORM.DUPLICATE_NOTE' | translate }}
+      </p>
+    } @else {
+      <!-- The branch is fixed: the one selected on the list (create) or the offer's own (edit). -->
+      <p class="of__branch">
+        <i class="pi pi-lock" aria-hidden="true"></i>
+        <span>
+          <strong>{{ branchName() }}</strong>
+          {{ (mode() === 'create' ? 'OFFERS.FORM.BRANCH_NOTE_CREATE' : 'OFFERS.FORM.BRANCH_NOTE_EDIT') | translate }}
+        </span>
+      </p>
+    }
 
     <app-float-label-input label="OFFERS.FORM.NAME_AR" iconLeft="pi pi-tag" autocomplete="off"
       [errorMessage]="nameError('nameAr')" formControlName="nameAr" />

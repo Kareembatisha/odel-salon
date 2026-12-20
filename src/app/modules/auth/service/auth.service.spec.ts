@@ -1,6 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
-import { Observable, firstValueFrom, of, throwError } from "rxjs";
+import { Observable, firstValueFrom, from, of, throwError } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NotificationService } from "@core/services/notification.service";
@@ -252,6 +252,35 @@ describe("AuthService", () => {
       expect(await firstValueFrom(s.refreshToken())).toBe(false);
       expect(s.loading()).toBe(false);
     });
+
+    it("shares one in-flight call across concurrent callers instead of firing two", async () => {
+      localStorage.setItem(REFRESH, "ref-1");
+      // Resolves on a microtask (like a real HTTP call) instead of `of()`'s synchronous
+      // emission, so the second call below finds the first still in flight.
+      repo.refreshToken.mockReturnValue(
+        from(Promise.resolve(ok({ accessToken: "acc-2", refreshToken: "ref-2", role: "Cashier", permissions: ["X"] }))),
+      );
+      const s = service();
+
+      const [a, b] = await Promise.all([
+        firstValueFrom(s.refreshToken()),
+        firstValueFrom(s.refreshToken()),
+      ]);
+
+      expect(a).toBe(true);
+      expect(b).toBe(true);
+      expect(repo.refreshToken).toHaveBeenCalledTimes(1);
+    });
+
+    it("starts a fresh call once the previous one has settled", async () => {
+      localStorage.setItem(REFRESH, "ref-1");
+      const s = service();
+
+      expect(await firstValueFrom(s.refreshToken())).toBe(true);
+      expect(await firstValueFrom(s.refreshToken())).toBe(true);
+
+      expect(repo.refreshToken).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe("password flows", () => {
@@ -323,23 +352,6 @@ describe("AuthService", () => {
   });
 
   describe("session updates", () => {
-    it("applyRefreshedSession stores tokens, role and permissions", () => {
-      const s = service();
-      s.applyRefreshedSession("acc-9", "ref-9", "Admin", ["Z"]);
-
-      expect(localStorage.getItem(ACCESS)).toBe("acc-9");
-      expect(localStorage.getItem(REFRESH)).toBe("ref-9");
-      expect(s.role()).toBe("Admin");
-      expect(s.permissions()).toEqual(["Z"]);
-    });
-
-    it("applyRefreshedSession keeps the old refresh token when none is returned", () => {
-      localStorage.setItem(REFRESH, "ref-old");
-      const s = service();
-      s.applyRefreshedSession("acc-9", null, "Admin", []);
-      expect(localStorage.getItem(REFRESH)).toBe("ref-old");
-    });
-
     it("patchCurrentUser merges into the current user and persists it", () => {
       localStorage.setItem(ACCESS, "t");
       localStorage.setItem(USER, JSON.stringify(user));

@@ -77,6 +77,15 @@
   &--has-icon &__input {
     padding-inline-start: 0;
   }
+  // A field forced ltr (phone / url / time / date numbers) keeps the page's own RTL layout — the
+  // icon still sits on the visual right — but `padding-inline-start: 0` above resolves against the
+  // INPUT's own (forced ltr) direction, not the page's, so in an RTL page it zeroes the far side
+  // instead of the icon side, leaving the value flush against the box's inner edge. Pin it by the
+  // physical side instead, only for this mismatched case.
+  :host-context([dir="rtl"]) &--has-icon &__input[dir="ltr"] {
+    padding-inline-start: v.$space-4;
+    padding-right: 0;
+  }
 
   // Unit at the end of the box, on the value's baseline (design: "min", "%", "EGP paid").
   &__suffix {
@@ -147,5 +156,20 @@
     &--error {
       color: v.$danger-text;
     }
+  }
+
+  // Browser autofill fills the input without firing our (input) handler, so the label would
+  // stay down, overlapping the value. This animation never visibly runs — it exists only so
+  // `animationstart` fires once Chrome autofills the field, which we use to sync `value`.
+  &__input:-webkit-autofill {
+    animation-name: odl-autofill-detect;
+    animation-duration: 1ms;
+  }
+}
+
+@keyframes odl-autofill-detect {
+  from {
+  }
+  to {
   }
 }

@@ -53,6 +53,8 @@ export class OfferCard {
   readonly canEdit = input<boolean>(false);
   readonly canToggle = input<boolean>(false);
   readonly canDelete = input<boolean>(false);
+  /** Duplicating creates a new offer, so it follows the Create permission, not Edit. */
+  readonly canDuplicate = input<boolean>(false);
   /** A mutation is running — Stop / Resume is disabled so a second click can't race the first. */
   readonly busy = input<boolean>(false);
 
@@ -60,6 +62,8 @@ export class OfferCard {
   readonly delete = output<OfferListItem>();
   /** Asks the parent to stop (or, when stopped, resume) the offer. */
   readonly toggleStatus = output<OfferListItem>();
+  /** Asks the parent to open a prefilled "create offer" form for another branch. */
+  readonly duplicate = output<OfferListItem>();
 
   /** The banner failed to load (broken URL) → show the placeholder instead of a broken image. */
   protected readonly imageFailed = signal(false);
@@ -118,6 +122,9 @@ export class OfferCard {
   protected readonly deleteLabel = computed(() =>
     this.translate.instant("OFFERS.CARD.DELETE_LABEL", { name: this.name() }),
   );
+  protected readonly duplicateLabel = computed(() =>
+    this.translate.instant("OFFERS.CARD.DUPLICATE_LABEL", { name: this.name() }),
+  );
 
   protected readonly isStopped = computed(() => isOfferStopped(this.offer()));
   /** Stopped / ended offers read as "off" at a glance. */
@@ -151,6 +158,6 @@ export class OfferCard {
 
   protected readonly showToggle = computed(() => this.canToggle() && canToggleOffer(this.offer()));
   protected readonly hasFooter = computed(
-    () => this.showToggle() || this.canEdit() || this.canDelete(),
+    () => this.showToggle() || this.canEdit() || this.canDelete() || this.canDuplicate(),
   );
 }

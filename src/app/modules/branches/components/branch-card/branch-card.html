@@ -2,8 +2,8 @@
   class="branch odl-card"
   [attr.aria-labelledby]="'branch-name-' + branch().id"
 >
-  <!-- Card Content -->
-  <div class="branch__content">
+  <!-- Card Content: anywhere here (not the footer's own controls) opens the branch too. -->
+  <div class="branch__content" (click)="onContentClick($event)">
     <!-- Header -->
     <header class="branch__head">
       <div class="branch__names">
@@ -113,7 +113,7 @@
     <div class="branch__actions">
       @if (canEdit()) {
       <app-button
-        variant="ghost"
+        variant="secondary"
         size="sm"
         iconClass="pi pi-pencil"
         [ariaLabel]="'COMMON.EDIT' | translate"
@@ -121,7 +121,7 @@
       />
       } @if (canDelete()) {
       <app-button
-        variant="ghost"
+        variant="danger"
         size="sm"
         iconClass="pi pi-trash"
         [ariaLabel]="'COMMON.DELETE' | translate"

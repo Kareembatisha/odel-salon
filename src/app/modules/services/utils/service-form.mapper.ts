@@ -1,6 +1,7 @@
 import { FormBuilder, FormGroup } from "@angular/forms";
 
 import {
+  SERVICE_DURATION_MIN,
   ServiceBranchPayload,
   ServiceBranchPricing,
   ServiceDetails,
@@ -10,6 +11,19 @@ import { branchesArray, createBranchPricingGroup } from "./service-form.factory"
 import { ServiceFormValue } from "../model/service-view.model";
 
 const text = (value: number | null): string => (value === null ? "" : String(value));
+
+/** Smallest technically-valid price — only ever used as the placeholder below. */
+const PLACEHOLDER_PRICE = 1;
+
+/**
+ * A branch you left Inactive and never priced has no real number to send — but the API always
+ * wants one (see `ServiceBranchPayload`). `value` is a disabled control's raw value, so it can be
+ * `""`. This never shows in the form: it is a number invented only for the outgoing request.
+ */
+function numberOrPlaceholder(value: string, placeholder: number): number {
+  const n = Number(value);
+  return Number.isFinite(n) && value.trim() !== "" ? n : placeholder;
+}
 
 /**
  * Fill the form from the branches the page shows. A branch with no price yet (`isPriced`
@@ -60,11 +74,11 @@ export function buildServicePayload(value: ServiceFormValue): ServicePayload {
     nameEn: value.nameEn.trim(),
     branches: value.branches.map((b): ServiceBranchPayload => ({
       branchId: b.branchId,
-      durationMinutes: Number(b.durationMinutes),
-      regularPrice: Number(b.regularPrice),
-      vipPrice: Number(b.vipPrice),
+      durationMinutes: numberOrPlaceholder(b.durationMinutes, SERVICE_DURATION_MIN),
+      regularPrice: numberOrPlaceholder(b.regularPrice, PLACEHOLDER_PRICE),
+      vipPrice: numberOrPlaceholder(b.vipPrice, PLACEHOLDER_PRICE),
       isHomeAvailable: b.isHomeAvailable,
-      homePrice: b.isHomeAvailable ? Number(b.homePrice) : null,
+      homePrice: b.isHomeAvailable ? numberOrPlaceholder(b.homePrice, PLACEHOLDER_PRICE) : null,
       isActive: b.isActive,
     })),
   };

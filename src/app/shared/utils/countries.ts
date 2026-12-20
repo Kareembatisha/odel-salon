@@ -1,25 +1,10 @@
 import { SelectOption } from "../components/float-label-select/float-label-select";
 
-/** [ISO region, dial code] — the markets Odel operates in plus a few common others. */
-const COUNTRIES: ReadonlyArray<readonly [string, string]> = [
-  ["EG", "+20"],
-  ["SA", "+966"],
-  ["AE", "+971"],
-  ["KW", "+965"],
-  ["QA", "+974"],
-  ["BH", "+973"],
-  ["OM", "+968"],
-  ["JO", "+962"],
-  ["LB", "+961"],
-  ["IQ", "+964"],
-  ["LY", "+218"],
-  ["SD", "+249"],
-  ["MA", "+212"],
-  ["DZ", "+213"],
-  ["TN", "+216"],
-  ["GB", "+44"],
-  ["US", "+1"],
-];
+/**
+ * [ISO region, dial code] — the markets Odel operates in. Egypt only for now; add a country here
+ * once the salon actually opens there (a stored code outside this list still shows, via `current`).
+ */
+const COUNTRIES: ReadonlyArray<readonly [string, string]> = [["EG", "+20"]];
 
 export const DEFAULT_COUNTRY_CODE = "+20";
 

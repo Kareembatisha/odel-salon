@@ -1,9 +1,9 @@
-import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from "@angular/common/http";
+import { HttpClient, provideHttpClient, withInterceptors } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { Router, provideRouter } from "@angular/router";
 import { TestBed } from "@angular/core/testing";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
-import { of, throwError } from "rxjs";
+import { of } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AUTH_REPOSITORY } from "../../modules/auth/repository/auth.repository";
@@ -91,25 +91,12 @@ describe("errorInterceptor — 401 silent refresh", () => {
   let http: HttpClient;
   let backend: HttpTestingController;
   let router: Router;
-  let authService: { applyRefreshedSession: ReturnType<typeof vi.fn>; clearSession: ReturnType<typeof vi.fn> };
-  let authRepository: { refreshToken: ReturnType<typeof vi.fn> };
-
-  function refreshedResponse() {
-    return {
-      status: true,
-      statusCode: 200,
-      message: "ok",
-      errors: null,
-      meta: null,
-      data: { accessToken: "new-token", refreshToken: "new-refresh", role: "Admin", permissions: [] },
-    };
-  }
+  let authService: { refreshToken: ReturnType<typeof vi.fn>; clearSession: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     localStorage.setItem("odl_refresh_token", "stale-refresh-token");
 
-    authService = { applyRefreshedSession: vi.fn(), clearSession: vi.fn() };
-    authRepository = { refreshToken: vi.fn() };
+    authService = { refreshToken: vi.fn(), clearSession: vi.fn() };
 
     TestBed.configureTestingModule({
       imports: [TranslateModule.forRoot()],
@@ -118,7 +105,7 @@ describe("errorInterceptor — 401 silent refresh", () => {
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
         { provide: AuthService, useValue: authService },
-        { provide: AUTH_REPOSITORY, useValue: authRepository },
+        { provide: AUTH_REPOSITORY, useValue: {} },
         { provide: ErrorLoggingService, useValue: { logHttpError: () => undefined } },
       ],
     });
@@ -134,7 +121,13 @@ describe("errorInterceptor — 401 silent refresh", () => {
   });
 
   it("silently refreshes the token and retries the original request on a 401", () => {
-    authRepository.refreshToken.mockReturnValue(of(refreshedResponse()));
+    // `AuthService.refreshToken()` itself persists the new access token
+    // (see its own spec) — the mock does the same so the interceptor reads
+    // it back out of localStorage exactly like the real implementation.
+    authService.refreshToken.mockImplementation(() => {
+      localStorage.setItem("odl_access_token", "new-token");
+      return of(true);
+    });
 
     const onNext = vi.fn();
     http.get("/api/x").subscribe({ next: onNext });
@@ -145,13 +138,15 @@ describe("errorInterceptor — 401 silent refresh", () => {
     retried.flush({ ok: true });
 
     expect(onNext).toHaveBeenCalled();
-    expect(authService.applyRefreshedSession).toHaveBeenCalledWith("new-token", "new-refresh", "Admin", []);
     expect(authService.clearSession).not.toHaveBeenCalled();
     expect(router.navigate).not.toHaveBeenCalledWith(["/login"]);
   });
 
   it("does not force a logout when the refresh succeeds but the retried request still fails", () => {
-    authRepository.refreshToken.mockReturnValue(of(refreshedResponse()));
+    authService.refreshToken.mockImplementation(() => {
+      localStorage.setItem("odl_access_token", "new-token");
+      return of(true);
+    });
 
     const onError = vi.fn();
     http.get("/api/x").subscribe({ error: onError });
@@ -163,15 +158,14 @@ describe("errorInterceptor — 401 silent refresh", () => {
     backend.expectOne("/api/x").flush(null, { status: 500, statusText: "Server Error" });
 
     expect(onError).toHaveBeenCalled();
-    expect(authService.applyRefreshedSession).toHaveBeenCalled();
     expect(authService.clearSession).not.toHaveBeenCalled();
     expect(router.navigate).not.toHaveBeenCalledWith(["/login"]);
   });
 
   it("forces a logout when the refresh call itself fails", () => {
-    authRepository.refreshToken.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 401 })),
-    );
+    // `AuthService.refreshToken()` never throws — a failed refresh resolves
+    // to `false` (see its own spec's catchError).
+    authService.refreshToken.mockReturnValue(of(false));
 
     const onError = vi.fn();
     http.get("/api/x").subscribe({ error: onError });

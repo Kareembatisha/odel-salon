@@ -3,7 +3,8 @@
   [class.chair--inactive]="!chair().isActive"
   [attr.aria-labelledby]="'chair-name-' + chair().id"
 >
-  <div class="chair__content">
+  <!-- Anywhere here (not a real control) opens the edit drawer too, when allowed. -->
+  <div class="chair__content" [class.chair__content--clickable]="canEdit()" (click)="onContentClick($event)">
     <!-- Header: name + status -->
     <header class="chair__head">
       <h3 class="chair__name" [id]="'chair-name-' + chair().id" dir="auto">
@@ -81,7 +82,7 @@
     <div class="chair__actions">
       @if (canEdit()) {
       <app-button
-        variant="ghost"
+        variant="secondary"
         size="sm"
         iconClass="pi pi-pencil"
         [ariaLabel]="'COMMON.EDIT' | translate"
@@ -89,7 +90,7 @@
       />
       } @if (canDelete()) {
       <app-button
-        variant="ghost"
+        variant="danger"
         size="sm"
         iconClass="pi pi-trash"
         [ariaLabel]="'COMMON.DELETE' | translate"

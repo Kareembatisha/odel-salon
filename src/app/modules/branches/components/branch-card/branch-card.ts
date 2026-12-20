@@ -57,4 +57,11 @@ export class BranchCard {
     const b = this.branch();
     return b.allowsRegular || b.allowsVip || b.allowsHome;
   });
+
+  /** A click anywhere in the content opens the branch too — unless it started on a real control. */
+  protected onContentClick(event: Event): void {
+    const target = event.target as HTMLElement;
+    if (target.closest("button, a, input, label")) return;
+    this.view.emit(this.branch());
+  }
 }

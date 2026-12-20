@@ -111,6 +111,12 @@
   font-size: 0.95em;
 }
 
+// An icon-only button (no projected text) still wraps an empty label span; left in the flex row it
+// still counts for `gap`, pulling the icon off-center toward the start side. Drop it from layout.
+.btn__label:empty {
+  display: none;
+}
+
 .btn__spinner {
   width: 16px;
   height: 16px;

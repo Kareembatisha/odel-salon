@@ -107,6 +107,8 @@ export class Sidebar {
   });
 
   protected readonly expandedGroups = signal<Record<string, boolean>>({});
+  /** Whole top sections (Salon, Bookings…) collapse too; a section not listed here is expanded. */
+  protected readonly expandedSections = signal<Record<string, boolean>>({});
 
   constructor() {
     // Keep each list's gold marker on its active item. Re-measured after render whenever something that
@@ -115,6 +117,7 @@ export class Sidebar {
       this.activeItemId();
       this.isCollapsedView();
       this.expandedGroups();
+      this.expandedSections();
       this.sections();
       this.lang.currentLang();
       this.placeMarkers();
@@ -133,6 +136,14 @@ export class Sidebar {
         );
         if (parent) this.expandedGroups.update((g) => ({ ...g, [parent.id]: true }));
       }
+    });
+
+    // Auto-expand the section the active route belongs to, so navigating in (a link, a
+    // breadcrumb, a refresh) never leaves the current page's own nav item hidden.
+    effect(() => {
+      const active = this.activeItemId();
+      const section = NAV_SECTIONS.find((s) => s.items.some((i) => i.id === active));
+      if (section) this.expandedSections.update((g) => ({ ...g, [section.id]: true }));
     });
   }
 
@@ -158,6 +169,15 @@ export class Sidebar {
 
   protected toggleGroup(item: NavItem): void {
     this.expandedGroups.update((g) => ({ ...g, [item.id]: !g[item.id] }));
+  }
+
+  /** A section with no explicit state yet starts expanded. */
+  protected isSectionExpanded(section: NavSection): boolean {
+    return this.expandedSections()[section.id] !== false;
+  }
+
+  protected toggleSection(section: NavSection): void {
+    this.expandedSections.update((g) => ({ ...g, [section.id]: !this.isSectionExpanded(section) }));
   }
 
   protected go(item: NavItem): void {

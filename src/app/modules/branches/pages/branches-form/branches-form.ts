@@ -1,11 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  inject,
+  signal,
+} from "@angular/core";
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { TranslateModule } from "@ngx-translate/core";
 
+import { HasUnsavedChanges } from "@core/guards/unsaved-changes.guard";
 import { LanguageService } from "@core/services/language.service";
 import { BreadcrumbService } from "../../../../layout/main-layout/components/header/breadcrumb.service";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
+import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
 import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
 import { FloatLabelInput } from "@shared/components/float-label-input/float-label-input";
 import { PageHeaderComponent } from "@shared/components/page-header/page-header.component";
@@ -75,12 +84,13 @@ const DAY_ERRORS: Record<string, string> = {
     SwitchComponent,
     SkeletonComponent,
     FailedStateComponent,
+    ConfirmModalComponent,
   ],
   templateUrl: "./branches-form.html",
   styleUrl: "./branches-form.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BranchesForm {
+export class BranchesForm implements HasUnsavedChanges {
   // Dependencies
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
@@ -223,13 +233,19 @@ export class BranchesForm {
 
       const id = this.branchId;
       this.branchesService.updateBranch(id, payload).subscribe((ok) => {
-        if (ok) this.router.navigate([LIST_ROUTE, id]);
+        if (ok) {
+          this.form.markAsPristine();
+          this.router.navigate([LIST_ROUTE, id]);
+        }
       });
       return;
     }
 
     this.branchesService.createBranch(payload).subscribe((id) => {
-      if (id !== null) this.router.navigate([LIST_ROUTE, id]);
+      if (id !== null) {
+        this.form.markAsPristine();
+        this.router.navigate([LIST_ROUTE, id]);
+      }
     });
   }
 
@@ -237,5 +253,42 @@ export class BranchesForm {
     this.router.navigate(
       this.isEditMode() && this.branchId !== null ? [LIST_ROUTE, this.branchId] : [LIST_ROUTE],
     );
+  }
+
+  // ----- leaving with unsaved changes -----
+
+  /** The "Leave without saving?" dialog is open. */
+  protected readonly leaveOpen = signal(false);
+  private answerLeave: ((leave: boolean) => void) | null = null;
+
+  /** Asked by `unsavedChangesGuard` before the route changes. */
+  canLeave(): boolean | Promise<boolean> {
+    if (!this.form.dirty) return true;
+    return new Promise<boolean>((resolve) => {
+      this.answerLeave = resolve;
+      this.leaveOpen.set(true);
+    });
+  }
+
+  protected leave(): void {
+    this.settleLeave(true);
+  }
+
+  protected stay(): void {
+    this.settleLeave(false);
+  }
+
+  private settleLeave(leave: boolean): void {
+    this.leaveOpen.set(false);
+    this.answerLeave?.(leave);
+    this.answerLeave = null;
+  }
+
+  /** Closing or reloading the tab: the browser shows its own "Leave site?" box (it picks the words). */
+  @HostListener("window:beforeunload", ["$event"])
+  protected warnBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!this.form.dirty) return;
+    event.preventDefault();
+    event.returnValue = "";
   }
 }

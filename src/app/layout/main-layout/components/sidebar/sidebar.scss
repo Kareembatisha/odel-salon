@@ -96,6 +96,23 @@
     font-weight: v.$fw-medium;
     letter-spacing: v.$ls-wide;
   }
+  &__label--toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+    transition: color v.$transition-normal;
+    &:hover {
+      color: v.$sidebar-text-strong;
+    }
+    .sb__chevron {
+      font-size: 10px;
+    }
+  }
   &__rule {
     margin: v.$space-1 v.$space-3;
     border: 0;

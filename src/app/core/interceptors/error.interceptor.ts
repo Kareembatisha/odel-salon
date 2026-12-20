@@ -9,53 +9,21 @@ import {
 import { inject, Injector, runInInjectionContext } from "@angular/core";
 import { Router } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
-import {
-  BehaviorSubject,
-  Observable,
-  Subject,
-  catchError,
-  filter,
-  finalize,
-  map,
-  race,
-  switchMap,
-  take,
-  throwError,
-  timeout,
-  TimeoutError,
-} from "rxjs";
+import { Observable, catchError, switchMap, throwError, timeout, TimeoutError } from "rxjs";
 
 import { NotificationService } from "../services/notification.service";
 import { ErrorLoggingService } from "../services/error-logging.service";
-import { AUTH_REPOSITORY } from "../../modules/auth/repository/auth.repository";
 import { AuthService } from "../../modules/auth/service/auth.service";
 import { ApiErrors } from "@shared/model/api_response.model";
 import { parseRetryAfterMs } from "./retry-strategy.util";
 
-const REFRESH_TOKEN_KEY = "odl_refresh_token";
+// Matches AuthService's own key — read directly because `refreshToken()`
+// (see below) only *persists* the new token; it doesn't hand it back.
+const ACCESS_TOKEN_KEY = "odl_access_token";
 
 // URL segment used to detect the refresh-token call itself, so we never
 // try to "refresh the refresh" and loop forever.
 const REFRESH_URL_SEGMENT = "/auth/refresh-token";
-
-/**
- * Module-level (singleton) state shared across every request that flows
- * through this interceptor. A single in-flight refresh call is shared by
- * all requests that 401 concurrently, instead of firing one refresh call
- * per failed request.
- */
-let isRefreshing = false;
-const refreshedAccessToken$ = new BehaviorSubject<string | null>(null);
-/**
- * Signals a failed refresh to any requests currently queued waiting for a
- * new token (see the "already refreshing" branch of handleUnauthorized).
- * Without this, refreshedAccessToken$.next(null) on failure was silently
- * filtered out by those waiters (they only look for non-null tokens), so
- * they hung forever instead of erroring out — the request that triggered
- * the refresh correctly got forceLogout()'d, but every other concurrent
- * 401'd request just sat in a perpetual loading state.
- */
-const refreshFailed$ = new Subject<unknown>();
 
 // No request was reliably timing out anywhere in the app before this —
 // grepped for `timeout(`/`retry(` under core/ and found nothing. A stuck
@@ -151,14 +119,11 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         // The refresh-token endpoint itself returned 401 -> refresh token
         // is dead, nothing left to do but sign the user out.
         if (req.url.includes(REFRESH_URL_SEGMENT)) {
-          isRefreshing = false;
           forceLogout(notify, router, authService);
           return throwError(() => err);
         }
 
-        return runInInjectionContext(injector, () =>
-          handleUnauthorized(req, next, notify, router, authService),
-        );
+        return handleUnauthorized(req, next, notify, router, authService);
       }
 
       const translate = runInInjectionContext(injector, () => inject(TranslateService));
@@ -170,8 +135,14 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
 /**
  * Attempts a silent token refresh and retries the original request.
- * If a refresh is already in flight, the request waits for it instead of
- * triggering a second refresh call.
+ *
+ * Goes through `AuthService.refreshToken()` — the SAME single-flight,
+ * de-duplicated call the notification hub and RolesService use. A request
+ * that 401s while a refresh triggered by one of those is already running
+ * shares that exact call instead of firing a competing one: the backend
+ * issues single-use refresh tokens, so two independent refresh calls
+ * racing each other means the second is rejected outright, forcing a
+ * logout even though the session was actually fine.
  */
 function handleUnauthorized(
   req: HttpRequest<unknown>,
@@ -180,87 +151,25 @@ function handleUnauthorized(
   router: Router,
   authService: AuthService,
 ): Observable<HttpEvent<unknown>> {
-  // Via the DI token (not the concrete `AuthApiRepository`), so this honors
-  // `environment.useMock` exactly like every other repository in the app —
-  // it used to inject `AuthApiRepository` directly, which meant a silent
-  // refresh always called the real backend even in mock mode, with a
-  // refresh token the real backend never issued and always rejects.
-  const authRepository = inject(AUTH_REPOSITORY);
-
-  if (!isRefreshing) {
-    isRefreshing = true;
-    refreshedAccessToken$.next(null);
-
-    const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
-    if (!refreshToken) {
-      isRefreshing = false;
-      forceLogout(notify, router, authService);
-      const err = new HttpErrorResponse({
-        status: HttpStatusCode.Unauthorized,
-      });
-      refreshFailed$.next(err);
-      return throwError(() => err);
-    }
-
-    return authRepository.refreshToken({ refreshToken }).pipe(
-      map((res) => {
-        const newAccessToken = res.data?.accessToken;
-        if (!newAccessToken) {
-          throw new Error("Refresh token response missing accessToken");
-        }
-
-        // Keeps localStorage + AuthService's signals (role/permissions
-        // included) in sync in one place — see applyRefreshedSession()'s
-        // doc comment for why this matters here specifically.
-        authService.applyRefreshedSession(
-          newAccessToken,
-          res.data?.refreshToken ?? null,
-          res.data?.role ?? "",
-          res.data?.permissions ?? [],
-        );
-        refreshedAccessToken$.next(newAccessToken);
-
-        return newAccessToken;
-      }),
-      catchError((refreshErr) => {
-        // Refresh call failed (expired/invalid refresh token, network, etc.)
-        // -> warn the user, send them back to login, and unblock any
-        // other requests that were queued waiting for this same refresh.
-        //
-        // This catchError sits BEFORE the retry's switchMap on purpose: it
-        // must only ever see errors from the refresh call itself. It used
-        // to wrap the retried original request too, so *any* failure of
-        // that retry — a plain 500, a dropped connection, even an
-        // unrelated second 401 — was treated as "the refresh failed" and
-        // forced the user back to login, even though the refresh had just
-        // succeeded and the session was perfectly valid. Scoping it here
-        // means a failed retry now propagates to its caller like any other
-        // request error, with no bogus logout.
+  return authService.refreshToken().pipe(
+    switchMap((success) => {
+      if (!success) {
         forceLogout(notify, router, authService);
-        refreshFailed$.next(refreshErr);
-        return throwError(() => refreshErr);
-      }),
-      switchMap((newAccessToken) => next(cloneWithToken(req, newAccessToken))),
-      finalize(() => {
-        isRefreshing = false;
-      }),
-    );
-  }
+        return throwError(
+          () => new HttpErrorResponse({ status: HttpStatusCode.Unauthorized }),
+        );
+      }
 
-  // A refresh is already in progress: wait for it to finish, then retry
-  // this request with the freshly issued access token — or, if that
-  // in-flight refresh ends up failing, propagate the failure here too
-  // instead of waiting forever for a token that will never arrive.
-  return race(
-    refreshedAccessToken$.pipe(
-      filter((token): token is string => token !== null),
-      take(1),
-      switchMap((token) => next(cloneWithToken(req, token))),
-    ),
-    refreshFailed$.pipe(
-      take(1),
-      switchMap((err) => throwError(() => err)),
-    ),
+      const newAccessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
+      if (!newAccessToken) {
+        forceLogout(notify, router, authService);
+        return throwError(
+          () => new HttpErrorResponse({ status: HttpStatusCode.Unauthorized }),
+        );
+      }
+
+      return next(cloneWithToken(req, newAccessToken));
+    }),
   );
 }
 
@@ -282,7 +191,6 @@ function forceLogout(notify: NotificationService, router: Router, authService: A
   // auth state (localStorage + signals) consistent in one call, and still
   // fires the same `storage` event other tabs rely on for cross-tab sync.
   authService.clearSession();
-  refreshedAccessToken$.next(null);
 
   notify.warning("ERRORS.SESSION_EXPIRED");
   router.navigate(["/login"]);

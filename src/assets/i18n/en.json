@@ -135,6 +135,7 @@
     "SKIP_TO_CONTENT": "Skip to content",
     "NOTIFICATIONS": "Notifications",
     "LANGUAGE": "Change language",
+    "SWITCH_LANGUAGE": "Switch to {{lang}}",
     "THEME": "Toggle dark mode",
     "THEME_LIGHT": "Switch to light mode",
     "THEME_DARK": "Switch to dark mode",
@@ -327,7 +328,8 @@
       "ROLE": "Filter by role",
       "STATUS": "Filter by status",
       "ALL_ROLES": "All roles",
-      "ALL_STATUSES": "All statuses"
+      "ALL_STATUSES": "All statuses",
+      "CLEAR": "Clear filters"
     },
     "FORM": {
       "ROLE": "Role",
@@ -341,7 +343,11 @@
       "CREATE_TITLE": "New user",
       "CREATE_SUBTITLE": "They can sign in right away with this email and password.",
       "EDIT_TITLE": "Edit user",
-      "EDIT_SUBTITLE": "Update details, role or password."
+      "EDIT_SUBTITLE": "Update details, role or password.",
+      "LEAVE_TITLE": "Discard this user?",
+      "LEAVE_MESSAGE": "You have unsaved changes. They will be lost.",
+      "LEAVE_CONFIRM": "Discard",
+      "LEAVE_STAY": "Keep editing"
     },
     "DELETE": {
       "TITLE_ONE": "Delete this user?",
@@ -421,7 +427,11 @@
       "INSTAPAY_ACCOUNT": "InstaPay account",
       "INSTAPAY_HINT": "e.g. odel.nasrcity@instapay",
       "WALLET_NUMBER": "Mobile wallet number",
-      "WALLET_HINT": "+201012345678"
+      "WALLET_HINT": "+201012345678",
+      "LEAVE_TITLE": "Leave without saving?",
+      "LEAVE_MESSAGE": "You have unsaved changes to this branch. They will be lost.",
+      "LEAVE_CONFIRM": "Leave",
+      "LEAVE_STAY": "Keep editing"
     },
     "DAYS": {
       "Saturday": "Saturday",
@@ -822,7 +832,11 @@
       "ALL_BRANCHES": "All branches",
       "ALL_BRANCHES_HINT": "Type the values once and apply them to every branch, then adjust any branch below.",
       "APPLY_ALL": "Apply to all",
-      "NOT_OFFERED_SHORT": "Not offered yet"
+      "NOT_OFFERED_SHORT": "Not offered yet",
+      "LEAVE_TITLE": "Leave without saving?",
+      "LEAVE_MESSAGE": "You have unsaved changes to this service. They will be lost.",
+      "LEAVE_CONFIRM": "Leave",
+      "LEAVE_STAY": "Keep editing"
     },
     "VALIDATION": {
       "NAME_AR_REQUIRED": "Enter the Arabic name",
@@ -988,7 +1002,8 @@
       "STOP_LABEL": "Stop offer {{name}}",
       "RESUME_LABEL": "Resume offer {{name}}",
       "EDIT_LABEL": "Edit offer {{name}}",
-      "DELETE_LABEL": "Delete offer {{name}}"
+      "DELETE_LABEL": "Delete offer {{name}}",
+      "DUPLICATE_LABEL": "Duplicate {{name}} to another branch"
     },
     "PRICE": {
       "REGULAR": "Regular",
@@ -1050,9 +1065,13 @@
       "CREATE_SUBTITLE": "Discount a bundle of this branch’s services for a period.",
       "EDIT_TITLE": "Edit offer",
       "EDIT_SUBTITLE": "Change the dates, services, prices or banner.",
+      "DUPLICATE_TITLE": "Duplicate offer",
+      "DUPLICATE_SUBTITLE": "Pick the branch, then confirm its services and prices.",
       "CREATE": "Add offer",
       "BRANCH_NOTE_CREATE": "The offer will be added to this branch. It can’t be changed later.",
       "BRANCH_NOTE_EDIT": "An offer can’t move to another branch.",
+      "BRANCH_PICK": "Branch",
+      "DUPLICATE_NOTE": "The name and dates were copied. An offer can’t move between branches, so prices aren’t carried over — services here may differ, and their prices in this branch are different too.",
       "BANNER": "Banner",
       "BANNER_ADD": "Add banner",
       "BANNER_CHANGE": "Change banner",
@@ -2160,7 +2179,9 @@
     "KPI": {
       "REVENUE": "Revenue",
       "NO_LAST_WEEK": "Nothing last week to compare",
-      "VS_LAST_WEEK": "vs last week ({{amount}})"
+      "VS_LAST_WEEK": "vs last week ({{amount}})",
+      "HIDE_MONEY": "Hide amounts",
+      "SHOW_MONEY": "Show amounts"
     },
     "METRIC": {
       "MISSED_RATE": "Weekly missed rate",

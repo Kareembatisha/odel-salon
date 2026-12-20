@@ -8,7 +8,7 @@
     <div class="uf__phone">
       <app-float-label-select label="PROFILE.COUNTRY_CODE" [options]="countries()" formControlName="countryCode" />
       <app-float-label-input label="PROFILE.PHONE" type="tel" iconLeft="pi pi-phone" autocomplete="off"
-        [errorMessage]="error('phoneNumber')" formControlName="phoneNumber" />
+        [ltr]="true" [errorMessage]="error('phoneNumber')" formControlName="phoneNumber" />
     </div>
 
     <app-float-label-select label="USERS.FORM.ROLE" [options]="roleOptions()" [errorMessage]="error('roleId')" formControlName="roleId" />

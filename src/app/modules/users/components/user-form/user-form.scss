@@ -1,5 +1,12 @@
 @use "styles/variables" as v;
 
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .uf {
   display: flex;
   flex-direction: column;

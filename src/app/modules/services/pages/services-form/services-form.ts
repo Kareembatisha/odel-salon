@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  HostListener,
   Injector,
   afterNextRender,
   computed,
@@ -12,9 +13,11 @@ import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from "@angular
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { TranslateModule } from "@ngx-translate/core";
 
+import { HasUnsavedChanges } from "@core/guards/unsaved-changes.guard";
 import { LanguageService } from "@core/services/language.service";
 import { BreadcrumbService } from "../../../../layout/main-layout/components/header/breadcrumb.service";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
+import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
 import { EmptyStateComponent } from "@shared/components/empty-state/empty-state.component";
 import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
 import { FloatLabelInput } from "@shared/components/float-label-input/float-label-input";
@@ -96,12 +99,13 @@ const PRICE_ERRORS: Record<string, Record<string, string>> = {
     SkeletonComponent,
     FailedStateComponent,
     EmptyStateComponent,
+    ConfirmModalComponent,
   ],
   templateUrl: "./services-form.html",
   styleUrl: "./services-form.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ServicesForm {
+export class ServicesForm implements HasUnsavedChanges {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -167,6 +171,7 @@ export class ServicesForm {
       this.servicesService.getBranchesForForm().subscribe((branches) => {
         this.branchInfo.set(branches);
         applyBranchesToForm(this.fb, this.form, branches);
+        this.syncAllBranchesDisabled();
         this.loading.set(false);
       });
       return;
@@ -180,8 +185,31 @@ export class ServicesForm {
       }
       this.branchInfo.set(service.branches);
       applyServiceToForm(this.fb, this.form, service);
+      this.syncAllBranchesDisabled();
       this.setBreadcrumbs(service);
     });
+  }
+
+  /**
+   * An Inactive branch's duration/price fields are locked — not just visually, but disabled
+   * controls, so they carry no validator and never block Save. Whatever is in them at that point
+   * (often nothing) only gets a real value the moment you reactivate the branch and type one in;
+   * `buildServicePayload` fills a technical placeholder behind the scenes if it's still empty.
+   */
+  private syncBranchDisabled(index: number): void {
+    const group = this.branchGroups.at(index);
+    const fields = ["durationMinutes", "regularPrice", "vipPrice", "homePrice"] as const;
+    const active = !!group.get("isActive")?.value;
+    for (const field of fields) {
+      const control = group.get(field);
+      if (!control) continue;
+      if (active) control.enable({ emitEvent: false });
+      else control.disable({ emitEvent: false });
+    }
+  }
+
+  private syncAllBranchesDisabled(): void {
+    this.branchGroups.controls.forEach((_, i) => this.syncBranchDisabled(i));
   }
 
   /** The route's static breadcrumb says "Edit service"; put the service name in the trail. */
@@ -303,6 +331,7 @@ export class ServicesForm {
     const group = this.branchGroups.at(index);
     group.patchValue({ isActive: on });
     group.markAsDirty();
+    this.syncBranchDisabled(index);
   }
 
   /** Copy one row's duration, prices, home and status onto every other branch. */
@@ -321,6 +350,7 @@ export class ServicesForm {
       group.get("homePrice")?.updateValueAndValidity();
       group.markAsDirty();
     });
+    this.syncAllBranchesDisabled();
   }
 
   // ── Actions ──────────────────────────────────────────
@@ -338,13 +368,19 @@ export class ServicesForm {
 
     if (this.serviceId !== null) {
       this.servicesService.updateService(this.serviceId, payload).subscribe((ok) => {
-        if (ok) void this.router.navigate([LIST_ROUTE]);
+        if (ok) {
+          this.form.markAsPristine();
+          void this.router.navigate([LIST_ROUTE]);
+        }
       });
       return;
     }
 
     this.servicesService.createService(payload).subscribe((id) => {
-      if (id !== null) void this.router.navigate([LIST_ROUTE]);
+      if (id !== null) {
+        this.form.markAsPristine();
+        void this.router.navigate([LIST_ROUTE]);
+      }
     });
   }
 
@@ -361,5 +397,42 @@ export class ServicesForm {
 
   protected cancel(): void {
     void this.router.navigate([LIST_ROUTE]);
+  }
+
+  // ----- leaving with unsaved changes -----
+
+  /** The "Leave without saving?" dialog is open. */
+  protected readonly leaveOpen = signal(false);
+  private answerLeave: ((leave: boolean) => void) | null = null;
+
+  /** Asked by `unsavedChangesGuard` before the route changes. */
+  canLeave(): boolean | Promise<boolean> {
+    if (!this.form.dirty) return true;
+    return new Promise<boolean>((resolve) => {
+      this.answerLeave = resolve;
+      this.leaveOpen.set(true);
+    });
+  }
+
+  protected leave(): void {
+    this.settleLeave(true);
+  }
+
+  protected stay(): void {
+    this.settleLeave(false);
+  }
+
+  private settleLeave(leave: boolean): void {
+    this.leaveOpen.set(false);
+    this.answerLeave?.(leave);
+    this.answerLeave = null;
+  }
+
+  /** Closing or reloading the tab: the browser shows its own "Leave site?" box (it picks the words). */
+  @HostListener("window:beforeunload", ["$event"])
+  protected warnBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!this.form.dirty) return;
+    event.preventDefault();
+    event.returnValue = "";
   }
 }

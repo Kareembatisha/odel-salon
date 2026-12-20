@@ -95,6 +95,9 @@
       }
 
       <div class="offer__actions">
+        @if (canDuplicate()) {
+          <app-button variant="ghost" size="sm" iconClass="pi pi-copy" [ariaLabel]="duplicateLabel()" (clicked)="duplicate.emit(offer())" />
+        }
         @if (canEdit()) {
           <app-button variant="ghost" size="sm" iconClass="pi pi-pencil" [ariaLabel]="editLabel()" (clicked)="edit.emit(offer())" />
         }

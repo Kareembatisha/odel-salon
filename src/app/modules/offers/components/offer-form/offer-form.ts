@@ -7,6 +7,7 @@ import {
   OnInit,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -24,6 +25,7 @@ import { startWith } from "rxjs";
 
 import { NotificationService } from "@core/services/notification.service";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
+import { FilterOption } from "@shared/components/filter-select/filter-select.component";
 import { FloatLabelInput } from "@shared/components/float-label-input/float-label-input";
 import { createPreviewUrl, revokePreviewUrl } from "@shared/utils/image-preview.util";
 import { maxTrimmedLength, notBlank } from "@shared/validators/text.validators";
@@ -96,14 +98,34 @@ export class OfferForm implements OnInit {
    */
   readonly services = input<ServiceOption[]>([]);
   readonly saving = input<boolean>(false);
+  /**
+   * Set only when this create-mode form was opened as "duplicate to another branch": the source
+   * offer whose name / dates / max bookings were copied in. The branch becomes pickable (prices
+   * and services are NOT copied — they are branch-specific, so the user re-confirms them here).
+   */
+  readonly duplicateFrom = input<OfferDetails | null>(null);
+  /** Every branch, for the picker shown only while duplicating. */
+  readonly branchOptions = input<FilterOption[]>([]);
 
   /** {@link CreateOfferPayload} in create mode, {@link UpdateOfferPayload} in edit mode. */
   readonly submitted = output<CreateOfferPayload | UpdateOfferPayload>();
   readonly cancelled = output<void>();
+  /** The branch picker (duplicate only) changed — the parent reloads that branch's services. */
+  readonly branchChanged = output<number>();
 
   protected readonly accept = OFFER_IMAGE_ACCEPT;
   /** Cairo's "today" when the form opened — the earliest start date of a new offer. */
   protected readonly today = cairoToday();
+
+  // ── Branch (editable only while duplicating) ─────────
+  protected readonly pickedBranchId = signal(0);
+
+  protected onBranchPick(event: Event): void {
+    const id = Number((event.target as HTMLSelectElement).value);
+    if (!Number.isInteger(id) || id <= 0) return;
+    this.pickedBranchId.set(id);
+    this.branchChanged.emit(id);
+  }
 
   // ── Service selection ────────────────────────────────
   protected readonly selected = signal<number[]>([]);
@@ -215,9 +237,33 @@ export class OfferForm implements OnInit {
     this.form.controls.startDate.valueChanges
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => this.form.controls.endDate.updateValueAndValidity());
+
+    // While duplicating, picking a different branch changes which services are even valid —
+    // drop any copied-over selection the new branch doesn't actually offer.
+    effect(() => {
+      if (!this.duplicateFrom()) return;
+      const active = new Set(this.services().map((s) => s.id));
+      this.selected.update((ids) => ids.filter((id) => active.has(id)));
+    });
   }
 
   ngOnInit(): void {
+    this.pickedBranchId.set(this.branchId());
+
+    const dup = this.duplicateFrom();
+    if (this.mode() === "create" && dup) {
+      const active = new Set(this.services().map((s) => s.id));
+      this.selected.set(dup.services.map((s) => s.serviceId).filter((id) => active.has(id)));
+      this.form.patchValue({
+        nameAr: dup.nameAr,
+        nameEn: dup.nameEn,
+        startDate: this.today,
+        endDate: dup.endDate && dup.endDate >= this.today ? dup.endDate : "",
+        maxBookings: dup.maxBookings === null ? "" : String(dup.maxBookings),
+      });
+      return;
+    }
+
     const d = this.details();
     if (this.mode() !== "edit" || !d) {
       // A new offer starts today unless told otherwise.
@@ -353,7 +399,7 @@ export class OfferForm implements OnInit {
 
     this.submitted.emit(
       this.mode() === "create"
-        ? { branchId: this.branchId(), ...body }
+        ? { branchId: this.pickedBranchId() || this.branchId(), ...body }
         : { ...body, removeImage: this.removeImage() },
     );
   }

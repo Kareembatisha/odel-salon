@@ -225,6 +225,36 @@
       font-weight: v.$fw-semibold;
     }
   }
+  &__head-title {
+    display: inline-flex;
+    align-items: center;
+    gap: v.$space-2;
+  }
+}
+
+.money-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  background: transparent;
+  border: 0;
+  border-radius: v.$radius-full;
+  color: v.$text-muted;
+  cursor: pointer;
+  transition:
+    background v.$transition-fast,
+    color v.$transition-fast;
+
+  &:hover {
+    background: v.$surface-hover;
+    color: v.$text;
+  }
+  &[aria-pressed="true"] {
+    color: v.$primary-text;
+  }
 }
 .pill {
   padding: 2px v.$space-3;

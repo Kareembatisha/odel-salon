@@ -70,6 +70,7 @@ export const MAIN_ROUTES: Routes = [
   {
     path: "branches/new",
     canActivate: [permissionGuard],
+    canDeactivate: [unsavedChangesGuard],
     data: {
       permission: PERMISSIONS.Branch.Create,
       breadcrumb: "BRANCHES.FORM.CREATE_TITLE",
@@ -80,6 +81,7 @@ export const MAIN_ROUTES: Routes = [
   {
     path: "branches/:id/edit",
     canActivate: [permissionGuard],
+    canDeactivate: [unsavedChangesGuard],
     data: {
       permission: PERMISSIONS.Branch.Edit,
       breadcrumb: "BRANCHES.FORM.EDIT_TITLE",
@@ -324,6 +326,7 @@ export const MAIN_ROUTES: Routes = [
   {
     path: "services/new",
     canActivate: [permissionGuard],
+    canDeactivate: [unsavedChangesGuard],
     data: {
       permission: PERMISSIONS.Service.Create,
       breadcrumb: ["LAYOUT.NAV.SERVICES", "SERVICES.FORM.CREATE_TITLE"],
@@ -334,6 +337,7 @@ export const MAIN_ROUTES: Routes = [
   {
     path: "services/:id/edit",
     canActivate: [permissionGuard],
+    canDeactivate: [unsavedChangesGuard],
     data: {
       permission: PERMISSIONS.Service.Edit,
       breadcrumb: ["LAYOUT.NAV.SERVICES", "SERVICES.FORM.EDIT_TITLE"],

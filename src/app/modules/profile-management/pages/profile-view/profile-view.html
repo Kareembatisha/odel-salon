@@ -70,7 +70,7 @@
               <div class="phone">
                 <app-float-label-select label="PROFILE.COUNTRY_CODE" [options]="countryOptions()" formControlName="countryCode" />
                 <app-float-label-input label="PROFILE.PHONE" type="tel" iconLeft="pi pi-phone" autocomplete="tel-national"
-                  [errorMessage]="fieldError('phoneNumber')" formControlName="phoneNumber" />
+                  [ltr]="true" [errorMessage]="fieldError('phoneNumber')" formControlName="phoneNumber" />
               </div>
 
               <div class="actions">

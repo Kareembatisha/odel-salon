@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  HostListener,
   OnInit,
   computed,
   inject,
   signal,
+  viewChild,
 } from "@angular/core";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -103,6 +105,11 @@ export class UsersList implements OnInit {
 
   protected readonly selection = signal<Array<string | number>>([]);
 
+  protected readonly isFiltered = computed(() => {
+    const q = this.query();
+    return !!q.search || q.roleId !== undefined || q.status !== undefined;
+  });
+
   // ── Drawer (create / edit) ───────────────────────────
   protected readonly drawerOpen = signal(false);
   protected readonly drawerMode = signal<"create" | "edit">("create");
@@ -110,6 +117,9 @@ export class UsersList implements OnInit {
   protected readonly drawerLoading = signal(false);
   /** Bumped on every open / close so a slow details response can't hijack a newer drawer. */
   private drawerToken = 0;
+  private readonly userFormRef = viewChild(UserForm);
+  /** Confirms before the drawer closes a form with unsaved edits. */
+  protected readonly leaveOpen = signal(false);
 
   // ── Delete confirmation ──────────────────────────────
   protected readonly pendingDelete = signal<UserListItem[]>([]);
@@ -153,9 +163,15 @@ export class UsersList implements OnInit {
     this.users.load();
   }
 
+  protected clearFilters(): void {
+    this.selection.set([]);
+    this.users.setFilters({ search: undefined, roleId: undefined, status: undefined });
+  }
+
   // ── Create / edit ────────────────────────────────────
   protected openCreate(): void {
     if (!this.canCreate()) return;
+    this.leaveOpen.set(false);
     this.drawerToken++;
     this.drawerMode.set("create");
     this.editDetails.set(null);
@@ -165,6 +181,7 @@ export class UsersList implements OnInit {
 
   protected openEdit(user: UserListItem): void {
     if (!this.canEdit()) return;
+    this.leaveOpen.set(false);
     const token = ++this.drawerToken;
     this.drawerMode.set("edit");
     this.editDetails.set(null);
@@ -178,9 +195,35 @@ export class UsersList implements OnInit {
     });
   }
 
+  /** Asks first if the open form has edits that would be lost; otherwise closes right away. */
   protected closeDrawer(): void {
+    if (this.userFormRef()?.dirty()) {
+      this.leaveOpen.set(true);
+      return;
+    }
+    this.forceCloseDrawer();
+  }
+
+  private forceCloseDrawer(): void {
     this.drawerToken++;
     this.drawerOpen.set(false);
+  }
+
+  protected confirmLeave(): void {
+    this.leaveOpen.set(false);
+    this.forceCloseDrawer();
+  }
+
+  protected cancelLeave(): void {
+    this.leaveOpen.set(false);
+  }
+
+  /** Closing or reloading the tab while the drawer holds unsaved edits: the browser's own warning. */
+  @HostListener("window:beforeunload", ["$event"])
+  protected warnBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!this.drawerOpen() || !this.userFormRef()?.dirty()) return;
+    event.preventDefault();
+    event.returnValue = "";
   }
 
   protected onSubmitted(payload: CreateUserPayload | UpdateUserPayload): void {
@@ -190,7 +233,7 @@ export class UsersList implements OnInit {
       if (!this.canCreate()) return;
       this.users
         .createUser(payload as CreateUserPayload)
-        .subscribe((ok) => ok && this.closeDrawer());
+        .subscribe((ok) => ok && this.forceCloseDrawer());
       return;
     }
 
@@ -198,7 +241,7 @@ export class UsersList implements OnInit {
     if (!details || !this.canEdit()) return;
     this.users
       .updateUser(details.id, payload as UpdateUserPayload)
-      .subscribe((ok) => ok && this.closeDrawer());
+      .subscribe((ok) => ok && this.forceCloseDrawer());
   }
 
   // ── Status ───────────────────────────────────────────

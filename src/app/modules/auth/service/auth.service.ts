@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
-import { Observable, catchError, finalize, map, of, tap } from "rxjs";
+import { Observable, catchError, finalize, map, of, shareReplay, tap } from "rxjs";
 
 import { ApiResponse } from "@shared/model/api_response.model";
 import { NotificationService } from "@core/services/notification.service";
@@ -49,6 +49,8 @@ export class AuthService {
   private readonly _currentUser = signal<AuthUser | null>(null);
   private readonly _role = signal<string | null>(null);
   private readonly _permissions = signal<string[]>([]);
+  /** The in-flight shared refresh call, while one is running — see refreshToken(). */
+  private _refreshInFlight: Observable<boolean> | null = null;
 
   // UI state signals - exposed as readonly for components
   readonly loading = this._loading.asReadonly();
@@ -132,8 +134,20 @@ export class AuthService {
     );
   }
 
-  /** POST /auth/refresh-token */
+  /**
+   * POST /auth/refresh-token — shared by every caller in the app (the error interceptor's silent
+   * 401 retry, the notification hub's `accessTokenFactory`, RolesService after a self-edit…).
+   *
+   * At most one refresh call is ever in flight: a caller that arrives while one is already running
+   * gets the SAME observable instead of firing a second one. Without this, two places noticing the
+   * token looks expired at the same moment (e.g. a REST call 401-ing right as the notification hub
+   * tries to connect) each sent their own refresh with the same soon-to-be-consumed refresh token —
+   * the backend treats it as single-use, so the second call got a flat 401 and forced a logout even
+   * though the first had just succeeded and the session was perfectly fine.
+   */
   refreshToken(): Observable<boolean> {
+    if (this._refreshInFlight) return this._refreshInFlight;
+
     const refreshToken = this.getStoredRefreshToken();
     if (!refreshToken) {
       this._hasError.set(true);
@@ -141,7 +155,7 @@ export class AuthService {
     }
 
     this.beginRequest();
-    return this.repository.refreshToken({ refreshToken }).pipe(
+    const shared = this.repository.refreshToken({ refreshToken }).pipe(
       map((res) => {
         // Same class of bug as login(): mapToSuccessFlag() would report
         // success on any non-throwing response, even one with no new
@@ -167,8 +181,15 @@ export class AuthService {
         this._hasError.set(true);
         return of(false);
       }),
-      finalize(() => this._loading.set(false)),
+      finalize(() => {
+        this._loading.set(false);
+        // Done (success or fail) — the next caller starts a fresh call instead of replaying this.
+        this._refreshInFlight = null;
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
     );
+    this._refreshInFlight = shared;
+    return shared;
   }
 
   /**
@@ -271,39 +292,6 @@ export class AuthService {
   /** True if the current user's role matches `role`. */
   hasRole(role: string): boolean {
     return this._role() === role;
-  }
-
-  /**
-   * Applies a freshly refreshed access/refresh token (+ role/permissions)
-   * to both localStorage and the in-memory signals.
-   *
-   * Exists as a public entry point specifically for the error interceptor:
-   * `handleUnauthorized()` there calls `AuthApiRepository.refreshToken()`
-   * directly (it has to — it needs the raw HTTP call outside the
-   * loading()/hasError() UI-state plumbing that `AuthService.refreshToken()`
-   * wraps it in), which previously meant it only ever wrote the two token
-   * keys to localStorage and never touched role/permissions or this
-   * service's signals at all. That left three different kinds of drift
-   * after any interceptor-triggered silent refresh:
-   *   - localStorage.odl_role / odl_permissions going stale, and
-   *   - `role()` / `permissions()` signals never updating in the *current*
-   *     tab even though the server just sent fresher values, and
-   *   - `permissionGuard` checks against those stale signals afterward.
-   * Routing both refresh paths (AuthService.refreshToken() for
-   * component-initiated calls, and this method for the interceptor's
-   * silent 401 retry) through the same persistence logic keeps them in
-   * sync.
-   */
-  applyRefreshedSession(
-    accessToken: string,
-    refreshToken: string | null,
-    role: string,
-    permissions: string[],
-  ): void {
-    this.persistTokens(accessToken, refreshToken);
-    this.persistRoleAndPermissions(role, permissions);
-    this._role.set(role);
-    this._permissions.set(permissions);
   }
 
   /**

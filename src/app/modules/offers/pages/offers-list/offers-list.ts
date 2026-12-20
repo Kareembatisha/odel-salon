@@ -184,6 +184,23 @@ export class OffersList implements OnInit {
   protected readonly serviceOptions = signal<ServiceOption[]>([]);
   /** Branch of the offer being created / edited (create: the selected one, edit: the offer's own). */
   protected readonly drawerBranchId = signal<number | null>(null);
+  /** Set only when the create drawer was opened as "duplicate to another branch". */
+  protected readonly duplicateFrom = signal<OfferDetails | null>(null);
+
+  protected readonly drawerTitleKey = computed(() =>
+    this.duplicateFrom()
+      ? "OFFERS.FORM.DUPLICATE_TITLE"
+      : this.drawerMode() === "create"
+        ? "OFFERS.FORM.CREATE_TITLE"
+        : "OFFERS.FORM.EDIT_TITLE",
+  );
+  protected readonly drawerSubtitleKey = computed(() =>
+    this.duplicateFrom()
+      ? "OFFERS.FORM.DUPLICATE_SUBTITLE"
+      : this.drawerMode() === "create"
+        ? "OFFERS.FORM.CREATE_SUBTITLE"
+        : "OFFERS.FORM.EDIT_SUBTITLE",
+  );
 
   /** Bumped on every open / close so a slow response for a drawer that was closed or replaced is dropped. */
   private drawerToken = 0;
@@ -248,6 +265,7 @@ export class OffersList implements OnInit {
     this.drawerMode.set("create");
     this.drawerBranchId.set(branchId);
     this.editDetails.set(null);
+    this.duplicateFrom.set(null);
     this.serviceOptions.set([]);
     this.drawerLoading.set(true);
     this.drawerOpen.set(true);
@@ -259,6 +277,49 @@ export class OffersList implements OnInit {
     });
   }
 
+  /** Opens the create drawer prefilled from an existing offer, letting the user pick the branch. */
+  protected openDuplicate(offer: OfferListItem): void {
+    if (!this.canCreate()) return;
+
+    const token = ++this.drawerToken;
+    this.drawerMode.set("create");
+    this.editDetails.set(null);
+    this.duplicateFrom.set(null);
+    this.serviceOptions.set([]);
+    this.drawerLoading.set(true);
+    this.drawerOpen.set(true);
+
+    this.offersService.getOffer(offer.id).subscribe((details) => {
+      if (token !== this.drawerToken) return;
+      if (!details) {
+        this.drawerLoading.set(false);
+        this.drawerOpen.set(false);
+        return;
+      }
+      // Default to another branch, if there is one — the point is to move the offer, not repeat it.
+      const destBranchId =
+        this.offersService.branches().find((b) => b.id !== offer.branchId)?.id ?? offer.branchId;
+      this.drawerBranchId.set(destBranchId);
+      this.duplicateFrom.set(details);
+
+      this.servicesService.loadServiceOptions(destBranchId).subscribe((options) => {
+        if (token !== this.drawerToken) return;
+        this.serviceOptions.set(options);
+        this.drawerLoading.set(false);
+      });
+    });
+  }
+
+  /** The duplicate drawer's branch picker changed — load that branch's services instead. */
+  protected onDrawerBranchChanged(branchId: number): void {
+    const token = this.drawerToken;
+    this.drawerBranchId.set(branchId);
+    this.servicesService.loadServiceOptions(branchId).subscribe((options) => {
+      if (token !== this.drawerToken) return;
+      this.serviceOptions.set(options);
+    });
+  }
+
   protected openEdit(offer: OfferListItem): void {
     if (!this.canEdit()) return;
 
@@ -266,6 +327,7 @@ export class OffersList implements OnInit {
     this.drawerMode.set("edit");
     this.drawerBranchId.set(offer.branchId);
     this.editDetails.set(null);
+    this.duplicateFrom.set(null);
     this.serviceOptions.set([]);
     this.drawerLoading.set(true);
     this.drawerOpen.set(true);
@@ -312,6 +374,7 @@ export class OffersList implements OnInit {
   protected closeDrawer(): void {
     this.drawerToken++;
     this.drawerOpen.set(false);
+    this.duplicateFrom.set(null);
   }
 
   protected onSubmitted(payload: CreateOfferPayload | UpdateOfferPayload): void {

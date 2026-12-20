@@ -57,6 +57,7 @@ describe("BarbersAttendance", () => {
   const present = (li: HTMLElement) =>
     li.querySelector<HTMLButtonElement>(".choice__btn--present")!;
   const absent = (li: HTMLElement) => li.querySelector<HTMLButtonElement>(".choice__btn--absent")!;
+  const summaryLabel = () => el().querySelector(".summary")?.getAttribute("aria-label") ?? "";
   const select = () => el().querySelector<HTMLSelectElement>("app-filter-select select")!;
 
   async function open() {
@@ -119,7 +120,7 @@ describe("BarbersAttendance", () => {
   it("shows today's date and how many barbers are present", async () => {
     await open();
 
-    expect(text()).toContain("1 of 3 present");
+    expect(summaryLabel()).toContain("1 of 3 present");
     const year = cairoToday().slice(0, 4);
     expect(el().querySelector(".today")?.textContent).toContain(year);
   });
@@ -139,7 +140,7 @@ describe("BarbersAttendance", () => {
   it("explains the screen, and filters the cards with the All / Present / Absent tabs", async () => {
     await open();
 
-    expect(el().querySelector("details.guide")).not.toBeNull();
+    expect(el().querySelector(".guide-btn")).not.toBeNull();
     const tabs = Array.from(el().querySelectorAll<HTMLElement>("app-tabs [role=tab]"));
     expect(tabs).toHaveLength(3);
 
@@ -192,7 +193,7 @@ describe("BarbersAttendance", () => {
 
     expect(repo.puts).toEqual([{ barbers: [{ barberId: 11, isPresent: true }] }]);
     expect(repo.sheetCalls).toEqual([1, 1]); // opened + reloaded after the save
-    expect(text()).toContain("2 of 3 present");
+    expect(summaryLabel()).toContain("2 of 3 present");
     expect(present(items()[1]).getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -277,7 +278,7 @@ describe("BarbersAttendance", () => {
     expect(items().map((li) => li.querySelector(".card__name")?.textContent?.trim())).toEqual([
       "Barber 20",
     ]);
-    expect(text()).toContain("0 of 1 present");
+    expect(summaryLabel()).toContain("0 of 1 present");
   });
 
   it("clears the announcement when the branch changes", async () => {

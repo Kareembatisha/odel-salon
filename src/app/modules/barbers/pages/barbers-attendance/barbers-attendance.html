@@ -17,41 +17,16 @@
         [value]="branchId() !== null ? '' + branchId() : ''"
         (changed)="onBranch($event)"
       />
+      <button
+        type="button"
+        class="guide-btn"
+        [attr.aria-label]="'BARBERS.ATTENDANCE.GUIDE.TITLE' | translate"
+        (click)="guideOpen.set(true)"
+      >
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+      </button>
       <span class="today"><i class="pi pi-calendar" aria-hidden="true"></i>{{ dateLabel() }}</span>
     </div>
-
-    <!-- What this screen is for, in three steps. Open by default; collapse it once you know it. -->
-    <details class="odl-card guide" open>
-      <summary class="guide__head">
-        <i class="pi pi-info-circle guide__icon" aria-hidden="true"></i>
-        <span class="guide__title">{{ 'BARBERS.ATTENDANCE.GUIDE.TITLE' | translate }}</span>
-        <i class="pi pi-chevron-down guide__caret" aria-hidden="true"></i>
-      </summary>
-      <ol class="guide__steps">
-        <li class="guide__step">
-          <span class="guide__num u-num" aria-hidden="true">1</span>
-          <span>
-            <strong>{{ 'BARBERS.ATTENDANCE.GUIDE.STEP1_TITLE' | translate }}</strong>
-            {{ 'BARBERS.ATTENDANCE.GUIDE.STEP1_TEXT' | translate }}
-          </span>
-        </li>
-        <li class="guide__step">
-          <span class="guide__num u-num" aria-hidden="true">2</span>
-          <span>
-            <strong>{{ 'BARBERS.ATTENDANCE.GUIDE.STEP2_TITLE' | translate }}</strong>
-            {{ 'BARBERS.ATTENDANCE.GUIDE.STEP2_TEXT' | translate }}
-          </span>
-        </li>
-        <li class="guide__step">
-          <span class="guide__num u-num" aria-hidden="true">3</span>
-          <span>
-            <strong>{{ 'BARBERS.ATTENDANCE.GUIDE.STEP3_TITLE' | translate }}</strong>
-            {{ 'BARBERS.ATTENDANCE.GUIDE.STEP3_TEXT' | translate }}
-          </span>
-        </li>
-      </ol>
-      <p class="guide__note"><i class="pi pi-lock" aria-hidden="true"></i>{{ 'BARBERS.ATTENDANCE.GUIDE.LOCKED' | translate }}</p>
-    </details>
 
     <!-- Polite live region: there is no success toast, so this says what the last switch saved. -->
     <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement() }}</p>
@@ -84,34 +59,35 @@
         <div class="odl-card stale"><app-failed-state [compact]="true" (retry)="reload()" /></div>
       }
 
-      <!-- Today at a glance: how many are in, as a number and a bar. -->
-      <section class="odl-card summary" [attr.aria-label]="'BARBERS.ATTENDANCE.LIST_LABEL' | translate">
-        <svg
-          class="summary__ring"
-          width="56" height="56" viewBox="0 0 32 32"
-          role="progressbar"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          [attr.aria-valuenow]="percent()"
+      <!-- Today at a glance: how many are in, as a compact badge beside the tabs. -->
+      <div class="head-row">
+        <app-tabs
+          [tabs]="tabs()"
+          [value]="filter()"
+          [ariaLabel]="'BARBERS.ATTENDANCE.TABS.LABEL' | translate"
+          idPrefix="attendance-tab"
+          panelId="attendance-panel"
+          (changed)="onFilter($event)"
+        />
+        <span
+          class="summary"
           [attr.aria-label]="'BARBERS.ATTENDANCE.SUMMARY' | translate: { present: presentCount(), total: totalCount() }"
         >
-          <circle class="summary__ring-track" cx="16" cy="16" r="13" />
-          <circle class="summary__ring-fill" cx="16" cy="16" r="13" pathLength="100" [attr.stroke-dasharray]="percent() + ' 100'" />
-        </svg>
-        <div class="summary__text">
+          <svg
+            class="summary__ring"
+            width="28" height="28" viewBox="0 0 32 32"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="percent()"
+            aria-hidden="true"
+          >
+            <circle class="summary__ring-track" cx="16" cy="16" r="13" />
+            <circle class="summary__ring-fill" cx="16" cy="16" r="13" pathLength="100" [attr.stroke-dasharray]="percent() + ' 100'" />
+          </svg>
           <span class="summary__count u-num">{{ presentCount() }}<small>/{{ totalCount() }}</small></span>
-          <span class="summary__label">{{ 'BARBERS.ATTENDANCE.SUMMARY' | translate: { present: presentCount(), total: totalCount() } }}</span>
-        </div>
-      </section>
-
-      <app-tabs
-        [tabs]="tabs()"
-        [value]="filter()"
-        [ariaLabel]="'BARBERS.ATTENDANCE.TABS.LABEL' | translate"
-        idPrefix="attendance-tab"
-        panelId="attendance-panel"
-        (changed)="onFilter($event)"
-      />
+        </span>
+      </div>
 
       <div id="attendance-panel" role="tabpanel" tabindex="-1" [attr.aria-labelledby]="'attendance-tab-' + filter()" class="panel">
         @if (!visibleRows().length) {
@@ -183,3 +159,48 @@
     }
   }
 </div>
+
+@if (guideOpen()) {
+  <div class="backdrop" animate.leave="odl-leave-overlay" (click)="onGuideBackdrop($event)" role="presentation">
+    <div
+      class="guide-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="guide-title"
+      appFocusTrap
+      appFocusTrapInitial="button"
+      (appFocusTrapEscape)="guideOpen.set(false)"
+    >
+      <div class="guide-dialog__head">
+        <h2 id="guide-title" class="guide-dialog__title">{{ 'BARBERS.ATTENDANCE.GUIDE.TITLE' | translate }}</h2>
+        <button type="button" class="guide-dialog__close" [attr.aria-label]="'COMMON.CLOSE' | translate" (click)="guideOpen.set(false)">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </div>
+      <ol class="guide-dialog__steps">
+        <li class="guide-dialog__step">
+          <span class="guide-dialog__num u-num" aria-hidden="true">1</span>
+          <span>
+            <strong>{{ 'BARBERS.ATTENDANCE.GUIDE.STEP1_TITLE' | translate }}</strong>
+            {{ 'BARBERS.ATTENDANCE.GUIDE.STEP1_TEXT' | translate }}
+          </span>
+        </li>
+        <li class="guide-dialog__step">
+          <span class="guide-dialog__num u-num" aria-hidden="true">2</span>
+          <span>
+            <strong>{{ 'BARBERS.ATTENDANCE.GUIDE.STEP2_TITLE' | translate }}</strong>
+            {{ 'BARBERS.ATTENDANCE.GUIDE.STEP2_TEXT' | translate }}
+          </span>
+        </li>
+        <li class="guide-dialog__step">
+          <span class="guide-dialog__num u-num" aria-hidden="true">3</span>
+          <span>
+            <strong>{{ 'BARBERS.ATTENDANCE.GUIDE.STEP3_TITLE' | translate }}</strong>
+            {{ 'BARBERS.ATTENDANCE.GUIDE.STEP3_TEXT' | translate }}
+          </span>
+        </li>
+      </ol>
+      <p class="guide-dialog__note"><i class="pi pi-lock" aria-hidden="true"></i>{{ 'BARBERS.ATTENDANCE.GUIDE.LOCKED' | translate }}</p>
+    </div>
+  </div>
+}

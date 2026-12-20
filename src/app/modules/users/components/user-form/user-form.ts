@@ -60,6 +60,9 @@ export class UserForm implements OnInit {
   submitted = output<CreateUserPayload | UpdateUserPayload>();
   cancelled = output<void>();
 
+  /** Read by the parent drawer before it closes, to ask first if this would be lost. */
+  readonly dirty = computed(() => this.form.dirty);
+
   protected readonly changePassword = signal(false);
   protected readonly showPasswordFields = computed(
     () => this.mode() === "create" || this.changePassword(),

@@ -20,6 +20,18 @@
     padding: v.$space-4;
     flex: 1;
     min-width: 0;
+
+    &--clickable {
+      cursor: pointer;
+      transition: background v.$transition-normal;
+
+      &:hover {
+        background: v.$surface-hover;
+      }
+      &:hover .chair__link {
+        text-decoration: underline;
+      }
+    }
   }
 
   // Header

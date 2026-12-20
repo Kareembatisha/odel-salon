@@ -23,31 +23,43 @@
     @for (section of topSections(); track section.id) {
       <div class="sb__section">
         @if (section.labelKey && !isCollapsedView()) {
-          <span class="sb__label">{{ section.labelKey | translate }}</span>
+          <button
+            type="button"
+            class="sb__label sb__label--toggle"
+            [attr.aria-expanded]="isSectionExpanded(section)"
+            (click)="toggleSection(section)"
+          >
+            {{ section.labelKey | translate }}
+            <i class="pi pi-angle-down sb__chevron" [class.sb__chevron--open]="isSectionExpanded(section)" aria-hidden="true"></i>
+          </button>
         } @else if (section.labelKey) {
           <hr class="sb__rule" />
         }
-        <ul class="sb__list">
-          @for (item of section.items; track item.id) {
-            <li>
-              <button
-                type="button"
-                class="sb__item"
-                [class.sb__item--active]="activeItemId() === item.id"
-                [attr.aria-current]="activeItemId() === item.id ? 'page' : null"
-                [attr.title]="isCollapsedView() ? (item.labelKey | translate) : null"
-                [attr.aria-label]="item.labelKey | translate"
-                (click)="go(item)"
-              >
-                <i [class]="item.icon" aria-hidden="true"></i>
-                @if (!isCollapsedView()) { <span class="sb__text">{{ item.labelKey | translate }}</span> }
-                @if (badge(item); as count) {
-                  <span class="sb__badge u-num" [attr.aria-label]="count">{{ count }}</span>
-                }
-              </button>
-            </li>
-          }
-        </ul>
+        <div class="sb__subwrap" [class.sb__subwrap--open]="isCollapsedView() || isSectionExpanded(section)">
+          <div class="sb__subclip">
+            <ul class="sb__list">
+              @for (item of section.items; track item.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="sb__item"
+                    [class.sb__item--active]="activeItemId() === item.id"
+                    [attr.aria-current]="activeItemId() === item.id ? 'page' : null"
+                    [attr.title]="isCollapsedView() ? (item.labelKey | translate) : null"
+                    [attr.aria-label]="item.labelKey | translate"
+                    (click)="go(item)"
+                  >
+                    <i [class]="item.icon" aria-hidden="true"></i>
+                    @if (!isCollapsedView()) { <span class="sb__text">{{ item.labelKey | translate }}</span> }
+                    @if (badge(item); as count) {
+                      <span class="sb__badge u-num" [attr.aria-label]="count">{{ count }}</span>
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
       </div>
     }
     <!-- One gold marker for the whole list: it glides to the active item (positioned in sidebar.ts). -->

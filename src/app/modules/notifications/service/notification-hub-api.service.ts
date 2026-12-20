@@ -44,7 +44,6 @@ export class NotificationHubApiService implements INotificationHub, OnDestroy {
 
   private connection: signalR.HubConnection | null = null;
   private selectedBranchId: number | null = null;
-  private inFlightRefresh: Promise<unknown> | null = null;
 
   private readonly _notificationCreated$ = new Subject<NotificationCreatedEvent>();
   readonly notificationCreated$ = this._notificationCreated$.asObservable();
@@ -88,18 +87,15 @@ export class NotificationHubApiService implements INotificationHub, OnDestroy {
     this.disconnect();
   }
 
-  /** Returns the stored access token, refreshing it first (once, shared across callers made
-   * while a refresh is already in flight) when it is missing or expired. */
+  /** Returns the stored access token, refreshing it first when it is missing or expired.
+   * `AuthService.refreshToken()` is itself shared/de-duplicated, so a refresh already in
+   * flight because of some other caller (the error interceptor, RolesService…) is reused
+   * here too instead of racing it with a second refresh call. */
   private async getValidAccessToken(): Promise<string> {
     const current = localStorage.getItem(ACCESS_TOKEN_KEY) ?? "";
     if (current && !isTokenExpired(current)) return current;
 
-    if (!this.inFlightRefresh) {
-      this.inFlightRefresh = firstValueFrom(this.authService.refreshToken()).finally(() => {
-        this.inFlightRefresh = null;
-      });
-    }
-    await this.inFlightRefresh.catch(() => undefined);
+    await firstValueFrom(this.authService.refreshToken()).catch(() => undefined);
 
     // Best-effort either way: if the refresh failed, the stale token still goes out and the
     // negotiate call will 401 again — the normal REST flow will eventually force a logout.

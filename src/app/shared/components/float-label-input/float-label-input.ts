@@ -90,6 +90,15 @@ export class FloatLabelInput implements ControlValueAccessor {
     this.value.set(val);
     this._onChange(val);
   }
+  /** Chrome autofills the input without firing `(input)`; the CSS triggers this instead. */
+  protected onAutofillAnimation(event: AnimationEvent): void {
+    if (event.animationName !== "odl-autofill-detect") return;
+    const val = this.inputEl()?.nativeElement.value ?? "";
+    if (val === this.value()) return;
+    this.value.set(val);
+    this._onChange(val);
+  }
+
   protected onFocus(): void {
     this.isFocused.set(true);
   }

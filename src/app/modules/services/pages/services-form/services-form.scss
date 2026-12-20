@@ -148,9 +148,9 @@
 }
 
 .row {
-  // An inactive branch stays editable, just quieter.
+  // An inactive branch's pricing is locked (disabled inputs) until you turn it back on.
   &--off .cell:not(.cell--branch):not(.cell--active):not(.cell--action) {
-    opacity: 0.8;
+    opacity: 0.6;
   }
   // No price here yet: a warm edge so it is found.
   &--unpriced .cell--branch {
@@ -242,6 +242,10 @@
 
   &:hover {
     border-color: v.$text-muted;
+  }
+  &:disabled {
+    background: v.$surface-sunken;
+    cursor: not-allowed;
   }
   &:focus {
     outline: 0;

@@ -166,4 +166,15 @@
       </footer>
     </form>
   }
+
+  <!-- Leaving with unsaved changes (route guard) -->
+  <app-confirm-modal
+    [isOpen]="leaveOpen()"
+    [title]="'BRANCHES.FORM.LEAVE_TITLE' | translate"
+    [message]="'BRANCHES.FORM.LEAVE_MESSAGE' | translate"
+    [confirmLabel]="'BRANCHES.FORM.LEAVE_CONFIRM' | translate"
+    [cancelLabel]="'BRANCHES.FORM.LEAVE_STAY' | translate"
+    (confirm)="leave()"
+    (cancel)="stay()"
+  />
 </div>

@@ -20,6 +20,15 @@
     padding: v.$space-4;
     flex: 1;
     min-width: 0;
+    cursor: pointer;
+    transition: background v.$transition-normal;
+
+    &:hover {
+      background: v.$surface-hover;
+    }
+    &:hover .branch__link {
+      text-decoration: underline;
+    }
   }
 
   // Header

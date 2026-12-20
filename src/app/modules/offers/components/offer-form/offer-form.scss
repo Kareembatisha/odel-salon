@@ -53,6 +53,27 @@
     }
   }
 
+  &__branch-label {
+    font-size: v.$text-sm;
+    font-weight: v.$fw-medium;
+    color: v.$text-secondary;
+  }
+  &__branch-select {
+    height: 44px;
+    padding-inline: v.$space-3;
+    background: v.$surface;
+    border: 1px solid v.$border-strong;
+    border-radius: v.$radius-md;
+    color: v.$text;
+    font: inherit;
+    font-size: v.$text-base;
+    &:focus {
+      outline: 0;
+      border-color: v.$primary;
+      box-shadow: 0 0 0 3px v.tint(v.$primary, 22%);
+    }
+  }
+
   // Price fields + live saving
   &__field {
     display: flex;
