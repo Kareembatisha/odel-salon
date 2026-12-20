@@ -38,6 +38,7 @@
     font-size: v.$text-lg;
   }
   &__body {
+    flex: 1;
     min-width: 0;
   }
   &__title {

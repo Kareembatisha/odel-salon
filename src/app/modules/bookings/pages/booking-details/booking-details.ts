@@ -17,20 +17,13 @@ import {
 } from "@shared/components/action-menu/action-menu.component";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
 import { AvatarComponent } from "@shared/components/avatar/avatar.component";
-import { DetailsHeroComponent } from "@shared/components/details-hero/details-hero.component";
 import { DetailsSectionComponent } from "@shared/components/details-section/details-section.component";
-import { InfoItem, InfoListComponent } from "@shared/components/info-list/info-list.component";
-import { KeyFactsComponent } from "@shared/components/key-facts/key-facts.component";
-import { StatusBannerComponent } from "@shared/components/status-banner/status-banner.component";
-import {
-  StatusStepperComponent,
-  StepGroup,
-} from "@shared/components/status-stepper/status-stepper.component";
 import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
 import { EmptyStateComponent } from "@shared/components/empty-state/empty-state.component";
 import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
 import { SkeletonComponent } from "@shared/components/skeleton/skeleton.component";
 import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
+import { StatusBannerComponent } from "@shared/components/status-banner/status-banner.component";
 import { BreadcrumbService } from "../../../../layout/main-layout/components/header/breadcrumb.service";
 import { localizedName } from "@shared/utils/localized-name.util";
 import { AuthService } from "../../../auth/service/auth.service";
@@ -40,13 +33,13 @@ import { ReassignBarberDialogComponent } from "../../components/reassign-barber-
 import {
   BookingDetails,
   BookingStatus,
-  PaymentMethod,
-  RefundStatus,
 } from "../../model/booking.model";
 import { BookingDetailsService } from "../../service/booking-details.service";
 import {
   addMinutesToStartAt,
-  formatBookingDateLong,
+  bookingDay,
+  cairoNow,
+  formatBookingDate,
   formatBookingDateShort,
   formatBookingTime,
   formatCairoDateTime,
@@ -60,13 +53,14 @@ import {
   cardPaymentStatusKey,
   cardPaymentStatusVariant,
   localizedItemName,
-  paymentMethodIcon,
   paymentMethodKey,
   refundStatusKey,
-  refundStatusVariant,
 } from "../../utils/booking-labels.util";
 import {
+  BookingAlert,
   BookingLoadResult,
+  BookingPill,
+  BookingStep,
   BookingView,
   ReassignOption,
   ViewState,
@@ -81,7 +75,7 @@ const CANCEL_REASON_MAX = 500;
 /** The route of the payment-review queue, where a waiting booking is approved or rejected. */
 const REVIEWS_ROUTE = "/main/bookings/payment-reviews";
 
-/** Which steps of the booking's life are shown, in order (`BOOKINGS.DETAILS.STEP.*`). */
+/** The steps of a booking's life, in order (`BOOKINGS.DETAILS.STEP.*`). */
 const STEPS = ["PAYMENT_REVIEW", "CONFIRMED", "IN_PROGRESS", "COMPLETED"] as const;
 
 /**
@@ -95,7 +89,7 @@ const STEPS = ["PAYMENT_REVIEW", "CONFIRMED", "IN_PROGRESS", "COMPLETED"] as con
  *   that has started / whose time has come;
  * - **Cancel booking** (`actions.canCancel`): the branch cancels with a reason the customer sees;
  * - **Change barber** (`actions.canReassign`): moves the booking to another barber of its branch;
- * - **Refund sent** (`actions.canMarkRefunded`): in the refund card — the branch returned the money
+ * - **Refund sent** (`actions.canMarkRefunded`): next to what happened — the branch returned the money
  *   OUTSIDE the app and this records it (it asks first: it can't be undone).
  *
  * Every action asks first, then re-reads the booking so the status and the allowed actions are the
@@ -115,15 +109,11 @@ const STEPS = ["PAYMENT_REVIEW", "CONFIRMED", "IN_PROGRESS", "COMPLETED"] as con
     RouterLink,
     TranslateModule,
     ActionMenuComponent,
-    AvatarComponent,
-    DetailsHeroComponent,
-    DetailsSectionComponent,
-    InfoListComponent,
-    KeyFactsComponent,
-    StatusBannerComponent,
-    StatusStepperComponent,
     AppButtonComponent,
+    AvatarComponent,
+    DetailsSectionComponent,
     StatusBadgeComponent,
+    StatusBannerComponent,
     SkeletonComponent,
     FailedStateComponent,
     EmptyStateComponent,
@@ -156,9 +146,11 @@ export class BookingDetailsPage implements OnInit {
   protected readonly retryCardRefundOpen = signal(false);
   protected readonly reassignOpen = signal(false);
   protected readonly reassignLoading = signal(false);
+  protected readonly proofOpen = signal(false);
   protected readonly reassignOptions = signal<ReassignOption[]>([]);
   protected readonly saving = this.details.saving;
   protected readonly cancelReasonMax = CANCEL_REASON_MAX;
+  protected readonly reviewsRoute = REVIEWS_ROUTE;
 
   /** Lazy on purpose: the route guard stays the real boundary. */
   protected readonly canManage = computed(() =>
@@ -170,101 +162,41 @@ export class BookingDetailsPage implements OnInit {
     this.auth.hasPermission(PERMISSIONS.Customer.View),
   );
 
+  // Each name on the page opens its own screen — for those who may see that screen.
+  protected readonly canViewBranch = computed(() =>
+    this.auth.hasPermission(PERMISSIONS.Branch.View),
+  );
+  protected readonly canViewChairs = computed(() =>
+    this.auth.hasPermission(PERMISSIONS.Chair.View),
+  );
+  protected readonly canViewBarbers = computed(() =>
+    this.auth.hasPermission(PERMISSIONS.Barber.View),
+  );
+
   protected readonly view = computed<BookingView | null>(() => {
     const b = this.booking();
     return b ? this.toView(b, this.language.currentLang()) : null;
   });
 
   /** May this user open the payment-review queue? (a waiting booking's next step) */
-  private readonly canReview = computed(() => this.auth.hasPermission(PERMISSIONS.Booking.Review));
+  protected readonly canReview = computed(() => this.auth.hasPermission(PERMISSIONS.Booking.Review));
 
-  /** The steps' names. */
-  protected readonly stepLabels = computed(() => {
+  /** Behind "...": the destructive one, kept apart from the everyday buttons. */
+  protected readonly menuItems = computed<ActionMenuItem[]>(() => {
     this.language.currentLang();
-    return STEPS.map((k) => this.translate.instant(`BOOKINGS.DETAILS.STEP.${k}`));
-  });
-
-  /** Payment review and the appointment itself are two different phases: the first step apart. */
-  protected readonly stepGroups = computed<StepGroup[]>(() => {
-    this.language.currentLang();
+    if (!this.canManage() || !this.view()?.canCancel) return [];
     return [
-      { label: this.translate.instant("BOOKINGS.DETAILS.GROUP_PAYMENT"), span: 1 },
       {
-        label: this.translate.instant("BOOKINGS.DETAILS.GROUP_APPOINTMENT"),
-        span: STEPS.length - 1,
+        id: "cancel",
+        label: this.translate.instant("BOOKINGS.DETAILS.CANCEL_BOOKING"),
+        icon: "pi pi-times-circle",
+        danger: true,
       },
     ];
   });
 
-  /**
-   * The Actions menu: only what the server allows (`actions.*`) and the user may do. The destructive
-   * one is last and apart. A booking waiting for its payment review can also jump to the review
-   * queue (a link, not an action on the booking).
-   */
-  protected readonly menuItems = computed<ActionMenuItem[]>(() => {
-    const v = this.view();
-    const b = this.booking();
-    if (!v || !b) return [];
-    this.language.currentLang();
-    const t = (key: string): string => this.translate.instant(key);
-
-    const items: ActionMenuItem[] = [];
-    if (b.status === BookingStatus.PendingReview && this.canReview()) {
-      items.push({
-        id: "review",
-        label: t("BOOKINGS.DETAILS.REVIEW_PAYMENT"),
-        icon: "pi pi-wallet",
-      });
-    }
-    if (!this.canManage()) return items;
-
-    if (v.canEnd) {
-      items.push({
-        id: "end",
-        label: t("BOOKINGS.DETAILS.END_SESSION"),
-        icon: "pi pi-check-circle",
-      });
-    }
-    if (v.canNoShow) {
-      items.push({ id: "noShow", label: t("BOOKINGS.DETAILS.NO_SHOW"), icon: "pi pi-user-minus" });
-    }
-    if (v.canReassign) {
-      items.push({
-        id: "reassign",
-        label: t("BOOKINGS.DETAILS.CHANGE_BARBER"),
-        icon: "pi pi-user-edit",
-      });
-    }
-    if (v.canCancel) {
-      items.push({
-        id: "cancel",
-        label: t("BOOKINGS.DETAILS.CANCEL_BOOKING"),
-        icon: "pi pi-times-circle",
-        danger: true,
-        separatorBefore: items.length > 0,
-      });
-    }
-    return items;
-  });
-
   protected runMenu(id: string): void {
-    switch (id) {
-      case "review":
-        this.router.navigate([REVIEWS_ROUTE]);
-        return;
-      case "end":
-        this.askEnd();
-        return;
-      case "noShow":
-        this.askNoShow();
-        return;
-      case "reassign":
-        this.askReassign();
-        return;
-      case "cancel":
-        this.askCancel();
-        return;
-    }
+    if (id === "cancel") this.askCancel();
   }
 
   ngOnInit(): void {
@@ -437,7 +369,7 @@ export class BookingDetailsPage implements OnInit {
     return this.translate.instant(key, {
       number: view?.number ?? "",
       name: view?.customerName ?? "",
-      amount: view?.refund?.amount ?? "",
+      amount: view?.refundAmount ?? "",
     });
   }
 
@@ -473,302 +405,290 @@ export class BookingDetailsPage implements OnInit {
 
   private toView(b: BookingDetails, lang: string): BookingView {
     const t = (key: string, params?: object): string => this.translate.instant(key, params);
+    const d = (key: string, params?: object): string => t(`BOOKINGS.DETAILS.${key}`, params);
     const currency = t("SERVICES.CURRENCY");
+    const locale = lang === "ar" ? "ar-EG" : "en-US";
+    const number = (value: number): string => new Intl.NumberFormat(locale).format(value);
     const price = (value: number): string => formatPrice(value, lang, currency);
     const units = { h: t("SERVICES.UNITS.H"), min: t("SERVICES.UNITS.MIN") };
-    const number = (value: number): string =>
-      new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-US").format(value);
-    const refund = b.refund;
-    const cancellation = b.cancellation;
-    const clock = (n: number): string =>
-      new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-US", {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1,
-      }).format(n);
+    const otherLang = lang === "ar" ? "en" : "ar";
+    const payment = b.payment;
+
     const endAt = addMinutesToStartAt(b.startAt, b.durationMinutes);
-    const timeRange = endAt
-      ? `${formatBookingTime(b.startAt, lang)} – ${formatBookingTime(endAt, lang)}`
-      : formatBookingTime(b.startAt, lang);
+    const from = formatBookingTime(b.startAt, lang);
+    const timeRange = endAt ? `${from} – ${formatBookingTime(endAt, lang)}` : from;
+    const isToday = bookingDay(b.startAt) === bookingDay(cairoNow());
+    const day = isToday ? d("TODAY") : formatBookingDateShort(b.startAt, lang);
+
     const branch = localizedName(b.branch, lang);
-    const usedPoints = b.payment.pointsUsed > 0;
-    const usedCoupon = b.payment.couponCode !== null || b.payment.couponDiscount > 0;
-    const paidWithPoints = b.payment.method === PaymentMethod.Points;
-    const pointsText = usedPoints
-      ? t("BOOKINGS.DETAILS.POINTS_COUNT", { count: number(b.payment.pointsUsed) })
-      : null;
-    // The backend handles the points by itself: reject / expiry / cancel give them back, a missed
-    // booking keeps them (and completion earns new ones). Say so, so nobody wonders what is owed.
-    const pointsGivenBack =
-      b.status === BookingStatus.Rejected ||
-      b.status === BookingStatus.Expired ||
-      b.status === BookingStatus.Cancelled;
-    const pointsNote =
-      usedPoints && pointsGivenBack
-        ? t("BOOKINGS.DETAILS.POINTS_RETURNED", { points: pointsText })
-        : usedPoints && b.status === BookingStatus.NoShow
-          ? t("BOOKINGS.DETAILS.POINTS_KEPT", { points: pointsText })
-          : null;
-    const refundText = refund
-      ? t("BOOKINGS.REFUND_LINE", {
-          status: t(refundStatusKey(refund.status)),
-          amount: price(refund.amount),
-        })
-      : null;
-    const feeText =
-      refund && refund.feeAmount !== null
-        ? t("BOOKINGS.FEE", { amount: price(refund.feeAmount) })
+    // A home booking has no chair: what it is takes the chair's place.
+    const spot = b.chair
+      ? d("CHAIR_NAME", { name: b.chair.name })
+      : b.homeAddress
+        ? t(bookingTypeKey(b.type))
         : null;
 
-    // Where it is in its life: a step, or (it ended another way) a banner.
-    const flow: Partial<Record<BookingStatus, number>> = {
-      [BookingStatus.PendingReview]: 0,
-      [BookingStatus.Confirmed]: b.isInProgress ? 2 : 1,
-      [BookingStatus.Completed]: 3,
-    };
-    const step = flow[b.status] ?? null;
+    const usedPoints = payment.pointsUsed > 0;
+    const usedCoupon = payment.couponCode !== null || payment.couponDiscount > 0;
+    // Not paid (yet, or ever): the total is only what the booking costs.
+    const paid =
+      b.status !== BookingStatus.PendingReview &&
+      b.status !== BookingStatus.PaymentRejected &&
+      b.status !== BookingStatus.Rejected &&
+      b.status !== BookingStatus.Expired;
 
-    let banner: BookingView["banner"] = null;
-    if (b.status === BookingStatus.Cancelled && cancellation) {
-      banner = {
-        tone: "danger",
-        icon: "pi pi-times-circle",
-        title: cancellation.cancelledByBranch
-          ? t("BOOKINGS.DETAILS.BANNER_CANCELLED_BRANCH", {
-              name: cancellation.cancelledByName ?? "",
-            })
-          : t("BOOKINGS.DETAILS.BANNER_CANCELLED_CUSTOMER"),
-        text: null,
-      };
-    } else if (b.status === BookingStatus.Rejected) {
-      banner = {
-        tone: "danger",
-        icon: "pi pi-ban",
-        title: t("BOOKINGS.DETAILS.BANNER_REJECTED"),
-        text: t("BOOKINGS.DETAILS.BANNER_REJECTED_TEXT"),
-      };
-    } else if (b.status === BookingStatus.Expired) {
-      banner = {
-        tone: "warning",
-        icon: "pi pi-hourglass",
-        title: t("BOOKINGS.DETAILS.BANNER_EXPIRED"),
-        text: t("BOOKINGS.DETAILS.BANNER_EXPIRED_TEXT"),
-      };
-    } else if (b.status === BookingStatus.NoShow) {
-      banner = {
-        tone: "warning",
-        icon: "pi pi-user-minus",
-        title: t("BOOKINGS.DETAILS.BANNER_NO_SHOW"),
-        text: t("BOOKINGS.DETAILS.BANNER_NO_SHOW_TEXT"),
-      };
-    } else if (b.status === BookingStatus.PaymentRejected) {
-      banner = {
-        tone: "warning",
-        icon: "pi pi-hourglass",
-        title: t("BOOKINGS.DETAILS.BANNER_PAYMENT_REJECTED"),
-        text: t("BOOKINGS.DETAILS.BANNER_PAYMENT_REJECTED_TEXT", {
-          time: b.payment.newProofDeadlineAt ? formatBookingTime(b.payment.newProofDeadlineAt, lang) : "",
-        }),
-      };
-    }
-
-    // One short sentence about the state and what can be done (none once the booking has ended).
-    let messageKey: string | null = null;
-    if (b.status === BookingStatus.PendingReview) {
-      messageKey = this.canReview() ? "MSG_PENDING_REVIEW" : "MSG_PENDING";
-    } else if (b.status === BookingStatus.Confirmed) {
-      messageKey =
-        b.isInProgress || b.startedAt
-          ? "MSG_STARTED"
-          : b.actions.canStart
-            ? "MSG_CAN_START"
-            : b.actions.canComplete
-              ? "MSG_ENDED_OPEN"
-              : "MSG_CONFIRMED";
-    } else if (b.status === BookingStatus.Completed) {
-      messageKey = "MSG_COMPLETED";
-    }
-
-    const cancellationRows: InfoItem[] = [];
-    if (cancellation) {
-      cancellationRows.push(
-        {
-          label: t("BOOKINGS.DETAILS.CANCELLED_AT"),
-          value: formatCairoDateTime(cancellation.cancelledAt, lang),
-        },
-        {
-          label: t("BOOKINGS.DETAILS.CANCELLED_BY"),
-          value: cancellation.cancelledByBranch
-            ? [t("BOOKINGS.DETAILS.BY_BRANCH"), cancellation.cancelledByName]
-                .filter(Boolean)
-                .join(" · ")
-            : t("BOOKINGS.DETAILS.BY_CUSTOMER"),
-        },
-      );
-      if (cancellation.cancelledByBranch && cancellation.note) {
-        cancellationRows.push({
-          label: t("BOOKINGS.DETAILS.CANCEL_NOTE"),
-          value: cancellation.note,
-        });
-      } else if (!cancellation.cancelledByBranch && cancellation.reason !== null) {
-        cancellationRows.push({
-          label: t("BOOKINGS.DETAILS.CANCEL_REASON"),
-          value: t(cancelReasonKey(cancellation.reason)),
-        });
-      }
-    }
-
-    const refundRows: InfoItem[] = [];
-    if (refund) {
-      refundRows.push({ label: t("BOOKINGS.DETAILS.REFUND_AMOUNT"), value: price(refund.amount) });
-      if (refund.feeAmount !== null) {
-        refundRows.push({
-          label: t("BOOKINGS.DETAILS.REFUND_FEE"),
-          value: price(refund.feeAmount),
-        });
-      }
-    }
-
-    const location: InfoItem[] = [
-      { label: t("BOOKINGS.DETAILS.BRANCH"), value: branch, icon: "pi pi-building" },
-    ];
-    if (b.chair) {
-      location.push({
-        label: t("BOOKINGS.DETAILS.CHAIR"),
-        value: b.chair.name,
-        icon: "pi pi-bookmark",
-      });
-    }
-    // The home address (and notes) are free-form customer text: they get their own block in the
-    // template, not a right-aligned row, so a long line wraps and reads in its own direction.
+    const booked = b.customer.visitsCount + b.customer.noShowCount;
+    const missedPct = booked ? (b.customer.noShowCount / booked) * 100 : 0;
 
     return {
       number: b.bookingNumber,
-      dateLong: formatBookingDateLong(b.startAt, lang),
-      time: formatBookingTime(b.startAt, lang),
+      date: formatBookingDate(b.startAt, lang),
+      schedule: `${day} · ${timeRange}`,
       duration: formatDuration(b.durationMinutes, units),
       statusLabel: t(bookingStatusKey(b.status, b.isInProgress)),
       statusVariant: bookingStatusVariant(b.status, b.isInProgress),
       typeLabel: t(bookingTypeKey(b.type)),
-      showType: true,
       typeVariant: bookingTypeVariant(b.type),
-      barber: b.barber.fullName,
-      rating:
-        b.barber.averageRating === null
-          ? null
-          : new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-US", {
-              minimumFractionDigits: 1,
-              maximumFractionDigits: 1,
-            }).format(b.barber.averageRating),
-      chair: b.chair?.name ?? null,
-      branch: localizedName(b.branch, lang),
+      steps: this.stepsOf(b),
+      alert: this.alertOf(b, lang, price),
+
+      branchId: b.branch.id,
+      branch,
+      spot,
+      hasChair: b.chair !== null,
       homeAddress: b.homeAddress,
       homeNotes: b.homeAddressNotes,
       mapUrl: b.homeLocation
         ? `https://maps.google.com/?q=${b.homeLocation.latitude},${b.homeLocation.longitude}`
         : null,
-      items: b.items.map((i) => ({
-        name: localizedItemName(i, lang),
-        duration: formatDuration(i.durationMinutes, units),
-        price: price(i.price),
-      })),
-      subtotal: price(b.payment.subtotal),
-      total: paidWithPoints ? t("BOOKINGS.PAID_WITH_POINTS") : price(b.payment.totalPrice),
-      paidWithPoints,
-      showSubtotal: b.items.length > 1 || usedPoints || usedCoupon,
-      couponDiscount: usedCoupon ? `−${price(b.payment.couponDiscount)}` : null,
-      couponCode: b.payment.couponCode,
-      pointsDiscount: usedPoints ? `−${price(b.payment.pointsDiscount)}` : null,
-      pointsUsed: pointsText,
-      pointsNote,
-      methodLabel: t(paymentMethodKey(b.payment.method)),
-      methodIcon: paymentMethodIcon(b.payment.method),
+      barber: b.barber.fullName,
+      rating:
+        b.barber.averageRating === null
+          ? null
+          : new Intl.NumberFormat(locale, {
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1,
+            }).format(b.barber.averageRating),
+
+      servicesCount:
+        b.items.length === 1
+          ? d("SERVICES_COUNT_ONE")
+          : d("SERVICES_COUNT", { count: number(b.items.length) }),
+      items: b.items.map((i) => {
+        const name = localizedItemName(i, lang);
+        const otherName = localizedItemName(i, otherLang);
+        return {
+          name,
+          otherName: otherName === name ? null : otherName,
+          duration: formatDuration(i.durationMinutes, units),
+          price: price(i.price),
+        };
+      }),
+      subtotal: price(payment.subtotal),
+      couponDiscount: usedCoupon ? `−${price(payment.couponDiscount)}` : null,
+      couponCode: payment.couponCode,
+      pointsDiscount: usedPoints ? `−${price(payment.pointsDiscount)}` : null,
+      pointsCount: number(payment.pointsUsed),
+      pointsNote: this.pointsNoteOf(b, number),
+      totalLabel: paid ? d("TOTAL_PAID") : d("TOTAL"),
+      total: price(payment.totalPrice),
+      methodLabel: t(paymentMethodKey(payment.method)),
+
       customerId: b.customer.id,
       customerName: b.customer.fullName,
       customerPhone: b.customer.phoneNumber,
-      visits: number(b.customer.visitsCount),
-      missed: number(b.customer.noShowCount),
-      hasMissed: b.customer.noShowCount > 0,
-      refund: refund
+      attendance: d(b.customer.visitsCount === 1 ? "VISITS_NO_SHOWS_ONE" : "VISITS_NO_SHOWS", {
+        visits: number(b.customer.visitsCount),
+        missed: number(b.customer.noShowCount),
+      }),
+      keptPct: booked ? 100 - missedPct : 0,
+      missedPct,
+
+      transfer:
+        payment.senderAccount || payment.senderPhone || payment.proofUrl
+          ? {
+              title: d("TRANSFER", { method: t(paymentMethodKey(payment.method)) }),
+              status: this.transferStatusOf(b.status),
+              senderAccount: payment.senderAccount,
+              senderPhone: payment.senderPhone,
+              proofUrl: payment.proofUrl,
+            }
+          : null,
+      card: payment.card
         ? {
-            statusLabel: t(refundStatusKey(refund.status)),
-            statusVariant: refundStatusVariant(refund.status as RefundStatus),
-            amount: price(refund.amount),
-            fee: refund.feeAmount === null ? null : price(refund.feeAmount),
+            cardLabel: `${payment.card.cardBrand} •••• ${payment.card.cardLast4}`,
+            statusLabel: t(cardPaymentStatusKey(payment.card.status)),
+            statusVariant: cardPaymentStatusVariant(payment.card.status),
+            failureMessage: payment.card.failureMessage,
+            refundAmount: price(payment.card.refundAmount),
           }
         : null,
+      refundAmount: b.refund ? price(b.refund.amount) : null,
+
+      needsReview: b.status === BookingStatus.PendingReview,
       canStart: b.actions.canStart,
       canEnd: b.actions.canComplete,
       canNoShow: b.actions.canNoShow,
       canCancel: b.actions.canCancel,
       canReassign: b.actions.canReassign,
       canRefund: b.actions.canMarkRefunded,
-      card: b.payment.card
-        ? {
-            cardLabel: `${b.payment.card.cardBrand} •••• ${b.payment.card.cardLast4}`,
-            statusLabel: t(cardPaymentStatusKey(b.payment.card.status)),
-            statusVariant: cardPaymentStatusVariant(b.payment.card.status),
-            failureMessage: b.payment.card.failureMessage,
-            refundAmount: price(b.payment.card.refundAmount),
-            paidAt: formatCairoDateTime(b.payment.card.paidAt, lang),
-            refundedAt:
-              b.payment.card.refundedAt === null
-                ? null
-                : formatCairoDateTime(b.payment.card.refundedAt, lang),
-          }
-        : null,
       canRetryCardRefund: b.actions.canRetryCardRefund,
       canMarkCardRefunded: b.actions.canMarkCardRefunded,
-      cancellation: cancellation
-        ? {
-            byBranch: cancellation.cancelledByBranch,
-            by: cancellation.cancelledByName,
-            when: formatCairoDateTime(cancellation.cancelledAt, lang),
-            reason: cancellation.cancelledByBranch
-              ? cancellation.note
-              : cancellation.reason === null
-                ? null
-                : t(cancelReasonKey(cancellation.reason)),
-          }
-        : null,
-      subtitle: `${formatBookingDateLong(b.startAt, lang)} · ${timeRange}`,
-      message: messageKey ? t(`BOOKINGS.DETAILS.${messageKey}`) : null,
-      servicesCount:
-        b.items.length === 1
-          ? t("BOOKINGS.DETAILS.SERVICES_COUNT_ONE")
-          : t("BOOKINGS.DETAILS.SERVICES_COUNT", { count: number(b.items.length) }),
-      cancellationRows,
-      refundRows,
-      facts: [
-        {
-          label: t("BOOKINGS.DETAILS.DATE_TIME"),
-          value: formatBookingDateShort(b.startAt, lang),
-          hint: formatBookingTime(b.startAt, lang),
-        },
-        { label: t("BOOKINGS.DETAILS.DURATION"), value: formatDuration(b.durationMinutes, units) },
-        {
-          label: t("BOOKINGS.DETAILS.BARBER"),
-          value: b.barber.fullName,
-          hint:
-            b.barber.averageRating === null
-              ? t("BOOKINGS.DETAILS.NO_REVIEWS")
-              : `${t("BOOKINGS.DETAILS.RATING")} ${clock(b.barber.averageRating)}`,
-          hintIcon: b.barber.averageRating === null ? undefined : "pi pi-star-fill",
-        },
-        {
-          label: t("BOOKINGS.DETAILS.TOTAL"),
-          value: paidWithPoints ? t("BOOKINGS.PAID_WITH_POINTS") : price(b.payment.totalPrice),
-          hint: pointsText
-            ? t("BOOKINGS.DETAILS.POINTS_USED_HINT", { points: pointsText })
-            : undefined,
-          hintIcon: pointsText ? "pi pi-star" : undefined,
-        },
-      ],
-      step,
-      stepsDone: b.status === BookingStatus.Completed,
-      banner,
-      rejectionReason: b.rejectionReason,
-      location,
-      customerContact: b.customer.phoneNumber,
     };
+  }
+
+  /** Where the booking is in its life; none when it ended another way (the alert says how). */
+  private stepsOf(b: BookingDetails): BookingStep[] {
+    const at: Partial<Record<BookingStatus, (typeof STEPS)[number]>> = {
+      [BookingStatus.PendingReview]: "PAYMENT_REVIEW",
+      [BookingStatus.Confirmed]: b.isInProgress ? "IN_PROGRESS" : "CONFIRMED",
+      [BookingStatus.Completed]: "COMPLETED",
+    };
+    const current = at[b.status];
+    if (!current) return [];
+
+    // A card payment confirms the booking by itself: nobody ever reviews it.
+    const keys = STEPS.filter((k) => k !== "PAYMENT_REVIEW" || !b.payment.card);
+    const index = keys.indexOf(current);
+    const reached = current === "COMPLETED" ? "finished" : "current";
+    return keys.map((key, i) => ({
+      label: this.translate.instant(`BOOKINGS.DETAILS.STEP.${key}`),
+      state: i < index ? "done" : i > index ? "todo" : reached,
+    }));
+  }
+
+  /** What happened to a booking that ended (or paused) another way, why, and the refund it owes. */
+  private alertOf(
+    b: BookingDetails,
+    lang: string,
+    price: (value: number) => string,
+  ): BookingAlert | null {
+    const d = (key: string, params?: object): string =>
+      this.translate.instant(`BOOKINGS.DETAILS.${key}`, params);
+    const { cancellation, refund } = b;
+    let alert: Omit<BookingAlert, "rows">;
+
+    switch (b.status) {
+      case BookingStatus.Cancelled:
+        alert = {
+          tone: "danger",
+          icon: "pi pi-times-circle",
+          title: !cancellation
+            ? this.translate.instant(bookingStatusKey(b.status))
+            : cancellation.cancelledByBranch
+              ? d("BANNER_CANCELLED_BRANCH", { name: cancellation.cancelledByName ?? "" })
+              : d("BANNER_CANCELLED_CUSTOMER"),
+          text: null,
+        };
+        break;
+      case BookingStatus.Rejected:
+        alert = {
+          tone: "danger",
+          icon: "pi pi-ban",
+          title: d("BANNER_REJECTED"),
+          text: d("BANNER_REJECTED_TEXT"),
+        };
+        break;
+      case BookingStatus.NoShow:
+        alert = {
+          tone: "warning",
+          icon: "pi pi-user-minus",
+          title: d("BANNER_NO_SHOW"),
+          text: d("BANNER_NO_SHOW_TEXT"),
+        };
+        break;
+      case BookingStatus.Expired:
+        alert = {
+          tone: "warning",
+          icon: "pi pi-hourglass",
+          title: d("BANNER_EXPIRED"),
+          text: d("BANNER_EXPIRED_TEXT"),
+        };
+        break;
+      case BookingStatus.PaymentRejected:
+        alert = {
+          tone: "warning",
+          icon: "pi pi-hourglass",
+          title: d("BANNER_PAYMENT_REJECTED"),
+          text: d("BANNER_PAYMENT_REJECTED_TEXT", {
+            time: b.payment.newProofDeadlineAt
+              ? formatBookingTime(b.payment.newProofDeadlineAt, lang)
+              : "",
+          }),
+        };
+        break;
+      default:
+        return null;
+    }
+
+    const rows: BookingAlert["rows"] = [];
+    if (b.rejectionReason) rows.push({ label: d("REJECTION_REASON"), value: b.rejectionReason });
+    if (cancellation) {
+      rows.push({
+        label: d("CANCELLED_AT"),
+        value: formatCairoDateTime(cancellation.cancelledAt, lang),
+      });
+      if (cancellation.cancelledByBranch && cancellation.note) {
+        rows.push({ label: d("CANCEL_NOTE"), value: cancellation.note });
+      } else if (!cancellation.cancelledByBranch && cancellation.reason !== null) {
+        rows.push({
+          label: d("CANCEL_REASON"),
+          value: this.translate.instant(cancelReasonKey(cancellation.reason)),
+        });
+      }
+    }
+    if (refund) {
+      const fee =
+        refund.feeAmount === null ? "" : ` (${d("REFUND_FEE")}: ${price(refund.feeAmount)})`;
+      rows.push({
+        label: this.translate.instant(refundStatusKey(refund.status)),
+        value: `${price(refund.amount)}${fee}`,
+      });
+    }
+    return { ...alert, rows };
+  }
+
+  /**
+   * The backend handles the points by itself: reject / expiry / cancel give them back, a missed
+   * booking keeps them. Say so, so nobody wonders what is owed.
+   */
+  private pointsNoteOf(b: BookingDetails, number: (value: number) => string): string | null {
+    if (b.payment.pointsUsed <= 0) return null;
+    const points = this.translate.instant("BOOKINGS.DETAILS.POINTS_COUNT", {
+      count: number(b.payment.pointsUsed),
+    });
+    switch (b.status) {
+      case BookingStatus.Rejected:
+      case BookingStatus.Expired:
+      case BookingStatus.Cancelled:
+        return this.translate.instant("BOOKINGS.DETAILS.POINTS_RETURNED", { points });
+      case BookingStatus.NoShow:
+        return this.translate.instant("BOOKINGS.DETAILS.POINTS_KEPT", { points });
+      default:
+        return null;
+    }
+  }
+
+  /** What the review said about the transfer; a cancelled booking may never have been reviewed. */
+  private transferStatusOf(status: BookingStatus): BookingPill | null {
+    const pill = (key: string, variant: BookingPill["variant"]): BookingPill => ({
+      label: this.translate.instant(`BOOKINGS.DETAILS.TRANSFER_STATUS.${key}`),
+      variant,
+    });
+    switch (status) {
+      case BookingStatus.Confirmed:
+      case BookingStatus.Completed:
+      case BookingStatus.NoShow:
+        return pill("VERIFIED", "success");
+      case BookingStatus.PendingReview:
+        return pill("WAITING", "warning");
+      case BookingStatus.Rejected:
+      case BookingStatus.PaymentRejected:
+        return pill("REJECTED", "danger");
+      case BookingStatus.Expired:
+        return pill("NOT_REVIEWED", "neutral");
+      default:
+        return null;
+    }
   }
 }

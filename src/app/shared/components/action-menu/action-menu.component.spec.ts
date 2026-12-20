@@ -11,6 +11,7 @@ import { ActionMenuComponent, ActionMenuItem } from "./action-menu.component";
     label="More actions"
     [items]="items()"
     [disabled]="disabled()"
+    [iconOnly]="iconOnly()"
     (selected)="chosen.push($event)"
   />`,
 })
@@ -22,6 +23,7 @@ class Host {
     { id: "cancel", label: "Cancel booking", danger: true, separatorBefore: true },
   ]);
   disabled = signal(false);
+  iconOnly = signal(false);
   chosen: string[] = [];
 }
 
@@ -167,6 +169,21 @@ describe("ActionMenuComponent", () => {
     key(trigger(), "ArrowDown");
 
     expect(el().querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it("as an icon button it keeps its name, opens, and gets the focus back", async () => {
+    fixture.componentInstance.iconOnly.set(true);
+    fixture.detectChanges();
+    const button = el().querySelector<HTMLButtonElement>(".menu__trigger")!;
+    expect(button.getAttribute("aria-label")).toBe("More actions");
+
+    button.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+
+    key(entries()[0], "Escape");
+    expect(document.activeElement).toBe(button);
   });
 
   it("renders nothing without entries", () => {

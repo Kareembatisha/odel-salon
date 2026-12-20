@@ -154,6 +154,6 @@
   --odl-font-display: #{b.$font-display};
 }
 @mixin fonts-rtl {
-  --odl-font-ui: "IBM Plex Arabic", "Segoe UI", system-ui, sans-serif;
-  --odl-font-display: "IBM Plex Arabic", "Segoe UI", system-ui, sans-serif;
+  --odl-font-ui: "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  --odl-font-display: "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
 }

@@ -1,7 +1,5 @@
 import { BannerTone } from "@shared/components/status-banner/status-banner.component";
 import { StatusBadgeVariant } from "@shared/components/status-badge/status-badge.component";
-import { InfoItem } from "@shared/components/info-list/info-list.component";
-import { KeyFact } from "@shared/components/key-facts/key-facts.component";
 import {
   BookingDetails,
   BookingStatus,
@@ -20,83 +18,93 @@ export interface ReassignOption {
 
 export type ViewState = "loading" | "ready" | "notFound" | "failed";
 
+/** A state next to a card's title. */
+export interface BookingPill {
+  label: string;
+  variant: StatusBadgeVariant;
+}
+
+/** One step of the booking's life: "finished" is the last one, reached. */
+export interface BookingStep {
+  label: string;
+  state: "done" | "current" | "todo" | "finished";
+}
+
 /** The note shown for a booking that ended without being completed (cancelled, rejected…). */
-export interface BookingBanner {
+export interface BookingAlert {
   tone: BannerTone;
   icon: string;
   title: string;
-  /** What happened (may be empty — a cancellation has its own card). */
   text: string | null;
+  /** When, why, and the refund: "Cancelled on", "Note", "Refund waiting"… */
+  rows: Array<{ label: string; value: string }>;
 }
 
-/** Everything the page shows, formatted once per booking and language. */
+/** Everything the details page shows, formatted once per booking and language. */
 export interface BookingView {
   number: string;
-  dateLong: string;
-  time: string;
+  /** "Dec 20, 2026". */
+  date: string;
+  /** "Today · 7:00 PM – 7:50 PM" / "Friday, Nov 13 · …". */
+  schedule: string;
   duration: string;
   statusLabel: string;
   statusVariant: StatusBadgeVariant;
   typeLabel: string;
-  /** Regular bookings show no type badge (like the list); VIP and Home do. */
-  showType: boolean;
   typeVariant: StatusBadgeVariant;
-  barber: string;
-  /** "4.9", or `null` while the barber has no reviews. */
-  rating: string | null;
-  /** Home bookings have no chair. */
-  chair: string | null;
+  /** Empty when the booking ended another way (then `alert` says how). */
+  steps: BookingStep[];
+  alert: BookingAlert | null;
+
+  branchId: number;
   branch: string;
+  /** "Chair VIP 1" — a home visit says so instead of a chair. */
+  spot: string | null;
+  hasChair: boolean;
   /** Home bookings only. In the CUSTOMER's language, so it is shown with `dir="auto"`. */
   homeAddress: string | null;
   /** The customer's notes for the barber (Home bookings only). */
   homeNotes: string | null;
   /** Opens the home pin in Google Maps (`https://maps.google.com/?q=lat,lng`); null without a pin. */
   mapUrl: string | null;
-  items: Array<{ name: string; duration: string; price: string }>;
+  barber: string;
+  /** "4.9", or `null` while the barber has no reviews. */
+  rating: string | null;
+
+  /** "2 services". */
+  servicesCount: string;
+  items: Array<{ name: string; otherName: string | null; duration: string; price: string }>;
   subtotal: string;
-  total: string;
-  /** Paid fully with points: nothing was transferred, so the total reads "Paid with points". */
-  paidWithPoints: boolean;
-  /** The subtotal row shows when there are several services OR points took something off. */
-  showSubtotal: boolean;
   /** "−EGP 50" — the coupon discount; null when no coupon was used. */
   couponDiscount: string | null;
-  /** The code of that coupon ("SUMMER20"). */
   couponCode: string | null;
   /** "−EGP 40" — the points discount; null when no points were used. */
   pointsDiscount: string | null;
-  /** "400 points" — what the discount cost; null when no points were used. */
-  pointsUsed: string | null;
+  pointsCount: string;
   /** What happened to the points of a booking that ended without a visit; null otherwise. */
   pointsNote: string | null;
+  /** "Total paid", or only "Total" while nothing was accepted. */
+  totalLabel: string;
+  total: string;
   methodLabel: string;
-  methodIcon: string;
+
   customerId: number;
   customerName: string;
   customerPhone: string;
-  visits: string;
-  missed: string;
-  /** The customer has missed at least one booking. */
-  hasMissed: boolean;
-  refund: {
-    statusLabel: string;
-    statusVariant: StatusBadgeVariant;
-    amount: string;
-    fee: string | null;
+  /** "14 visits · 1 missed". */
+  attendance: string;
+  /** The two parts of the reliability bar; both 0 for a customer who never had a booking. */
+  keptPct: number;
+  missedPct: number;
+
+  /** InstaPay / wallet transfer — null for Points / Card (there is no proof to check). */
+  transfer: {
+    title: string;
+    status: BookingPill | null;
+    senderAccount: string | null;
+    senderPhone: string | null;
+    proofUrl: string | null;
   } | null;
-  /** The server allows "Start session" right now (`actions.canStart`). */
-  canStart: boolean;
-  /** The server allows "End session" right now. */
-  canEnd: boolean;
-  /** The server allows "Missed" right now (`actions.canNoShow`): not once the session was started. */
-  canNoShow: boolean;
-  /** Pending / confirmed and not ended: the branch may cancel it. */
-  canCancel: boolean;
-  /** The server allows "Change barber" right now (`actions.canReassign`). */
-  canReassign: boolean;
-  /** A refund is owed and the branch can record that it sent it (`actions.canMarkRefunded`). */
-  canRefund: boolean;
   /** Card bookings only — null for InstaPay / wallet / points. */
   card: {
     /** "Visa •••• 4242". */
@@ -105,47 +113,24 @@ export interface BookingView {
     statusVariant: StatusBadgeVariant;
     /** Set only when the automatic refund to Paymob failed. */
     failureMessage: string | null;
-    /** The refund amount, formatted. */
     refundAmount: string;
-    paidAt: string;
-    refundedAt: string | null;
   } | null;
-  /** The automatic refund to Paymob failed: shows "Retry refund" (`actions.canRetryCardRefund`). */
+  refundAmount: string | null;
+
+  /** Waiting for its payment review: the next step is the review queue. */
+  needsReview: boolean;
+  // What the server allows right now (`actions.*`).
+  canStart: boolean;
+  canEnd: boolean;
+  /** Not once the session was started. */
+  canNoShow: boolean;
+  canCancel: boolean;
+  canReassign: boolean;
+  /** A refund is owed and the branch can record that it sent it. */
+  canRefund: boolean;
+  /** The automatic refund to Paymob failed: "Retry refund" and "Refunded from Paymob". */
   canRetryCardRefund: boolean;
-  /** Shows "Refunded from Paymob" next to Retry (`actions.canMarkCardRefunded`). */
   canMarkCardRefunded: boolean;
-  /** Cancelled bookings only. */
-  cancellation: {
-    byBranch: boolean;
-    /** The staff member (branch cancellations only). */
-    by: string | null;
-    when: string;
-    /** What the staff wrote, or the reason the customer picked; null when there is none. */
-    reason: string | null;
-  } | null;
-  /** "Friday, November 20, 2026 · 7:00 PM – 7:50 PM". */
-  subtitle: string;
-  /** What state the booking is in and what can be done — one short sentence (none once it ended). */
-  message: string | null;
-  /** "2 services". */
-  servicesCount: string;
-  /** The cancellation details (Cancelled bookings only). */
-  cancellationRows: InfoItem[];
-  /** Amount and fee of the refund (when the booking has one). */
-  refundRows: InfoItem[];
-  /** The four overview tiles: date & time, duration, barber, total. */
-  facts: KeyFact[];
-  /** Index in {@link STEPS} the booking is at, or `null` when it ended another way (banner). */
-  step: number | null;
-  /** A Completed booking: every step is finished. */
-  stepsDone: boolean;
-  banner: BookingBanner | null;
-  /** Shown to the customer; set for Rejected and PaymentRejected bookings only. */
-  rejectionReason: string | null;
-  /** Where the booking is: branch, chair or home address. */
-  location: InfoItem[];
-  /** Initials-based avatar of the customer, the phone to call. */
-  customerContact: string;
 }
 
 /** Everything one table row / card shows, worked out once per response and language. */

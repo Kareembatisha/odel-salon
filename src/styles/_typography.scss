@@ -2,7 +2,7 @@
 // _typography.scss — families, scale, weights.
 //
 // Roles:
-//   UI face      Manrope (Latin) / IBM Plex Arabic (RTL) — everything
+//   UI face      Manrope (Latin) / IBM Plex Sans Arabic (RTL) — everything
 //   Display face brand serif (Latin) — wordmark, page titles, big numbers
 // The CSS variables flip with <html dir>, so components never branch on
 // language: they just use $font-ui / $font-display.

@@ -8,6 +8,33 @@
   position: relative;
   display: inline-block;
 
+  &__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: v.$btn-height-md;
+    height: v.$btn-height-md;
+    padding: 0;
+    background: v.$surface;
+    border: 1px solid v.$border-strong;
+    border-radius: v.$radius-md;
+    color: v.$text-secondary;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: v.$surface-hover;
+      color: v.$text;
+    }
+    &:focus-visible {
+      outline: 2px solid v.$primary;
+      outline-offset: 2px;
+    }
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
   &__caret {
     font-size: 0.7em;
     transition: transform v.$transition-fast;

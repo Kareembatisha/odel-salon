@@ -43,7 +43,7 @@
 .discount {
   margin: 0 0 v.$space-3;
   color: v.$primary-text;
-  font-size: v.$text-xl;
+  font-size: v.$text-3xl;
   font-weight: v.$fw-bold;
 }
 
@@ -79,5 +79,22 @@
 @media (max-width: 1023px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// The figures are small boxes but the numbers in them are what the page is for: make them big.
+:host ::ng-deep app-key-facts .facts .facts__item {
+  dd {
+    font-size: v.$text-2xl;
+    line-height: v.$lh-tight;
+    font-weight: v.$fw-bold;
+    font-variant-numeric: tabular-nums;
+  }
+  dd.facts__hint.facts__hint {
+    font-size: v.$text-sm;
+    font-weight: v.$fw-regular;
+  }
+  dt {
+    font-size: v.$text-sm;
   }
 }

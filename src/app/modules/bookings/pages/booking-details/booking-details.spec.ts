@@ -9,6 +9,7 @@ import en from "../../../../../assets/i18n/en.json";
 import { LanguageService } from "@core/services/language.service";
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
+import { cairoNow } from "@shared/utils/booking-dates.util";
 import { BreadcrumbService } from "../../../../layout/main-layout/components/header/breadcrumb.service";
 import { AuthService } from "../../../auth/service/auth.service";
 import { BARBER_REPOSITORY } from "../../../barbers/repository/barber.repository";
@@ -18,6 +19,7 @@ import {
   BookingStatus,
   BookingType,
   CancelReason,
+  CardPaymentStatus,
   PaymentMethod,
   RefundStatus,
 } from "../../model/booking.model";
@@ -149,17 +151,16 @@ describe("BookingDetailsPage", () => {
 
   const el = () => fixture.nativeElement as HTMLElement;
   const text = () => plain(el().textContent);
-  const hero = () => el().querySelector("app-details-hero")!;
-  /** The hero's primary action (a button, or a link for "Review payment"). */
-  const primary = () => hero().querySelector<HTMLElement>(".actions > app-button .btn");
-  const primaryLabel = () => plain(primary()?.textContent);
-  /** "Refund sent" — a button inside the refund card (not in the menu). */
-  const refundBtn = () =>
-    Array.from(el().querySelectorAll<HTMLElement>("app-details-section app-button .btn")).find(
-      (b) => plain(b.textContent).includes("Refund sent"),
-    );
+  const stage = () => el().querySelector(".stage")!;
+  /** The buttons next to the booking number (the "..." menu apart). */
+  const buttons = () =>
+    Array.from(stage().querySelectorAll<HTMLButtonElement>(".stage__actions > app-button button"));
+  const buttonLabels = () => buttons().map((b) => plain(b.textContent));
+  const button = (label: string) => buttons().find((b) => plain(b.textContent) === label);
+  /** "Refund sent" — in the alert that says what is owed. */
+  const refundBtn = () => alert()?.querySelector("button");
   const trigger = () =>
-    hero().querySelector<HTMLButtonElement>("app-action-menu button[aria-haspopup]");
+    stage().querySelector<HTMLButtonElement>("app-action-menu button[aria-haspopup]");
   const menuEntries = () =>
     Array.from(el().querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
   const openMenu = () => {
@@ -187,20 +188,28 @@ describe("BookingDetailsPage", () => {
     box.dispatchEvent(new Event("input"));
     fixture.detectChanges();
   };
-  /** "label value" of every fact of the strip. */
-  const facts = () =>
-    Array.from(el().querySelectorAll("app-key-facts .facts__item")).map((f) =>
-      Array.from(f.children)
-        .map((c) => plain(c.textContent))
-        .join(" "),
-    );
-  const banner = () => el().querySelector("app-status-banner");
+  const alert = () => el().querySelector("app-status-banner");
+  /** Every line of the schedule / location block. */
+  const slot = (name: "time" | "place") =>
+    Array.from(el().querySelector(`.slot--${name}`)!.children).map((c) => plain(c.textContent));
+  /** "Confirmed: current" for every step. */
   const steps = () =>
-    Array.from(el().querySelectorAll("app-status-stepper li")).map((li) => ({
-      label: plain(li.querySelector(".stepper__label")?.textContent),
-      done: li.classList.contains("stepper__step--done"),
-      current: li.classList.contains("stepper__step--current"),
-    }));
+    Array.from(el().querySelectorAll(".steps__item")).map((li) => {
+      const state = /steps__item--(\w+)/.exec(li.className)?.[1];
+      return `${plain(li.textContent)}: ${state}`;
+    });
+  const card: NonNullable<BookingDetails["payment"]["card"]> = {
+    paymentId: 91,
+    reference: "OD-000482-1",
+    transactionId: 555,
+    cardBrand: "Visa",
+    cardLast4: "4242",
+    paidAt: "2026-11-12T09:00:00Z",
+    status: CardPaymentStatus.Paid,
+    refundAmount: 340,
+    refundedAt: null,
+    failureMessage: null,
+  };
   const noActions = {
     canComplete: false,
     canStart: false,
@@ -278,30 +287,21 @@ describe("BookingDetailsPage", () => {
     document.documentElement.removeAttribute("dir");
   });
 
-  describe("hero", () => {
-    it("reads the booking from the route and shows its number, status and type", async () => {
+  describe("top bar and stage", () => {
+    it("reads the booking from the route and shows its number, status, type and date", async () => {
       await open();
 
       expect(repo.reads).toEqual([482]);
-      expect(plain(hero().querySelector("h1")?.textContent)).toBe("OD-000482");
-      const badges = Array.from(hero().querySelectorAll(".badges app-status-badge")).map((b) =>
-        plain(b.textContent),
-      );
-      expect(badges).toEqual(["Started", "VIP"]);
-    });
-
-    it("sums the appointment up in one line: date and time range", async () => {
-      await open();
-
-      expect(plain(hero().querySelector(".hero__subtitle")?.textContent)).toBe(
-        "Friday, November 13, 2026 · 7:00 PM – 7:50 PM",
-      );
+      expect(plain(stage().querySelector("h1")?.textContent)).toBe("OD-000482");
+      expect(plain(stage().querySelector(".stage__status")?.textContent)).toBe("Started");
+      expect(plain(stage().querySelector(".stage__type")?.textContent)).toBe("VIP");
+      expect(plain(el().querySelector(".topbar__date")?.textContent)).toBe("Nov 13, 2026");
     });
 
     it("links back to the bookings list", async () => {
       await open();
 
-      expect(hero().querySelector("a.back")?.getAttribute("href")).toBe("/main/bookings");
+      expect(el().querySelector(".topbar a.back")?.getAttribute("href")).toBe("/main/bookings");
     });
 
     it("puts the booking number in the breadcrumb", async () => {
@@ -315,32 +315,40 @@ describe("BookingDetailsPage", () => {
     });
 
     it("shows the type badge for every type, Regular included", async () => {
+      await open();
+      expect(stage().querySelector(".stage__type .badge--vip")).not.toBeNull();
+
       read({ type: BookingType.Regular });
       await open();
-
-      expect(hero().querySelectorAll(".badges app-status-badge")).toHaveLength(2);
+      expect(plain(stage().querySelector(".stage__type")?.textContent)).toBe("Regular");
     });
   });
 
-  describe("appointment overview", () => {
-    it("has a titled section with four tiles: date & time, duration, barber, total", async () => {
+  describe("schedule and barber", () => {
+    it("says when, for how long, and who does it", async () => {
       await open();
 
-      expect(plain(el().querySelector(".section-title")?.textContent)).toBe("Appointment overview");
-      expect(facts()).toEqual([
-        "Date & time Friday, Nov 13 7:00 PM",
-        "Duration 50 min",
-        "Barber Karim Adel Rating 4.9",
-        "Total EGP 340",
+      expect(slot("time")).toEqual([
+        "Schedule",
+        "Friday, Nov 13 · 7:00 PM – 7:50 PM",
+        "50 min total duration",
       ]);
+      expect(plain(el().querySelector(".barber .person__name")?.textContent)).toBe("Karim Adel");
+      expect(plain(el().querySelector(".barber .person__rating")?.textContent)).toBe("Rating4.9");
     });
 
-    it("says the barber has no reviews yet — and invents no rating", async () => {
+    it("says Today for a booking of today (Cairo)", async () => {
+      read({ startAt: `${cairoNow().slice(0, 10)}T19:00:00` });
+      await open();
+
+      expect(slot("time")[1]).toBe("Today · 7:00 PM – 7:50 PM");
+    });
+
+    it("invents no rating for a barber without reviews", async () => {
       read({ barber: { id: 7, fullName: "Karim Adel", averageRating: null } });
       await open();
 
-      expect(facts()[2]).toBe("Barber Karim Adel No reviews yet");
-      expect(el().querySelector(".facts__hint i")).toBeNull();
+      expect(el().querySelector(".barber .person__rating")).toBeNull();
     });
   });
 
@@ -348,65 +356,71 @@ describe("BookingDetailsPage", () => {
     const at = (status: BookingStatus, inProgress = false) =>
       read({ status, isInProgress: inProgress, actions: noActions });
 
-    it("marks the step the booking is at, and ticks the ones before it", async () => {
+    it("marks the step the booking is at, and the ones before it", async () => {
       at(BookingStatus.Confirmed, true); // Started
       await open();
 
       expect(steps()).toEqual([
-        { label: "Payment review", done: true, current: false },
-        { label: "Confirmed", done: true, current: false },
-        { label: "In progress", done: false, current: true },
-        { label: "Completed", done: false, current: false },
+        "Payment review: done",
+        "Confirmed: done",
+        "In progress: current",
+        "Completed: todo",
       ]);
+      expect(plain(el().querySelector('.steps [aria-current="step"]')?.textContent)).toBe(
+        "In progress",
+      );
     });
 
-    it("starts at the first step for a booking waiting for its review", async () => {
+    it("starts at the first step, then waits at Confirmed until the session starts", async () => {
       at(BookingStatus.PendingReview);
       await open();
+      expect(steps()[0]).toBe("Payment review: current");
 
-      expect(steps().map((s) => s.current)).toEqual([true, false, false, false]);
-    });
-
-    it("is at Confirmed before the booking starts", async () => {
       at(BookingStatus.Confirmed, false);
       await open();
-
-      expect(steps().map((s) => s.current)).toEqual([false, true, false, false]);
+      expect(steps()[1]).toBe("Confirmed: current");
     });
 
-    it("ticks every step of a Completed booking", async () => {
+    it("finishes at Completed", async () => {
       at(BookingStatus.Completed);
       await open();
 
-      expect(steps().every((s) => s.done)).toBe(true);
-      expect(steps().some((s) => s.current)).toBe(false);
+      expect(steps()).toEqual([
+        "Payment review: done",
+        "Confirmed: done",
+        "In progress: done",
+        "Completed: finished",
+      ]);
     });
 
-    it("has no stepper (a banner instead) when the booking ended another way", async () => {
+    it("has no review step for a card payment: the payment itself confirms the booking", async () => {
+      read({
+        isInProgress: false,
+        payment: { ...details().payment, method: PaymentMethod.Card, card },
+        actions: noActions,
+      });
+      await open();
+
+      expect(steps()).toEqual(["Confirmed: current", "In progress: todo", "Completed: todo"]);
+    });
+
+    it("has no steps (an alert instead) when the booking ended another way", async () => {
       for (const status of [BookingStatus.Rejected, BookingStatus.Expired, BookingStatus.NoShow]) {
         at(status);
         await open();
-        expect(el().querySelector("app-status-stepper"), String(status)).toBeNull();
-        expect(banner(), String(status)).not.toBeNull();
+        expect(el().querySelector(".steps"), String(status)).toBeNull();
+        expect(alert(), String(status)).not.toBeNull();
       }
     });
 
-    it("tells the payment phase from the appointment phase", async () => {
+    it("has no alert while the booking is running its course", async () => {
       await open();
 
-      expect(
-        Array.from(el().querySelectorAll(".stepper__group")).map((g) => plain(g.textContent)),
-      ).toEqual(["Payment", "Appointment"]);
-    });
-
-    it("has no banner while the booking is running its course", async () => {
-      await open();
-
-      expect(banner()).toBeNull();
+      expect(alert()).toBeNull();
     });
   });
 
-  describe("banner, cancellation and refund", () => {
+  describe("alert, cancellation and refund", () => {
     const cancelled = (over: Partial<BookingDetails> = {}) =>
       read({
         status: BookingStatus.Cancelled,
@@ -425,64 +439,48 @@ describe("BookingDetailsPage", () => {
         actions: noActions,
         ...over,
       });
-    const rows = (title: string) => {
-      const section = Array.from(el().querySelectorAll("app-details-section")).find(
-        (x) => plain(x.querySelector("h2")?.textContent) === title,
-      );
-      return Array.from(section?.querySelectorAll(".info__row") ?? []).map(
+    const title = () => plain(alert()!.querySelector(".banner__title")?.textContent);
+    const rows = () =>
+      Array.from(alert()!.querySelectorAll(".alert__rows > div")).map(
         (r) =>
           `${plain(r.querySelector("dt")?.textContent)}: ${plain(r.querySelector("dd")?.textContent)}`,
       );
-    };
 
-    it("a branch cancellation: the banner says who, the card says when, who and why", async () => {
+    it("a branch cancellation says who, when, why and what is owed", async () => {
       cancelled();
       await open();
 
-      expect(plain(banner()!.querySelector(".banner__title")?.textContent)).toBe(
-        "Cancelled by the branch · Mona Ibrahim",
-      );
-      expect(rows("Cancellation")).toEqual([
+      expect(title()).toBe("Cancelled by the branch · Mona Ibrahim");
+      expect(rows()).toEqual([
         "Cancelled on: Nov 20, 2026, 5:30 PM", // UTC 15:30 → Cairo
-        "Cancelled by: The branch · Mona Ibrahim",
         "Note: The barber is sick and no other barber is available",
+        "Refund waiting: EGP 340",
       ]);
     });
 
     it("a customer cancellation shows the reason they picked, or none", async () => {
-      cancelled({
-        cancellation: {
-          cancelledAt: "2026-11-12T09:00:00Z",
-          cancelledByBranch: false,
-          cancelledByName: null,
-          reason: CancelReason.WantAnotherTime,
-          note: null,
-        },
-      });
+      const byCustomer = (reason: CancelReason | null) =>
+        cancelled({
+          refund: null,
+          cancellation: {
+            cancelledAt: "2026-11-12T09:00:00Z",
+            cancelledByBranch: false,
+            cancelledByName: null,
+            reason,
+            note: null,
+          },
+        });
+      byCustomer(CancelReason.WantAnotherTime);
       await open();
-      expect(plain(banner()!.querySelector(".banner__title")?.textContent)).toBe(
-        "Cancelled by the customer",
-      );
-      expect(rows("Cancellation")[2]).toBe("Reason: Wants another time");
+      expect(title()).toBe("Cancelled by the customer");
+      expect(rows()[1]).toBe("Reason: Wants another time");
 
-      cancelled({
-        cancellation: {
-          cancelledAt: "2026-11-12T09:00:00Z",
-          cancelledByBranch: false,
-          cancelledByName: null,
-          reason: null,
-          note: null,
-        },
-      });
+      byCustomer(null);
       await open();
-      expect(rows("Cancellation")).toHaveLength(2);
+      expect(rows()).toHaveLength(1);
     });
 
-    it("the refund card shows the amount and the status; the fee only when there is one", async () => {
-      cancelled();
-      await open();
-      expect(rows("Refund information")).toEqual(["Amount to refund: EGP 340"]);
-
+    it("a missed booking shows the refund with the fee that was taken off", async () => {
       read({
         status: BookingStatus.NoShow,
         isInProgress: false,
@@ -490,280 +488,132 @@ describe("BookingDetailsPage", () => {
         actions: noActions,
       });
       await open();
-      expect(plain(banner()!.querySelector(".banner__title")?.textContent)).toBe(
-        "Marked as missed",
-      );
-      expect(rows("Refund information")).toEqual([
-        "Amount to refund: EGP 280",
-        "Missed-booking fee: EGP 70",
-      ]);
+
+      expect(title()).toBe("Marked as missed");
+      expect(rows()).toEqual(["Refund waiting: EGP 280 (Missed-booking fee: EGP 70)"]);
     });
 
-    it("has no refund or cancellation card for a booking without them", async () => {
-      await open();
-
-      expect(rows("Refund information")).toEqual([]);
-      expect(el().textContent).not.toContain("Refund information");
-      expect(el().textContent).not.toContain("Cancelled on");
-    });
-
-    it("says an unreviewed booking expired, and a rejected one has no refund", async () => {
+    it("a rejected booking shows the reason the customer saw, and no refund", async () => {
       read({
-        status: BookingStatus.Expired,
+        status: BookingStatus.Rejected,
         isInProgress: false,
-        refund: { status: RefundStatus.Waiting, amount: 340, feeAmount: null },
+        rejectionReason: "The amount doesn't match",
         actions: noActions,
       });
       await open();
-      expect(plain(banner()!.querySelector(".banner__title")?.textContent)).toBe("Expired");
 
-      read({ status: BookingStatus.Rejected, isInProgress: false, actions: noActions });
+      expect(title()).toBe("Payment rejected");
+      expect(rows()).toEqual(["Reason given to the customer: The amount doesn't match"]);
+    });
+
+    it("says an unreviewed booking expired", async () => {
+      read({ status: BookingStatus.Expired, isInProgress: false, actions: noActions });
       await open();
-      expect(plain(banner()!.querySelector(".banner__title")?.textContent)).toBe(
-        "Payment rejected",
-      );
-      expect(el().textContent).not.toContain("Refund information");
+
+      expect(title()).toBe("Expired");
     });
   });
 
   describe("services & payment", () => {
-    const rows = () =>
-      Array.from(el().querySelectorAll(".services tbody tr")).map((r) =>
-        Array.from(r.children).map((c) => plain(c.textContent)),
-      );
-    const summary = () =>
-      Array.from(el().querySelectorAll(".summary__row")).map((r) =>
+    const items = () =>
+      Array.from(el().querySelectorAll(".ledger__item")).map((r) => [
+        plain(r.querySelector(".ledger__name")?.textContent),
+        plain(r.querySelector(".ledger__sub")?.textContent),
+        plain(r.querySelector(".ledger__price")?.textContent),
+      ]);
+    const totals = () =>
+      Array.from(el().querySelectorAll(".totals__row")).map((r) =>
         Array.from(r.children)
           .map((c) => plain(c.textContent))
-          .join(" "),
+          .join(" | "),
       );
+    const note = () => plain(el().querySelector(".points-note")?.textContent);
+    const pay = (over: Partial<BookingDetails["payment"]>) => ({ ...details().payment, ...over });
 
-    it("has a title with the number of services, and lists each service", async () => {
+    it("lists each service with its other name, duration and price", async () => {
       await open();
 
-      expect(plain(el().querySelector(".count")?.textContent)).toBe("2 services");
-      expect(rows()).toEqual([
-        ["Haircut", "30 min", "EGP 200"],
-        ["Beard trim", "20 min", "EGP 140"],
+      expect(plain(el().querySelector(".ledger__count")?.textContent)).toBe("2 services");
+      expect(items()).toEqual([
+        ["Haircut", "قص شعر·30 min", "EGP 200"],
+        ["Beard trim", "تحديد لحية·20 min", "EGP 140"],
       ]);
     });
 
-    it("scrolls only the rows: a focusable, named region with sticky column heads", async () => {
+    it("keeps the totals out of the part that scrolls, which the keyboard can reach", async () => {
       await open();
-      const region = el().querySelector(".table-scroll")!;
+      const list = el().querySelector(".ledger__items")!;
 
-      expect(region.getAttribute("role")).toBe("region");
-      expect(region.getAttribute("tabindex")).toBe("0");
-      expect(region.getAttribute("aria-label")).toBe("Services of this booking");
-      expect(region.querySelector("thead")).not.toBeNull();
-      // The payment summary is outside the scrolling region, so it never scrolls away.
-      expect(region.contains(el().querySelector(".summary"))).toBe(false);
-      expect(el().querySelectorAll(".services thead th[scope='col']")).toHaveLength(3);
-      expect(el().querySelectorAll(".services tbody th[scope='row']")).toHaveLength(2);
+      expect(list.getAttribute("tabindex")).toBe("0");
+      expect(list.getAttribute("aria-label")).toBe("Services of this booking");
+      expect(list.contains(el().querySelector(".totals"))).toBe(false);
     });
 
-    it("the summary has the subtotal, the payment method and the total", async () => {
+    it("sums up the subtotal and the total with the payment method", async () => {
       await open();
 
-      expect(summary()).toEqual(["Subtotal EGP 340", "Payment method InstaPay", "Total EGP 340"]);
-      expect(el().querySelector(".summary .method i.pi-at")).not.toBeNull();
+      expect(totals()).toEqual(["Subtotal | EGP 340", "Total paid InstaPay | EGP 340"]);
     });
 
-    it("skips the subtotal for a single service, and shows the wallet icon", async () => {
+    it("says only Total while the payment wasn't accepted", async () => {
+      for (const status of [
+        BookingStatus.PendingReview,
+        BookingStatus.PaymentRejected,
+        BookingStatus.Rejected,
+        BookingStatus.Expired,
+      ]) {
+        read({ status, isInProgress: false, actions: noActions });
+        await open();
+        expect(totals().at(-1), String(status)).toBe("Total InstaPay | EGP 340");
+      }
+    });
+
+    it("shows the coupon (with its code), then the points, then the total after both", async () => {
       read({
-        items: [{ nameAr: "قص شعر", nameEn: "Haircut", durationMinutes: 30, price: 200 }],
-        payment: {
-          method: PaymentMethod.MobileWallet,
-          totalPrice: 200,
-          subtotal: 200,
-          couponCode: null,
-          couponDiscount: 0,
-          pointsUsed: 0,
-          pointsDiscount: 0,
-          card: null,
-          proofUrl: null,
-          senderAccount: null,
-          senderPhone: null,
-          proofResubmitCount: 0,
-          newProofDeadlineAt: null,
-        },
-      });
-      await open();
-
-      expect(plain(el().querySelector(".count")?.textContent)).toBe("1 service");
-      expect(summary()).toEqual(["Payment method Mobile wallet", "Total EGP 200"]);
-      expect(el().querySelector(".summary .method i.pi-mobile")).not.toBeNull();
-    });
-
-    it("shows the points discount between the subtotal and the total (even for one service)", async () => {
-      read({
-        items: [{ nameAr: "قص شعر", nameEn: "Haircut", durationMinutes: 30, price: 340 }],
-        payment: {
-          method: PaymentMethod.InstaPay,
-          totalPrice: 300,
-          subtotal: 340,
-          couponCode: null,
-          couponDiscount: 0,
-          pointsUsed: 400,
-          pointsDiscount: 40,
-          card: null,
-          proofUrl: null,
-          senderAccount: null,
-          senderPhone: null,
-          proofResubmitCount: 0,
-          newProofDeadlineAt: null,
-        },
-      });
-      await open();
-
-      expect(summary()).toEqual([
-        "Subtotal EGP 340",
-        "Points discount 400 points −EGP 40",
-        "Payment method InstaPay",
-        "Total EGP 300",
-      ]);
-    });
-
-    it("shows the coupon discount (with its code) above the points discount, and the total after both", async () => {
-      read({
-        items: [{ nameAr: "قص شعر", nameEn: "Haircut", durationMinutes: 30, price: 340 }],
-        payment: {
-          method: PaymentMethod.InstaPay,
+        payment: pay({
           totalPrice: 250,
-          subtotal: 340,
           couponCode: "SUMMER20",
           couponDiscount: 50,
           pointsUsed: 400,
           pointsDiscount: 40,
-          card: null,
-          proofUrl: null,
-          senderAccount: null,
-          senderPhone: null,
-          proofResubmitCount: 0,
-          newProofDeadlineAt: null,
-        },
+        }),
       });
       await open();
 
-      expect(summary()).toEqual([
-        "Subtotal EGP 340",
-        "Coupon discount SUMMER20 −EGP 50",
-        "Points discount 400 points −EGP 40",
-        "Payment method InstaPay",
-        "Total EGP 250",
+      expect(totals()).toEqual([
+        "Subtotal | EGP 340",
+        "Coupon (SUMMER20) | −EGP 50",
+        "Loyalty points (400) | −EGP 40",
+        "Total paid InstaPay | EGP 250",
       ]);
     });
 
-    it("shows the subtotal row for a single service when only a coupon took something off", async () => {
+    it("a booking paid fully with points has nothing left to pay", async () => {
       read({
-        items: [{ nameAr: "قص شعر", nameEn: "Haircut", durationMinutes: 30, price: 200 }],
-        payment: {
-          method: PaymentMethod.InstaPay,
-          totalPrice: 150,
-          subtotal: 200,
-          couponCode: "WELCOME50",
-          couponDiscount: 50,
-          pointsUsed: 0,
-          pointsDiscount: 0,
-          card: null,
-          proofUrl: null,
-          senderAccount: null,
-          senderPhone: null,
-          proofResubmitCount: 0,
-          newProofDeadlineAt: null,
-        },
-      });
-      await open();
-
-      expect(summary()).toEqual([
-        "Subtotal EGP 200",
-        "Coupon discount WELCOME50 −EGP 50",
-        "Payment method InstaPay",
-        "Total EGP 150",
-      ]);
-    });
-
-    it("has no coupon row when no coupon was used", async () => {
-      read({});
-      await open();
-
-      expect(summary().join(" ")).not.toContain("Coupon discount");
-    });
-
-    it("a booking paid fully with points: method Points and 'Paid with points' as the total", async () => {
-      read({
-        payment: {
+        payment: pay({
           method: PaymentMethod.Points,
           totalPrice: 0,
-          subtotal: 340,
-          couponCode: null,
-          couponDiscount: 0,
           pointsUsed: 3400,
           pointsDiscount: 340,
-          card: null,
-          proofUrl: null,
-          senderAccount: null,
-          senderPhone: null,
-          proofResubmitCount: 0,
-          newProofDeadlineAt: null,
-        },
+        }),
       });
       await open();
 
-      expect(summary().at(-2)).toBe("Payment method Points");
-      expect(summary().at(-1)).toBe("Total Paid with points");
-      expect(el().querySelector(".summary .method i.pi-star")).not.toBeNull();
+      expect(totals().slice(1)).toEqual([
+        "Loyalty points (3,400) | −EGP 340",
+        "Total paid Points | EGP 0",
+      ]);
     });
 
-    it("says the points went back to the customer when the booking was rejected, expired or cancelled", async () => {
-      read({
-        status: BookingStatus.Rejected,
-        payment: {
-          method: PaymentMethod.InstaPay,
-          totalPrice: 300,
-          subtotal: 340,
-          couponCode: null,
-          couponDiscount: 0,
-          pointsUsed: 400,
-          pointsDiscount: 40,
-          card: null,
-          proofUrl: null,
-          senderAccount: null,
-          senderPhone: null,
-          proofResubmitCount: 0,
-          newProofDeadlineAt: null,
-        },
-      });
+    it("says what happened to the points of a booking that ended without a visit", async () => {
+      const payment = pay({ totalPrice: 300, pointsUsed: 400, pointsDiscount: 40 });
+      read({ status: BookingStatus.Rejected, payment });
       await open();
+      expect(note()).toBe("400 points were returned to the customer automatically.");
 
-      expect(plain(el().querySelector(".points-note")?.textContent)).toBe(
-        "400 points were returned to the customer automatically.",
-      );
-    });
-
-    it("says a missed booking keeps the points, and shows no note when none were used", async () => {
-      read({
-        status: BookingStatus.NoShow,
-        payment: {
-          method: PaymentMethod.InstaPay,
-          totalPrice: 300,
-          subtotal: 340,
-          couponCode: null,
-          couponDiscount: 0,
-          pointsUsed: 400,
-          pointsDiscount: 40,
-          card: null,
-          proofUrl: null,
-          senderAccount: null,
-          senderPhone: null,
-          proofResubmitCount: 0,
-          newProofDeadlineAt: null,
-        },
-      });
+      read({ status: BookingStatus.NoShow, payment });
       await open();
-      expect(plain(el().querySelector(".points-note")?.textContent)).toContain(
-        "a missed booking keeps",
-      );
+      expect(note()).toContain("a missed booking keeps");
 
       read({ status: BookingStatus.Rejected });
       await open();
@@ -780,77 +630,152 @@ describe("BookingDetailsPage", () => {
         })),
       });
       await open();
-      expect(rows()).toHaveLength(40);
-      expect(el().querySelector(".summary")).not.toBeNull();
+      expect(items()).toHaveLength(40);
 
       read({ items: [] });
       await open();
-      expect(plain(el().querySelector(".services__empty")?.textContent)).toBe(
+      expect(plain(el().querySelector(".ledger__empty")?.textContent)).toBe(
         "No services in this booking.",
       );
     });
   });
 
-  describe("customer", () => {
-    it("shows who it is, the phone left-to-right, and the visit and missed chips", async () => {
-      await open();
-      const card = el().querySelector(".customer")!;
+  describe("payment check", () => {
+    const transfer = () => el().querySelector(".transfer");
+    const proof = {
+      ...details().payment,
+      senderAccount: "ahmed@instapay",
+      senderPhone: "+201001234567",
+      proofUrl: "data:image/gif;base64,R0lGODlhAQABAAAAACw=",
+    };
 
-      expect(plain(card.querySelector(".customer__name")?.textContent)).toBe("Ahmed Hassan");
-      expect(card.querySelector(".customer__phone")?.getAttribute("dir")).toBe("ltr");
-      const chips = Array.from(el().querySelectorAll(".customer__chips app-status-badge")).map(
-        (c) => plain(c.textContent),
-      );
-      expect(chips).toEqual(["12 visits", "1 missed"]);
+    it("shows who sent the money, and opens the receipt on demand", async () => {
+      read({ payment: proof });
+      await open();
+
+      expect(plain(transfer()!.querySelector("h2")?.textContent)).toBe("InstaPay transfer");
+      expect(plain(transfer()!.querySelector(".badge")?.textContent)).toBe("Verified");
+      expect(plain(transfer()!.textContent)).toContain("ahmed@instapay");
+      expect(transfer()!.querySelector("img")).toBeNull();
+
+      transfer()!.querySelector("button")!.click();
+      fixture.detectChanges();
+      expect(transfer()!.querySelector("img")?.getAttribute("src")).toBe(proof.proofUrl);
+      expect(transfer()!.querySelector("button")?.getAttribute("aria-expanded")).toBe("true");
     });
 
-    it("keeps the missed chip calm when the customer never missed", async () => {
+    it("never calls a transfer verified before its review, nor guesses for a cancelled one", async () => {
+      for (const [status, label] of [
+        [BookingStatus.PendingReview, "Waiting for review"],
+        [BookingStatus.Rejected, "Rejected"],
+        [BookingStatus.PaymentRejected, "Rejected"],
+        [BookingStatus.Expired, "Not reviewed"],
+        [BookingStatus.Cancelled, ""],
+      ] as Array<[BookingStatus, string]>) {
+        read({ status, isInProgress: false, payment: proof, actions: noActions });
+        await open();
+        expect(plain(transfer()!.querySelector(".badge")?.textContent), label).toBe(label);
+      }
+    });
+
+    it("says so when the customer sent no screenshot", async () => {
+      read({ payment: { ...proof, proofUrl: null } });
+      await open();
+
+      expect(transfer()!.querySelector("button")).toBeNull();
+      expect(plain(transfer()!.textContent)).toContain("no screenshot");
+    });
+
+    it("has no transfer card when there is nothing to check", async () => {
+      await open();
+
+      expect(transfer()).toBeNull();
+    });
+
+    it("a failed card refund says why, and offers what the server allows", async () => {
+      read({
+        status: BookingStatus.Cancelled,
+        isInProgress: false,
+        payment: {
+          ...details().payment,
+          method: PaymentMethod.Card,
+          card: {
+            ...card,
+            status: CardPaymentStatus.RefundFailed,
+            failureMessage: "Paymob refused the refund",
+          },
+        },
+        actions: { ...noActions, canRetryCardRefund: true, canMarkCardRefunded: true },
+      });
+      await open();
+      const section = el().querySelector(".card-payment")!;
+
+      expect(plain(section.querySelector(".failure")?.textContent)).toBe(
+        "Paymob refused the refund",
+      );
+      expect(section.querySelectorAll("button")).toHaveLength(2);
+    });
+  });
+
+  describe("customer", () => {
+    const widths = () =>
+      [".reliability__kept", ".reliability__missed"].map((s) =>
+        Math.round(parseFloat(el().querySelector<HTMLElement>(s)!.style.width)),
+      );
+
+    it("shows who it is, the phone left-to-right, and how well they show up", async () => {
+      await open();
+
+      expect(plain(el().querySelector(".customer__name")?.textContent)).toBe("Ahmed Hassan");
+      expect(el().querySelector(".customer__phone")?.getAttribute("dir")).toBe("ltr");
+      expect(plain(el().querySelector(".reliability__value")?.textContent)).toBe(
+        "12 visits · 1 missed",
+      );
+      expect(widths()).toEqual([92, 8]);
+    });
+
+    it("is all green without a miss, and empty for a new customer", async () => {
       read({ customer: { ...details().customer, noShowCount: 0 } });
       await open();
+      expect(widths()).toEqual([100, 0]);
 
-      const chip = el().querySelectorAll(".customer__chips app-status-badge")[1];
-      expect(plain(chip.textContent)).toBe("0 missed");
-      expect(chip.querySelector(".badge--danger")).toBeNull();
+      read({ customer: { ...details().customer, visitsCount: 0, noShowCount: 0 } });
+      await open();
+      expect(widths()).toEqual([0, 0]);
     });
 
-    it("offers Call as a real tel: link and Profile as a link to the customer", async () => {
+    it("offers Call as a real tel: link and the profile as a link to the customer", async () => {
       await open();
 
-      const links = Array.from(el().querySelectorAll<HTMLAnchorElement>(".customer__actions a"));
-      expect(links.map((a) => plain(a.textContent))).toEqual(["Call", "View profile"]);
-      expect(links[0].getAttribute("href")).toBe("tel:+201001234567");
-      expect(links[1].getAttribute("href")).toBe("/main/customers/1203");
+      expect(el().querySelector(".customer__call a")?.getAttribute("href")).toBe(
+        "tel:+201001234567",
+      );
+      expect(el().querySelector(".profile a")?.getAttribute("href")).toBe("/main/customers/1203");
     });
 
-    it("hides Profile without Customer.View", async () => {
+    it("hides the profile link without Customer.View", async () => {
       granted = ["Booking.View", "Booking.Manage"];
       await open();
 
-      expect(
-        Array.from(el().querySelectorAll(".customer__actions a")).map((a) => plain(a.textContent)),
-      ).toEqual(["Call"]);
+      expect(el().querySelector(".profile")).toBeNull();
+      expect(el().querySelector(".customer__call")).not.toBeNull();
     });
   });
 
   describe("location", () => {
-    const rows = () =>
-      Array.from(el().querySelectorAll("app-info-list .info__row")).map(
-        (r) =>
-          `${plain(r.querySelector("dt")?.textContent)} ${plain(r.querySelector("dd")?.textContent)}`,
-      );
-
-    it("shows the branch and the chair", async () => {
+    it("names the branch and the chair", async () => {
       await open();
 
-      expect(rows()).toEqual(["Branch Nasr City", "Chair VIP 1"]);
+      expect(slot("place")).toEqual(["Branch", "Nasr City", "Chair VIP 1"]);
+      expect(el().querySelector(".home")).toBeNull();
     });
 
     it("shows the address instead of a chair for a Home booking", async () => {
       read({ type: BookingType.Home, chair: null, homeAddress: "14 Al Nozha St, Heliopolis" });
       await open();
 
-      expect(rows()).toEqual(["Branch Nasr City"]);
-      expect(el().querySelector(".home__address")?.textContent?.trim()).toBe(
+      expect(slot("place")).toEqual(["Branch", "Nasr City", "Home"]);
+      expect(plain(el().querySelector(".home__address")?.textContent)).toBe(
         "14 Al Nozha St, Heliopolis",
       );
     });
@@ -865,7 +790,7 @@ describe("BookingDetailsPage", () => {
       });
       await open();
 
-      expect(el().querySelector(".home__notes")?.textContent?.trim()).toBe("Ring the bell twice");
+      expect(plain(el().querySelector(".home__notes")?.textContent)).toBe("Ring the bell twice");
       const map = el().querySelector<HTMLAnchorElement>(".home a")!;
       expect(map.getAttribute("href")).toBe("https://maps.google.com/?q=30.0561,31.3439");
       expect(map.getAttribute("target")).toBe("_blank");
@@ -887,138 +812,116 @@ describe("BookingDetailsPage", () => {
       expect(el().querySelector(".home a")).toBeNull();
       expect(el().querySelector(".home__nopin")).not.toBeNull();
     });
+  });
 
-    it("shows no home block for an in-branch booking", async () => {
+  describe("links to the other screens", () => {
+    const links = () =>
+      Array.from(el().querySelectorAll("a.link")).map(
+        (a) => `${plain(a.textContent)} → ${a.getAttribute("href")}`,
+      );
+
+    it("opens the branch, its chairs and barbers, the customer, and calls the phone", async () => {
+      granted = [...granted, "Branch.View", "Chair.View", "Barber.View"];
       await open();
 
-      expect(el().querySelector(".home")).toBeNull();
+      expect(links()).toEqual([
+        "Nasr City → /main/branches/1",
+        "Chair VIP 1 → /main/chairs?branchId=1",
+        "Karim Adel → /main/barbers?branchId=1",
+        "Ahmed Hassan → /main/customers/1203",
+        "+201001234567 → tel:+201001234567",
+      ]);
+    });
+
+    it("keeps plain text for what the user may not open", async () => {
+      granted = ["Booking.View"];
+      await open();
+
+      expect(links()).toEqual(["+201001234567 → tel:+201001234567"]);
+      expect(slot("place")).toEqual(["Branch", "Nasr City", "Chair VIP 1"]);
+      expect(plain(el().querySelector(".barber .person__name")?.textContent)).toBe("Karim Adel");
+    });
+
+    it("a home visit has no chair to open", async () => {
+      granted = [...granted, "Chair.View"];
+      read({ type: BookingType.Home, chair: null, homeAddress: "Maadi" });
+      await open();
+
+      expect(el().querySelector('a[href^="/main/chairs"]')).toBeNull();
     });
   });
 
-  describe("the Actions menu", () => {
-    it("lists only what the server allows, the destructive one last and apart", async () => {
-      read({
-        actions: {
-          canComplete: true,
-          canStart: false,
-          canNoShow: true,
-          canMarkRefunded: false,
-          canRetryCardRefund: false,
-          canMarkCardRefunded: false,
-          canCancel: true,
-          canReassign: true,
-          canRequestNewProof: false,
-        },
-      });
+  describe("the actions", () => {
+    const everything = {
+      ...noActions,
+      canComplete: true,
+      canStart: true,
+      canNoShow: true,
+      canCancel: true,
+      canReassign: true,
+    };
+
+    it("the everyday ones are buttons; only Cancel sits behind the menu", async () => {
+      read({ actions: everything });
       await open();
 
-      expect(plain(trigger()?.textContent)).toContain("Actions");
-      expect(menuLabels()).toEqual([
+      expect(buttonLabels()).toEqual([
+        "Start session",
         "End session",
-        "Mark as missed",
         "Change barber",
-        "Cancel booking",
+        "Mark as missed",
       ]);
-      const last = menuEntries()[3];
-      expect(last.classList.contains("menu__item--danger")).toBe(true);
-      expect(last.classList.contains("menu__item--separated")).toBe(true);
+      expect(menuLabels()).toEqual(["Cancel booking"]);
+      expect(menuEntries()[0].classList.contains("menu__item--danger")).toBe(true);
+      expect(trigger()?.getAttribute("aria-label")).toBe("More actions");
     });
 
-    it("a booking that hasn't started offers Change barber and Cancel only, and says what to expect", async () => {
-      read({
-        isInProgress: false,
-        actions: {
-          canComplete: false,
-          canStart: false,
-          canNoShow: false,
-          canMarkRefunded: false,
-          canRetryCardRefund: false,
-          canMarkCardRefunded: false,
-          canCancel: true,
-          canReassign: true,
-          canRequestNewProof: false,
-        },
-      });
+    it("has one primary button: Start, or End once there is nothing to start", async () => {
+      const primary = () =>
+        Array.from(stage().querySelectorAll(".btn--primary")).map((b) => plain(b.textContent));
+      read({ actions: everything });
+      await open();
+      expect(primary()).toEqual(["Start session"]);
+
+      read({ actions: { ...everything, canStart: false } });
+      await open();
+      expect(primary()).toEqual(["End session"]);
+    });
+
+    it("shows only what the server allows", async () => {
+      read({ isInProgress: false, actions: { ...noActions, canCancel: true, canReassign: true } });
       await open();
 
-      expect(menuLabels()).toEqual(["Change barber", "Cancel booking"]);
-      expect(plain(el().querySelector(".message")?.textContent)).toBe(
-        "You can end the session or mark it as missed once it starts.",
-      );
+      expect(buttonLabels()).toEqual(["Change barber"]);
     });
 
-    it("says what is going on in the header, for each stage", async () => {
-      for (const [over, text] of [
-        [
-          { status: BookingStatus.Completed, isInProgress: false, actions: noActions },
-          "This session has been completed.",
-        ],
-        [
-          { status: BookingStatus.PendingReview, isInProgress: false, actions: noActions },
-          "Waiting for the branch to review the payment.",
-        ],
-        [
-          { actions: { ...noActions, canComplete: true, canStart: false, canNoShow: true } },
-          "The session is in progress. You can end it or mark it as missed.",
-        ],
-      ] as Array<[Partial<BookingDetails>, string]>) {
-        read(over);
-        await open();
-        expect(plain(el().querySelector(".message")?.textContent)).toBe(text);
-      }
-    });
-
-    it("has no message once the booking ended another way (the banner says it)", async () => {
-      read({ status: BookingStatus.Rejected, isInProgress: false, actions: noActions });
-      await open();
-
-      expect(el().querySelector(".message")).toBeNull();
-    });
-
-    it("a booking waiting for its payment review can jump to the review queue", async () => {
-      granted = [...granted, "Booking.Review"];
-      const navigate = vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+    it("a booking waiting for its payment review links to the review queue", async () => {
       read({ status: BookingStatus.PendingReview, isInProgress: false, actions: noActions });
       await open();
+      expect(stage().querySelector(".stage__actions a")).toBeNull(); // no Booking.Review
 
-      expect(menuLabels()).toEqual(["Review payment"]);
-      menuItem("Review payment")!.click();
-      expect(navigate).toHaveBeenCalledWith(["/main/bookings/payment-reviews"]);
+      granted = [...granted, "Booking.Review"];
+      await open();
+      const link = stage().querySelector(".stage__actions a");
+      expect(plain(link?.textContent)).toBe("Review payment");
+      expect(link?.getAttribute("href")).toBe("/main/bookings/payment-reviews");
     });
 
-    it("has no menu for a finished booking, nor without Booking.Manage", async () => {
+    it("has nothing to do on a finished booking, nor without Booking.Manage", async () => {
       read({ status: BookingStatus.Completed, isInProgress: false, actions: noActions });
       await open();
       expect(trigger()).toBeNull();
+      expect(buttonLabels()).toEqual([]);
 
       granted = ["Booking.View"];
-      read({
-        actions: {
-          canComplete: true,
-          canStart: false,
-          canNoShow: true,
-          canMarkRefunded: false,
-          canRetryCardRefund: false,
-          canMarkCardRefunded: false,
-          canCancel: true,
-          canReassign: true,
-          canRequestNewProof: false,
-        },
-      });
+      read({ actions: everything });
       await open();
       expect(trigger()).toBeNull();
+      expect(buttonLabels()).toEqual([]);
     });
 
     it("the menu closes after an entry is chosen", async () => {
-      read({
-        actions: {
-          ...noActions,
-          canComplete: true,
-          canStart: false,
-          canNoShow: true,
-          canCancel: true,
-        },
-      });
+      read({ actions: { ...noActions, canCancel: true } });
       await open();
 
       menuItem("Cancel booking")!.click();
@@ -1035,18 +938,12 @@ describe("BookingDetailsPage", () => {
         isInProgress: false,
         actions: { ...noActions, canStart: true, canComplete: false, canNoShow: false },
       });
-    const startButton = () =>
-      Array.from(
-        el().querySelectorAll<HTMLButtonElement>(".header-actions app-button button"),
-      ).find((b) => plain(b.textContent).includes("Start session"));
+    const startButton = () => button("Start session");
 
     it("shows a primary Start session button only when the server allows it", async () => {
       startable();
       await open();
       expect(startButton()).toBeDefined();
-      expect(plain(el().querySelector(".message")?.textContent)).toContain(
-        "Start the session when the customer is in the chair",
-      );
     });
 
     it("has no Start session when the server doesn't allow it", async () => {
@@ -1107,15 +1004,14 @@ describe("BookingDetailsPage", () => {
       expect(repo.reads).toEqual([482, 482]);
     });
 
-    it("once started, End session stays and Mark as missed is gone", async () => {
+    it("once started, End session stays and No-show is gone", async () => {
       read({
         startedAt: "2026-11-13T19:02:00",
         actions: { ...noActions, canStart: false, canComplete: true, canNoShow: false },
       });
       await open();
 
-      expect(menuLabels()).toContain("End session");
-      expect(menuLabels()).not.toContain("Mark as missed");
+      expect(buttonLabels()).toEqual(["End session"]);
       expect(startButton()).toBeUndefined();
     });
   });
@@ -1124,7 +1020,7 @@ describe("BookingDetailsPage", () => {
     it("asks first, then ends the session, toasts and re-reads the booking", async () => {
       await open();
 
-      menuItem("End session")!.click();
+      button("End session")!.click();
       fixture.detectChanges();
       expect(plain(dialog()!.querySelector("h2")?.textContent)).toBe("End this session?");
       expect(repo.completes).toEqual([]);
@@ -1140,7 +1036,7 @@ describe("BookingDetailsPage", () => {
 
     it("keeps the booking when the dialog is dismissed", async () => {
       await open();
-      menuItem("End session")!.click();
+      button("End session")!.click();
       fixture.detectChanges();
 
       dialogButtons()[0].click();
@@ -1153,7 +1049,7 @@ describe("BookingDetailsPage", () => {
     it("re-reads after a failure too (409): what was on screen is out of date", async () => {
       await open();
       repo.complete = () => throwError(() => ({ status: 409 }));
-      menuItem("End session")!.click();
+      button("End session")!.click();
       fixture.detectChanges();
 
       dialogButtons()[1].click();
@@ -1171,7 +1067,7 @@ describe("BookingDetailsPage", () => {
 
     it("asks first, then marks it missed and re-reads", async () => {
       await open();
-      menuItem("Mark as missed")!.click();
+      button("Mark as missed")!.click();
       fixture.detectChanges();
 
       expect(plain(dialog()!.querySelector("h2")?.textContent)).toBe("Mark as missed?");
@@ -1189,7 +1085,7 @@ describe("BookingDetailsPage", () => {
     it("re-reads after a failure too (409)", async () => {
       await open();
       repo.noShow = () => throwError(() => ({ status: 409 }));
-      menuItem("Mark as missed")!.click();
+      button("Mark as missed")!.click();
       fixture.detectChanges();
 
       dialogButtons()[1].click();
@@ -1253,7 +1149,7 @@ describe("BookingDetailsPage", () => {
 
     it("lists the other active barbers of the booking's branch and moves the booking", async () => {
       await open();
-      menuItem("Change barber")!.click();
+      button("Change barber")!.click();
       await settle();
 
       const names = Array.from(el().querySelectorAll(".option__label")).map((n) =>
@@ -1278,7 +1174,7 @@ describe("BookingDetailsPage", () => {
       read({ actions: noActions });
       await open();
 
-      expect(menuItem("Change barber")).toBeUndefined();
+      expect(button("Change barber")).toBeUndefined();
     });
   });
 
@@ -1355,7 +1251,7 @@ describe("BookingDetailsPage", () => {
       fixture.detectChanges();
 
       expect(el().querySelector(".skeletons")).not.toBeNull();
-      expect(el().querySelector("app-details-hero")).toBeNull();
+      expect(el().querySelector(".stage")).toBeNull();
     });
 
     it("says the booking doesn't exist for a 404 — with no retry", async () => {
@@ -1376,7 +1272,7 @@ describe("BookingDetailsPage", () => {
       el().querySelector<HTMLButtonElement>("app-failed-state button")!.click();
       await settle();
 
-      expect(plain(hero().querySelector("h1")?.textContent)).toBe("OD-000482");
+      expect(plain(stage().querySelector("h1")?.textContent)).toBe("OD-000482");
     });
 
     it("goes back to the list for an id that isn't a positive whole number", async () => {
@@ -1391,15 +1287,15 @@ describe("BookingDetailsPage", () => {
   });
 
   describe("Arabic", () => {
-    it("renders the page in Arabic: header, tiles and services", async () => {
+    it("renders the page in Arabic, the other name in English", async () => {
       TestBed.inject(LanguageService).setLang("ar");
       await open();
 
-      expect(plain(hero().querySelector(".hero__subtitle")?.textContent)).toContain("الجمعة");
-      expect(facts()[1]).toContain("المدة");
-      expect(plain(trigger()?.textContent)).toContain("الإجراءات");
-      expect(plain(el().querySelector(".section-title")?.textContent)).toBe("نظرة عامة على الموعد");
-      expect(el().querySelector(".services__name")?.textContent).toContain("قص شعر");
+      expect(slot("time")[0]).toBe("الميعاد");
+      expect(slot("time")[1]).toContain("الجمعة");
+      expect(slot("place")).toEqual(["الفرع", "مدينة نصر", "كرسي VIP 1"]);
+      expect(plain(el().querySelector(".ledger__name")?.textContent)).toBe("قص شعر");
+      expect(plain(el().querySelector(".ledger__sub")?.textContent)).toContain("Haircut");
     });
   });
 });

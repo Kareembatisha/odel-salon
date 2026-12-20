@@ -1,4 +1,4 @@
-<div class="odl-page">
+<div class="odl-page page">
   @if (state() === 'notFound') {
     <a class="back" routerLink="/main/bookings">
       <i class="pi pi-arrow-left" aria-hidden="true"></i>{{ 'BOOKINGS.DETAILS.BACK' | translate }}
@@ -16,360 +16,480 @@
     </a>
     <div class="odl-card"><app-failed-state (retry)="load()" /></div>
   } @else if (state() === 'loading' || !view()) {
-    <div class="skeletons" aria-busy="true">
-      <app-skeleton width="30%" height="16px" />
-      <div class="odl-card sk-card"><app-skeleton height="64px" /></div>
-      <app-skeleton height="68px" />
-      <div class="layout">
-        <div class="odl-card sk-card"><app-skeleton height="160px" /></div>
-        <div class="odl-card sk-card"><app-skeleton height="160px" /></div>
+    <app-skeleton width="160px" height="18px" />
+    <div class="odl-card panel" aria-busy="true"><app-skeleton height="84px" /></div>
+    <div class="columns skeletons" aria-hidden="true">
+      <div class="columns__col">
+        <div class="odl-card panel"><app-skeleton height="134px" /></div>
+        <div class="odl-card panel"><app-skeleton height="260px" /></div>
+      </div>
+      <div class="columns__col">
+        <div class="odl-card panel"><app-skeleton height="146px" /></div>
+        <div class="odl-card panel"><app-skeleton height="130px" /></div>
       </div>
     </div>
   } @else {
-    <!-- Header: number, status, type, when — and the Actions menu -->
-    <app-details-hero
-      [title]="view()!.number"
-      [subtitle]="view()!.subtitle"
-      backLink="/main/bookings"
-      [backLabel]="'BOOKINGS.DETAILS.BACK' | translate"
-    >
-      <span dhBadges class="badges">
-        <app-status-badge [variant]="view()!.statusVariant">{{ view()!.statusLabel }}</app-status-badge>
-        @if (view()!.showType) {
-          <app-status-badge [variant]="view()!.typeVariant" [dot]="false">{{ view()!.typeLabel }}</app-status-badge>
-        }
-      </span>
+    <header class="topbar">
+      <a class="back" routerLink="/main/bookings">
+        <i class="pi pi-arrow-left" aria-hidden="true"></i>{{ 'BOOKINGS.DETAILS.BACK' | translate }}
+      </a>
+      <span class="topbar__date">{{ view()!.date }}</span>
+    </header>
 
-      @if (view()!.message) {
-        <p class="message"><i class="pi pi-info-circle" aria-hidden="true"></i>{{ view()!.message }}</p>
+    <!-- Stage & actions: which booking, where it is in its life, what can be done right now -->
+    <section class="odl-card panel stage" [attr.aria-label]="'BOOKINGS.DETAILS.SUMMARY' | translate">
+      <div class="stage__head">
+        <div class="stage__id">
+          <h1 class="stage__number" dir="ltr">{{ view()!.number }}</h1>
+          <app-status-badge class="stage__status" [variant]="view()!.statusVariant">{{ view()!.statusLabel }}</app-status-badge>
+          <app-status-badge class="stage__type" [variant]="view()!.typeVariant" [dot]="false">{{ view()!.typeLabel }}</app-status-badge>
+        </div>
+
+        <div class="stage__actions">
+          @if (view()!.needsReview && canReview()) {
+            <app-button variant="primary" iconClass="pi pi-wallet" [link]="reviewsRoute">
+              {{ 'BOOKINGS.DETAILS.REVIEW_PAYMENT' | translate }}
+            </app-button>
+          }
+          @if (canManage()) {
+            @if (view()!.canStart) {
+              <app-button variant="primary" iconClass="pi pi-play" [disabled]="saving()" (clicked)="askStart()">
+                {{ 'BOOKINGS.DETAILS.START_SESSION' | translate }}
+              </app-button>
+            }
+            @if (view()!.canEnd) {
+              <!-- One primary button: End steps back while the session can still be started -->
+              <app-button
+                [variant]="view()!.canStart ? 'secondary' : 'primary'"
+                iconClass="pi pi-check-circle"
+                [disabled]="saving()"
+                (clicked)="askEnd()"
+              >
+                {{ 'BOOKINGS.DETAILS.END_SESSION' | translate }}
+              </app-button>
+            }
+            @if (view()!.canReassign) {
+              <app-button variant="secondary" iconClass="pi pi-user-edit" [disabled]="saving()" (clicked)="askReassign()">
+                {{ 'BOOKINGS.DETAILS.CHANGE_BARBER' | translate }}
+              </app-button>
+            }
+            @if (view()!.canNoShow) {
+              <app-button variant="danger" iconClass="pi pi-user-minus" [disabled]="saving()" (clicked)="askNoShow()">
+                {{ 'BOOKINGS.DETAILS.NO_SHOW' | translate }}
+              </app-button>
+            }
+          }
+          <app-action-menu
+            [items]="menuItems()"
+            [label]="'BOOKINGS.DETAILS.MORE_ACTIONS' | translate"
+            [iconOnly]="true"
+            [disabled]="saving()"
+            (selected)="runMenu($event)"
+          />
+        </div>
+      </div>
+
+      @if (view()!.steps.length) {
+        <ol class="steps" [attr.aria-label]="'BOOKINGS.DETAILS.PROGRESS' | translate">
+          @for (step of view()!.steps; track step.label) {
+            <li
+              class="steps__item"
+              [class]="'steps__item--' + step.state"
+              [attr.aria-current]="step.state === 'current' || step.state === 'finished' ? 'step' : null"
+            >
+              {{ step.label }}
+            </li>
+          }
+        </ol>
       }
 
-      <div dhActions class="header-actions">
-        @if (view()!.canStart && canManage()) {
-          <app-button variant="primary" iconClass="pi pi-play" [disabled]="saving()" (clicked)="askStart()">
-            {{ 'BOOKINGS.DETAILS.START_SESSION' | translate }}
-          </app-button>
-        }
-        <app-action-menu
-          [items]="menuItems()"
-          [label]="'BOOKINGS.DETAILS.ACTIONS' | translate"
-          [disabled]="saving()"
-          (selected)="runMenu($event)"
-        />
-      </div>
-    </app-details-hero>
-
-    <!-- Appointment overview: four tiles -->
-    <section class="overview" aria-labelledby="overview-title">
-      <h2 class="section-title" id="overview-title">{{ 'BOOKINGS.DETAILS.OVERVIEW' | translate }}</h2>
-      <app-key-facts [items]="view()!.facts" />
+      <!-- It ended another way: what happened, why, and the refund it owes -->
+      @if (view()!.alert; as alert) {
+        <app-status-banner [tone]="alert.tone" [icon]="alert.icon" [title]="alert.title">
+          <div class="alert">
+            <div class="alert__text">
+              @if (alert.text) {
+                <p>{{ alert.text }}</p>
+              }
+              @if (alert.rows.length) {
+                <dl class="alert__rows">
+                  @for (row of alert.rows; track row.label) {
+                    <div>
+                      <dt>{{ row.label }}</dt>
+                      <dd dir="auto">{{ row.value }}</dd>
+                    </div>
+                  }
+                </dl>
+              }
+            </div>
+            @if (canManage() && view()!.canRefund) {
+              <app-button variant="primary" size="sm" iconClass="pi pi-check" [disabled]="saving()" (clicked)="askRefund()">
+                {{ 'BOOKINGS.DETAILS.REFUND_SENT' | translate }}
+              </app-button>
+            }
+          </div>
+        </app-status-banner>
+      }
     </section>
 
-    <!-- Where it is in its life — or, when it ended another way, what happened -->
-    @if (view()!.banner; as banner) {
-      <app-status-banner [tone]="banner.tone" [icon]="banner.icon" [title]="banner.title">
-        @if (banner.text) {
-          <p>{{ banner.text }}</p>
-        }
-        @if (view()!.rejectionReason) {
-          <p><strong>{{ 'BOOKINGS.DETAILS.REJECTION_REASON' | translate }}:</strong> {{ view()!.rejectionReason }}</p>
-        }
-      </app-status-banner>
-    } @else if (view()!.step !== null) {
-      <app-details-section [title]="'BOOKINGS.DETAILS.PROGRESS' | translate">
-        <app-status-stepper
-          [steps]="stepLabels()"
-          [groups]="stepGroups()"
-          [current]="view()!.step!"
-          [complete]="view()!.stepsDone"
-          [label]="'BOOKINGS.DETAILS.PROGRESS' | translate"
-        />
-      </app-details-section>
-    }
-
-    <div class="layout">
-      <div class="main">
-        <!-- Services & payment: only the service rows scroll -->
-        <app-details-section [title]="'BOOKINGS.DETAILS.SERVICES_PAYMENT' | translate">
-          <span dsAction class="count">{{ view()!.servicesCount }}</span>
-
-          <div class="table-scroll" role="region" tabindex="0" [attr.aria-label]="'BOOKINGS.DETAILS.SERVICES_TABLE' | translate">
-            <table class="services">
-              <thead>
-                <tr>
-                  <th scope="col">{{ 'BOOKINGS.DETAILS.SERVICE' | translate }}</th>
-                  <th scope="col">{{ 'BOOKINGS.DETAILS.DURATION' | translate }}</th>
-                  <th scope="col" class="services__price">{{ 'BOOKINGS.DETAILS.PRICE' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of view()!.items; track $index) {
-                  <tr>
-                    <th scope="row" class="services__name">{{ item.name }}</th>
-                    <td class="services__duration">{{ item.duration }}</td>
-                    <td class="services__price u-num">{{ item.price }}</td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="3" class="services__empty">{{ 'BOOKINGS.DETAILS.NO_SERVICES' | translate }}</td>
-                  </tr>
+    <div class="columns">
+      <div class="columns__col">
+        <!-- When, where & who does it -->
+        <section class="odl-card panel" [attr.aria-label]="'BOOKINGS.DETAILS.APPOINTMENT' | translate">
+          <div class="slots">
+            <div class="slot slot--time">
+              <span class="slot__label">{{ 'BOOKINGS.DETAILS.SCHEDULE' | translate }}</span>
+              <p class="slot__value">{{ view()!.schedule }}</p>
+              <p class="hint">{{ 'BOOKINGS.DETAILS.DURATION_TOTAL' | translate: { duration: view()!.duration } }}</p>
+            </div>
+            <div class="slot slot--place">
+              <span class="slot__label">{{ 'BOOKINGS.DETAILS.BRANCH' | translate }}</span>
+              <p class="slot__value">
+                @if (canViewBranch()) {
+                  <a class="link" [routerLink]="['/main/branches', view()!.branchId]">{{ view()!.branch }}</a>
+                } @else {
+                  {{ view()!.branch }}
                 }
-              </tbody>
-            </table>
+              </p>
+              @if (view()!.spot; as spot) {
+                <p class="hint">
+                  @if (view()!.hasChair && canViewChairs()) {
+                    <a class="link" routerLink="/main/chairs" [queryParams]="{ branchId: view()!.branchId }">{{ spot }}</a>
+                  } @else {
+                    {{ spot }}
+                  }
+                </p>
+              }
+            </div>
           </div>
 
-          <!-- Always visible: it sits under the scrolling rows, not in them -->
-          <dl class="summary">
-            @if (view()!.showSubtotal) {
-              <div class="summary__row">
-                <dt>{{ 'BOOKINGS.DETAILS.SUBTOTAL' | translate }}</dt>
-                <dd class="u-num">{{ view()!.subtotal }}</dd>
+          <!-- Home visits: where to go, what the customer asked, and the pin -->
+          @if (view()!.homeAddress; as address) {
+            <div class="divided home">
+              <div class="slot">
+                <span class="slot__label">{{ 'BOOKINGS.DETAILS.HOME_ADDRESS' | translate }}</span>
+                <p class="home__address" dir="auto">{{ address }}</p>
               </div>
+              @if (view()!.homeNotes; as notes) {
+                <div class="slot">
+                  <span class="slot__label">{{ 'BOOKINGS.DETAILS.HOME_NOTES' | translate }}</span>
+                  <p class="home__notes" dir="auto">{{ notes }}</p>
+                </div>
+              }
+              @if (view()!.mapUrl; as mapUrl) {
+                <app-button variant="secondary" size="sm" iconClass="pi pi-map-marker" [href]="mapUrl" [external]="true">
+                  {{ 'BOOKINGS.DETAILS.OPEN_MAP' | translate }}
+                </app-button>
+              } @else {
+                <p class="hint home__nopin">{{ 'BOOKINGS.DETAILS.NO_PIN' | translate }}</p>
+              }
+            </div>
+          }
+
+          <div class="divided person barber">
+            <app-avatar size="md" [name]="view()!.barber" />
+            <div class="person__text">
+              <div class="person__line">
+                @if (canViewBarbers()) {
+                  <a class="person__name link" routerLink="/main/barbers" [queryParams]="{ branchId: view()!.branchId }">{{ view()!.barber }}</a>
+                } @else {
+                  <span class="person__name">{{ view()!.barber }}</span>
+                }
+                @if (view()!.rating; as rating) {
+                  <span class="person__rating">
+                    <i class="pi pi-star-fill" aria-hidden="true"></i>
+                    <span class="sr-only">{{ 'BOOKINGS.DETAILS.RATING' | translate }}</span>{{ rating }}
+                  </span>
+                }
+              </div>
+              <p class="hint">{{ 'BOOKINGS.DETAILS.ASSIGNED_BARBER' | translate }}</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- One ticket: what was booked, what came off, what was paid -->
+        <app-details-section class="ledger" [title]="'BOOKINGS.DETAILS.SERVICES_PAYMENT' | translate">
+          <span dsAction class="hint ledger__count">{{ view()!.servicesCount }}</span>
+
+          <ul class="ledger__items" tabindex="0" [attr.aria-label]="'BOOKINGS.DETAILS.SERVICES_TABLE' | translate">
+            @for (item of view()!.items; track $index) {
+              <li class="ledger__item">
+                <div>
+                  <span class="ledger__name">{{ item.name }}</span>
+                  <span class="hint ledger__sub">
+                    @if (item.otherName) {
+                      <bdi>{{ item.otherName }}</bdi><span aria-hidden="true">·</span>
+                    }
+                    <span>{{ item.duration }}</span>
+                  </span>
+                </div>
+                <span class="u-num ledger__price">{{ item.price }}</span>
+              </li>
+            } @empty {
+              <li class="ledger__empty">{{ 'BOOKINGS.DETAILS.NO_SERVICES' | translate }}</li>
             }
+          </ul>
+
+          <dl class="totals">
+            <div class="totals__row">
+              <dt>{{ 'BOOKINGS.DETAILS.SUBTOTAL' | translate }}</dt>
+              <dd class="u-num">{{ view()!.subtotal }}</dd>
+            </div>
             @if (view()!.couponDiscount; as discount) {
-              <div class="summary__row summary__row--points">
+              <div class="totals__row totals__row--saving">
                 <dt>
-                  {{ 'BOOKINGS.DETAILS.COUPON_DISCOUNT' | translate }}
-                  @if (view()!.couponCode) {
-                    <span class="summary__sub summary__code">{{ view()!.couponCode }}</span>
+                  {{ 'BOOKINGS.DETAILS.COUPON' | translate }}
+                  @if (view()!.couponCode; as code) {
+                    <span>(<bdi>{{ code }}</bdi>)</span>
                   }
                 </dt>
                 <dd class="u-num">{{ discount }}</dd>
               </div>
             }
             @if (view()!.pointsDiscount; as discount) {
-              <div class="summary__row summary__row--points">
-                <dt>
-                  {{ 'BOOKINGS.DETAILS.POINTS_DISCOUNT' | translate }}
-                  <span class="summary__sub">{{ view()!.pointsUsed }}</span>
-                </dt>
+              <div class="totals__row totals__row--saving">
+                <dt>{{ 'BOOKINGS.DETAILS.LOYALTY_POINTS' | translate: { count: view()!.pointsCount } }}</dt>
                 <dd class="u-num">{{ discount }}</dd>
               </div>
             }
-            <div class="summary__row">
-              <dt>{{ 'BOOKINGS.DETAILS.METHOD' | translate }}</dt>
-              <dd class="method"><i [class]="view()!.methodIcon" aria-hidden="true"></i>{{ view()!.methodLabel }}</dd>
-            </div>
-            <div class="summary__row summary__row--total">
-              <dt>{{ 'BOOKINGS.DETAILS.TOTAL' | translate }}</dt>
-              <dd [class.u-num]="!view()!.paidWithPoints">{{ view()!.total }}</dd>
+            <div class="totals__row totals__row--total">
+              <dt>
+                {{ view()!.totalLabel }}
+                <app-status-badge variant="neutral" [dot]="false">{{ view()!.methodLabel }}</app-status-badge>
+              </dt>
+              <dd class="u-num">{{ view()!.total }}</dd>
             </div>
           </dl>
 
           <!-- What happened to the points of a booking that ended without a visit -->
           @if (view()!.pointsNote; as note) {
-            <p class="points-note"><i class="pi pi-star" aria-hidden="true"></i>{{ note }}</p>
+            <p class="hint points-note">{{ note }}</p>
           }
         </app-details-section>
+      </div>
 
-        <!-- Only when the booking was cancelled -->
-        @if (view()!.cancellationRows.length) {
-          <app-details-section [title]="'BOOKINGS.DETAILS.CANCELLATION' | translate">
-            <app-info-list [items]="view()!.cancellationRows" />
-          </app-details-section>
-        }
-
-        <!-- Only when the booking has a refund: the money is returned outside the app -->
-        @if (view()!.refund; as refund) {
-          <app-details-section [title]="'BOOKINGS.DETAILS.REFUND_INFO' | translate">
-            <app-status-badge dsAction [variant]="refund.statusVariant">{{ refund.statusLabel }}</app-status-badge>
-            <app-info-list [items]="view()!.refundRows" />
-            @if (canManage() && view()!.canRefund) {
-              <p class="muted refund-hint">{{ 'BOOKINGS.DETAILS.REFUND_HINT' | translate }}</p>
-              <app-button variant="primary" iconClass="pi pi-check" [disabled]="saving()" (clicked)="askRefund()">
-                {{ 'BOOKINGS.DETAILS.REFUND_SENT' | translate }}
-              </app-button>
-            }
-          </app-details-section>
-        }
-
-        <!-- Card bookings only: Paymob's own confirmation / refund status. -->
-        @if (view()!.card; as card) {
-          <app-details-section [title]="'BOOKINGS.DETAILS.CARD_PAYMENT' | translate">
-            <app-status-badge dsAction [variant]="card.statusVariant">{{ card.statusLabel }}</app-status-badge>
-            <p class="card-number" dir="ltr">{{ card.cardLabel }}</p>
-            @if (card.failureMessage) {
-              <p class="card-failure">{{ card.failureMessage }}</p>
-            }
-            @if (canManage() && (view()!.canRetryCardRefund || view()!.canMarkCardRefunded)) {
-              <div class="card-actions">
-                @if (view()!.canRetryCardRefund) {
-                  <app-button variant="primary" iconClass="pi pi-refresh" [disabled]="saving()" (clicked)="askRetryCardRefund()">
-                    {{ 'CARD_REFUNDS.RETRY' | translate }}
-                  </app-button>
-                }
-                @if (view()!.canMarkCardRefunded) {
-                  <app-button variant="secondary" iconClass="pi pi-check" [disabled]="saving()" (clicked)="askMarkCardRefunded()">
-                    {{ 'CARD_REFUNDS.MARK_REFUNDED' | translate }}
-                  </app-button>
-                }
+      <div class="columns__col">
+        <!-- Who to call, and how well they show up -->
+        <section class="odl-card panel" [attr.aria-label]="'BOOKINGS.DETAILS.CUSTOMER' | translate">
+          <header class="customer">
+            <div class="person">
+              <app-avatar size="lg" [name]="view()!.customerName" />
+              <div class="person__text">
+                <h2 class="customer__name">
+                  @if (canViewCustomer()) {
+                    <a class="link" [routerLink]="['/main/customers', view()!.customerId]">{{ view()!.customerName }}</a>
+                  } @else {
+                    {{ view()!.customerName }}
+                  }
+                </h2>
+                <a class="hint customer__phone u-num link" dir="ltr" [href]="'tel:' + view()!.customerPhone">{{ view()!.customerPhone }}</a>
               </div>
+            </div>
+            <app-button class="customer__call" variant="secondary" size="sm" iconClass="pi pi-phone" [href]="'tel:' + view()!.customerPhone">
+              {{ 'BOOKINGS.DETAILS.CALL' | translate }}
+            </app-button>
+          </header>
+
+          <div class="reliability">
+            <div class="reliability__head">
+              <span class="reliability__label">{{ 'BOOKINGS.DETAILS.RELIABILITY' | translate }}</span>
+              <span class="u-num reliability__value">{{ view()!.attendance }}</span>
+            </div>
+            <div class="reliability__bar" aria-hidden="true">
+              <span class="reliability__kept" [style.width.%]="view()!.keptPct"></span>
+              <span class="reliability__missed" [style.width.%]="view()!.missedPct"></span>
+            </div>
+          </div>
+
+          @if (canViewCustomer()) {
+            <footer class="divided profile">
+              <a [routerLink]="['/main/customers', view()!.customerId]">
+                {{ 'BOOKINGS.DETAILS.VIEW_CUSTOMER' | translate }}<i class="pi pi-arrow-right" aria-hidden="true"></i>
+              </a>
+            </footer>
+          }
+        </section>
+
+        <!-- InstaPay / wallet: who sent the money, and the receipt -->
+        @if (view()!.transfer; as transfer) {
+          <app-details-section class="transfer" [title]="transfer.title">
+            @if (transfer.status; as status) {
+              <app-status-badge dsAction [variant]="status.variant">{{ status.label }}</app-status-badge>
             }
+            <div class="stack">
+              @if (transfer.senderAccount || transfer.senderPhone) {
+                <dl class="pairs">
+                  @if (transfer.senderAccount) {
+                    <div>
+                      <dt>{{ 'BOOKINGS.DETAILS.SENDER_ACCOUNT' | translate }}</dt>
+                      <dd><bdi>{{ transfer.senderAccount }}</bdi></dd>
+                    </div>
+                  }
+                  @if (transfer.senderPhone) {
+                    <div>
+                      <dt>{{ 'BOOKINGS.DETAILS.SENDER_PHONE' | translate }}</dt>
+                      <dd class="u-num"><a class="link" dir="ltr" [href]="'tel:' + transfer.senderPhone">{{ transfer.senderPhone }}</a></dd>
+                    </div>
+                  }
+                </dl>
+              }
+              @if (transfer.proofUrl) {
+                <app-button
+                  variant="secondary"
+                  iconClass="pi pi-receipt"
+                  [fullWidth]="true"
+                  [ariaExpanded]="proofOpen()"
+                  (clicked)="proofOpen.set(!proofOpen())"
+                >
+                  {{ (proofOpen() ? 'BOOKINGS.DETAILS.HIDE_PROOF' : 'BOOKINGS.DETAILS.VIEW_PROOF') | translate }}
+                </app-button>
+                @if (proofOpen()) {
+                  <img class="receipt" [src]="transfer.proofUrl" [alt]="'BOOKINGS.DETAILS.PROOF_ALT' | translate" />
+                }
+              } @else {
+                <p class="hint">{{ 'BOOKINGS.DETAILS.NO_PROOF' | translate }}</p>
+              }
+            </div>
+          </app-details-section>
+        }
+
+        <!-- Card bookings: Paymob's own confirmation / refund status -->
+        @if (view()!.card; as card) {
+          <app-details-section class="card-payment" [title]="'BOOKINGS.DETAILS.CARD_PAYMENT' | translate">
+            <app-status-badge dsAction [variant]="card.statusVariant">{{ card.statusLabel }}</app-status-badge>
+            <div class="stack">
+              <dl class="pairs">
+                <div>
+                  <dt>{{ 'BOOKINGS.PAYMENT_METHOD.CARD' | translate }}</dt>
+                  <dd class="u-num"><bdi dir="ltr">{{ card.cardLabel }}</bdi></dd>
+                </div>
+              </dl>
+              @if (card.failureMessage) {
+                <p class="failure">{{ card.failureMessage }}</p>
+              }
+              @if (canManage() && (view()!.canRetryCardRefund || view()!.canMarkCardRefunded)) {
+                <div class="card-actions">
+                  @if (view()!.canRetryCardRefund) {
+                    <app-button variant="primary" iconClass="pi pi-refresh" [disabled]="saving()" (clicked)="askRetryCardRefund()">
+                      {{ 'CARD_REFUNDS.RETRY' | translate }}
+                    </app-button>
+                  }
+                  @if (view()!.canMarkCardRefunded) {
+                    <app-button variant="secondary" iconClass="pi pi-check" [disabled]="saving()" (clicked)="askMarkCardRefunded()">
+                      {{ 'CARD_REFUNDS.MARK_REFUNDED' | translate }}
+                    </app-button>
+                  }
+                </div>
+              }
+            </div>
           </app-details-section>
         }
       </div>
-
-      <aside class="side">
-        <!-- The customer: who to call -->
-        <app-details-section [title]="'BOOKINGS.DETAILS.CUSTOMER' | translate">
-          <div class="customer">
-            <app-avatar size="lg" [name]="view()!.customerName" />
-            <div class="customer__text">
-              <p class="customer__name">{{ view()!.customerName }}</p>
-              <p class="customer__phone" dir="ltr">{{ view()!.customerPhone }}</p>
-            </div>
-          </div>
-
-          <div class="customer__chips">
-            <app-status-badge variant="neutral" [dot]="false">
-              {{ 'BOOKINGS.DETAILS.VISITS_CHIP' | translate: { count: view()!.visits } }}
-            </app-status-badge>
-            <app-status-badge [variant]="view()!.hasMissed ? 'danger' : 'neutral'" [dot]="false">
-              {{ 'BOOKINGS.DETAILS.MISSED_CHIP' | translate: { count: view()!.missed } }}
-            </app-status-badge>
-          </div>
-
-          <div class="customer__actions">
-            <app-button variant="secondary" iconClass="pi pi-phone" [fullWidth]="true" [href]="'tel:' + view()!.customerPhone">
-              {{ 'BOOKINGS.DETAILS.CALL' | translate }}
-            </app-button>
-            @if (canViewCustomer()) {
-              <app-button variant="secondary" iconClass="pi pi-user" [fullWidth]="true" [link]="['/main/customers', view()!.customerId]">
-                {{ 'BOOKINGS.DETAILS.PROFILE' | translate }}
-              </app-button>
-            }
-          </div>
-        </app-details-section>
-
-        <!-- Where: branch and chair, or the home address -->
-        <app-details-section [title]="'BOOKINGS.DETAILS.LOCATION_TITLE' | translate">
-          <app-info-list [items]="view()!.location" />
-
-          <!-- Home visits: where to go, what the customer asked, and the pin -->
-          @if (view()!.homeAddress; as address) {
-            <div class="home">
-              <p class="home__label"><i class="pi pi-home" aria-hidden="true"></i>{{ 'BOOKINGS.DETAILS.HOME_ADDRESS' | translate }}</p>
-              <p class="home__address" dir="auto">{{ address }}</p>
-
-              @if (view()!.homeNotes; as notes) {
-                <p class="home__label"><i class="pi pi-comment" aria-hidden="true"></i>{{ 'BOOKINGS.DETAILS.HOME_NOTES' | translate }}</p>
-                <p class="home__notes" dir="auto">{{ notes }}</p>
-              }
-
-              @if (view()!.mapUrl; as mapUrl) {
-                <app-button variant="secondary" iconClass="pi pi-map-marker" [fullWidth]="true" [href]="mapUrl" [external]="true">
-                  {{ 'BOOKINGS.DETAILS.OPEN_MAP' | translate }}
-                </app-button>
-              } @else {
-                <p class="muted home__nopin">{{ 'BOOKINGS.DETAILS.NO_PIN' | translate }}</p>
-              }
-            </div>
-          }
-        </app-details-section>
-      </aside>
     </div>
-
-    <app-confirm-modal
-      [isOpen]="startOpen()"
-      variant="primary"
-      [title]="'BOOKINGS.DETAILS.START_TITLE' | translate"
-      [message]="'BOOKINGS.DETAILS.START_MESSAGE' | translate"
-      [confirmLabel]="'BOOKINGS.DETAILS.START_SESSION' | translate"
-      [cancelLabel]="'COMMON.CANCEL' | translate"
-      [busy]="saving()"
-      (confirm)="confirmStart()"
-      (cancel)="startOpen.set(false)"
-    />
-
-    <app-confirm-modal
-      [isOpen]="confirmOpen()"
-      variant="primary"
-      [title]="'BOOKINGS.DETAILS.END_TITLE' | translate"
-      [message]="endMessage()"
-      [confirmLabel]="'BOOKINGS.DETAILS.END_SESSION' | translate"
-      [cancelLabel]="'COMMON.CANCEL' | translate"
-      [busy]="saving()"
-      (confirm)="confirmEnd()"
-      (cancel)="confirmOpen.set(false)"
-    />
-
-    <app-confirm-modal
-      [isOpen]="refundOpen()"
-      variant="primary"
-      [title]="'BOOKINGS.DETAILS.REFUND_TITLE' | translate"
-      [message]="refundMessage()"
-      [confirmLabel]="'BOOKINGS.DETAILS.REFUND_SENT' | translate"
-      [cancelLabel]="'COMMON.CANCEL' | translate"
-      [busy]="saving()"
-      (confirm)="confirmRefund()"
-      (cancel)="refundOpen.set(false)"
-    />
-
-    <app-confirm-modal
-      [isOpen]="noShowOpen()"
-      variant="danger"
-      [title]="'BOOKINGS.DETAILS.NO_SHOW_TITLE' | translate"
-      [message]="noShowMessage()"
-      [confirmLabel]="'BOOKINGS.DETAILS.NO_SHOW' | translate"
-      [cancelLabel]="'COMMON.CANCEL' | translate"
-      [busy]="saving()"
-      (confirm)="confirmNoShow()"
-      (cancel)="noShowOpen.set(false)"
-    />
-
-    <app-confirm-modal
-      [isOpen]="retryCardRefundOpen()"
-      variant="primary"
-      [title]="'CARD_REFUNDS.RETRY_TITLE' | translate"
-      [message]="'CARD_REFUNDS.RETRY_MESSAGE' | translate"
-      [confirmLabel]="'CARD_REFUNDS.RETRY_CONFIRM' | translate"
-      [cancelLabel]="'COMMON.CANCEL' | translate"
-      [busy]="saving()"
-      (confirm)="confirmRetryCardRefund()"
-      (cancel)="retryCardRefundOpen.set(false)"
-    />
-
-    <app-confirm-modal
-      [isOpen]="markCardRefundedOpen()"
-      variant="primary"
-      [title]="'CARD_REFUNDS.MARK_TITLE' | translate"
-      [message]="markCardRefundedMessage()"
-      [confirmLabel]="'CARD_REFUNDS.MARK_CONFIRM' | translate"
-      [cancelLabel]="'COMMON.CANCEL' | translate"
-      [busy]="saving()"
-      (confirm)="confirmMarkCardRefunded()"
-      (cancel)="markCardRefundedOpen.set(false)"
-    />
-
-    <app-reject-dialog
-      [isOpen]="cancelOpen()"
-      [title]="'BOOKINGS.DETAILS.CANCEL_TITLE' | translate"
-      [hint]="'BOOKINGS.DETAILS.CANCEL_HINT' | translate"
-      [label]="'BOOKINGS.DETAILS.CANCEL_REASON_LABEL' | translate"
-      [placeholder]="'BOOKINGS.DETAILS.CANCEL_REASON_PLACEHOLDER' | translate"
-      [requiredMessage]="'BOOKINGS.DETAILS.CANCEL_REASON_REQUIRED' | translate"
-      [confirmLabel]="'BOOKINGS.DETAILS.CANCEL_BOOKING' | translate"
-      [cancelLabel]="'BOOKINGS.DETAILS.KEEP_BOOKING' | translate"
-      [maxLength]="cancelReasonMax"
-      [busy]="saving()"
-      (confirm)="confirmCancel($event)"
-      (cancel)="cancelOpen.set(false)"
-    />
-
-    <app-reassign-barber-dialog
-      [isOpen]="reassignOpen()"
-      [title]="'BOOKINGS.DETAILS.REASSIGN_TITLE' | translate"
-      [hint]="'BOOKINGS.DETAILS.REASSIGN_HINT' | translate"
-      [label]="'BOOKINGS.DETAILS.REASSIGN_LABEL' | translate"
-      [loadingMessage]="'BOOKINGS.DETAILS.REASSIGN_LOADING' | translate"
-      [emptyMessage]="'BOOKINGS.DETAILS.REASSIGN_EMPTY' | translate"
-      [confirmLabel]="'BOOKINGS.DETAILS.REASSIGN_CONFIRM' | translate"
-      [cancelLabel]="'COMMON.CANCEL' | translate"
-      [options]="reassignOptions()"
-      [loading]="reassignLoading()"
-      [busy]="saving()"
-      (confirm)="confirmReassign($event)"
-      (cancel)="reassignOpen.set(false)"
-    />
   }
 </div>
+
+@if (state() === 'ready' && view()) {
+  <app-confirm-modal
+    [isOpen]="startOpen()"
+    variant="primary"
+    [title]="'BOOKINGS.DETAILS.START_TITLE' | translate"
+    [message]="'BOOKINGS.DETAILS.START_MESSAGE' | translate"
+    [confirmLabel]="'BOOKINGS.DETAILS.START_SESSION' | translate"
+    [cancelLabel]="'COMMON.CANCEL' | translate"
+    [busy]="saving()"
+    (confirm)="confirmStart()"
+    (cancel)="startOpen.set(false)"
+  />
+
+  <app-confirm-modal
+    [isOpen]="confirmOpen()"
+    variant="primary"
+    [title]="'BOOKINGS.DETAILS.END_TITLE' | translate"
+    [message]="endMessage()"
+    [confirmLabel]="'BOOKINGS.DETAILS.END_SESSION' | translate"
+    [cancelLabel]="'COMMON.CANCEL' | translate"
+    [busy]="saving()"
+    (confirm)="confirmEnd()"
+    (cancel)="confirmOpen.set(false)"
+  />
+
+  <app-confirm-modal
+    [isOpen]="refundOpen()"
+    variant="primary"
+    [title]="'BOOKINGS.DETAILS.REFUND_TITLE' | translate"
+    [message]="refundMessage()"
+    [confirmLabel]="'BOOKINGS.DETAILS.REFUND_SENT' | translate"
+    [cancelLabel]="'COMMON.CANCEL' | translate"
+    [busy]="saving()"
+    (confirm)="confirmRefund()"
+    (cancel)="refundOpen.set(false)"
+  />
+
+  <app-confirm-modal
+    [isOpen]="noShowOpen()"
+    variant="danger"
+    [title]="'BOOKINGS.DETAILS.NO_SHOW_TITLE' | translate"
+    [message]="noShowMessage()"
+    [confirmLabel]="'BOOKINGS.DETAILS.NO_SHOW' | translate"
+    [cancelLabel]="'COMMON.CANCEL' | translate"
+    [busy]="saving()"
+    (confirm)="confirmNoShow()"
+    (cancel)="noShowOpen.set(false)"
+  />
+
+  <app-confirm-modal
+    [isOpen]="retryCardRefundOpen()"
+    variant="primary"
+    [title]="'CARD_REFUNDS.RETRY_TITLE' | translate"
+    [message]="'CARD_REFUNDS.RETRY_MESSAGE' | translate"
+    [confirmLabel]="'CARD_REFUNDS.RETRY_CONFIRM' | translate"
+    [cancelLabel]="'COMMON.CANCEL' | translate"
+    [busy]="saving()"
+    (confirm)="confirmRetryCardRefund()"
+    (cancel)="retryCardRefundOpen.set(false)"
+  />
+
+  <app-confirm-modal
+    [isOpen]="markCardRefundedOpen()"
+    variant="primary"
+    [title]="'CARD_REFUNDS.MARK_TITLE' | translate"
+    [message]="markCardRefundedMessage()"
+    [confirmLabel]="'CARD_REFUNDS.MARK_CONFIRM' | translate"
+    [cancelLabel]="'COMMON.CANCEL' | translate"
+    [busy]="saving()"
+    (confirm)="confirmMarkCardRefunded()"
+    (cancel)="markCardRefundedOpen.set(false)"
+  />
+
+  <app-reject-dialog
+    [isOpen]="cancelOpen()"
+    [title]="'BOOKINGS.DETAILS.CANCEL_TITLE' | translate"
+    [hint]="'BOOKINGS.DETAILS.CANCEL_HINT' | translate"
+    [label]="'BOOKINGS.DETAILS.CANCEL_REASON_LABEL' | translate"
+    [placeholder]="'BOOKINGS.DETAILS.CANCEL_REASON_PLACEHOLDER' | translate"
+    [requiredMessage]="'BOOKINGS.DETAILS.CANCEL_REASON_REQUIRED' | translate"
+    [confirmLabel]="'BOOKINGS.DETAILS.CANCEL_BOOKING' | translate"
+    [cancelLabel]="'BOOKINGS.DETAILS.KEEP_BOOKING' | translate"
+    [maxLength]="cancelReasonMax"
+    [busy]="saving()"
+    (confirm)="confirmCancel($event)"
+    (cancel)="cancelOpen.set(false)"
+  />
+
+  <app-reassign-barber-dialog
+    [isOpen]="reassignOpen()"
+    [title]="'BOOKINGS.DETAILS.REASSIGN_TITLE' | translate"
+    [hint]="'BOOKINGS.DETAILS.REASSIGN_HINT' | translate"
+    [label]="'BOOKINGS.DETAILS.REASSIGN_LABEL' | translate"
+    [loadingMessage]="'BOOKINGS.DETAILS.REASSIGN_LOADING' | translate"
+    [emptyMessage]="'BOOKINGS.DETAILS.REASSIGN_EMPTY' | translate"
+    [confirmLabel]="'BOOKINGS.DETAILS.REASSIGN_CONFIRM' | translate"
+    [cancelLabel]="'COMMON.CANCEL' | translate"
+    [options]="reassignOptions()"
+    [loading]="reassignLoading()"
+    [busy]="saving()"
+    (confirm)="confirmReassign($event)"
+    (cancel)="reassignOpen.set(false)"
+  />
+}

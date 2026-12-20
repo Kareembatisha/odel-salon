@@ -44,18 +44,33 @@ export interface ActionMenuItem {
   template: `
     @if (items().length) {
       <div class="menu">
-        <app-button
-          variant="secondary"
-          [iconClass]="iconClass()"
-          [disabled]="disabled()"
-          ariaHasPopup="menu"
-          [ariaExpanded]="open()"
-          (clicked)="toggle()"
-          (keydown)="onTriggerKeydown($event)"
-        >
-          {{ label() }}
-          <i class="pi pi-chevron-down menu__caret" [class.menu__caret--open]="open()" aria-hidden="true"></i>
-        </app-button>
+        @if (iconOnly()) {
+          <button
+            type="button"
+            class="menu__trigger"
+            aria-haspopup="menu"
+            [attr.aria-label]="ariaLabel() || label()"
+            [attr.aria-expanded]="open()"
+            [disabled]="disabled()"
+            (click)="toggle()"
+            (keydown)="onTriggerKeydown($event)"
+          >
+            <i [class]="iconClass() || 'pi pi-ellipsis-h'" aria-hidden="true"></i>
+          </button>
+        } @else {
+          <app-button
+            variant="secondary"
+            [iconClass]="iconClass()"
+            [disabled]="disabled()"
+            ariaHasPopup="menu"
+            [ariaExpanded]="open()"
+            (clicked)="toggle()"
+            (keydown)="onTriggerKeydown($event)"
+          >
+            {{ label() }}
+            <i class="pi pi-chevron-down menu__caret" [class.menu__caret--open]="open()" aria-hidden="true"></i>
+          </app-button>
+        }
 
         @if (open()) {
           <div #panel class="menu__panel" animate.leave="odl-leave-menu" role="menu" [attr.aria-label]="ariaLabel() || label()" (keydown)="onPanelKeydown($event)">
@@ -96,6 +111,8 @@ export class ActionMenuComponent {
   readonly ariaLabel = input<string>("");
   readonly iconClass = input<string>("");
   readonly disabled = input<boolean>(false);
+  /** A square "..." button instead of the labelled one; the label becomes its accessible name. */
+  readonly iconOnly = input<boolean>(false);
 
   /** The `id` of the chosen entry. */
   readonly selected = output<string>();
@@ -194,7 +211,7 @@ export class ActionMenuComponent {
   private close(returnFocus: boolean): void {
     this.open.set(false);
     if (returnFocus)
-      this.host.nativeElement.querySelector<HTMLButtonElement>("app-button button")?.focus();
+      this.host.nativeElement.querySelector<HTMLButtonElement>("[aria-haspopup]")?.focus();
   }
 
   /** The entries that can take the focus. */
