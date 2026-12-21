@@ -233,7 +233,7 @@ export class BranchesService {
   remove(ids: number[]): Observable<boolean> {
     const payload: DeleteBranchesRequest = { ids };
 
-    return this.mutate(this.repository.deleteBranches(payload), "BRANCHES.DELETED").pipe(
+    return this.mutate(this.repository.deleteBranches(payload), ids.length === 1 ? "BRANCHES.DELETED" : "BRANCHES.DELETED_MANY").pipe(
       map((res) => res !== null),
       tap((ok) => {
         if (!ok) return;

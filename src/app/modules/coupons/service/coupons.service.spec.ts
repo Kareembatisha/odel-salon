@@ -232,7 +232,7 @@ describe("CouponsService", () => {
       expect(await firstValueFrom(service.remove([1, 2]))).toBe(true);
 
       expect(repo["deleteCoupons"]).toHaveBeenCalledWith({ ids: [1, 2] });
-      expect(success).toHaveBeenCalledWith("COUPONS.DELETED");
+      expect(success).toHaveBeenCalledWith("COUPONS.DELETED_MANY");
       expect(queries.length).toBe(calls + 1);
     });
 

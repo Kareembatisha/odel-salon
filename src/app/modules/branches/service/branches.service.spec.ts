@@ -325,7 +325,7 @@ describe("BranchesService", () => {
 
       expect(result).toBe(true);
       expect(repo.remove).toHaveBeenCalledWith({ ids: [3, 4] });
-      expect(success).toHaveBeenCalledWith("BRANCHES.DELETED");
+      expect(success).toHaveBeenCalledWith("BRANCHES.DELETED_MANY");
       expect(repo.calls.length).toBe(1);
     });
 

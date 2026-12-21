@@ -123,11 +123,7 @@ export class OffersService {
     // Cards of another tab / search must not show under the reset widgets: the skeleton does.
     if (wasElsewhere) this._offers.set([]);
 
-    if (this.branchesLoaded) {
-      this.ensureBranchAndLoad();
-      return;
-    }
-
+    // Asked on every visit: BranchesService caches the answer until a branch is added, edited or deleted.
     this._branchesLoading.set(true);
     this.branchesService
       .loadOptions()
@@ -259,7 +255,9 @@ export class OffersService {
   remove(ids: number[]): Observable<boolean> {
     const payload: DeleteOffersRequest = { ids };
 
-    return this.mutate(this.repository.deleteOffers(payload), () => "OFFERS.DELETED").pipe(
+    return this.mutate(this.repository.deleteOffers(payload), () =>
+      ids.length === 1 ? "OFFERS.DELETED" : "OFFERS.DELETED_MANY",
+    ).pipe(
       map((res) => res !== null),
       tap((ok) => ok && this.reloadAfterRemoval(ids.length)),
     );

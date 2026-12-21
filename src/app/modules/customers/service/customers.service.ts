@@ -39,8 +39,6 @@ export class CustomersService {
   private readonly _branchesLoading = signal(false);
   private readonly _hasError = signal(false);
 
-  private branchesLoaded = false;
-
   /** In-flight list request — a newer one cancels it. Paired with {@link requestId}. */
   private inFlight?: Subscription;
   private requestId = 0;
@@ -81,11 +79,7 @@ export class CustomersService {
     // Only then: an unfiltered list can stay on screen while it refreshes, instead of flashing empty.
     if (wasFiltered) this._customers.set([]);
 
-    if (this.branchesLoaded) {
-      this.ensureBranchAndLoad();
-      return;
-    }
-
+    // Asked on every visit: BranchesService caches the answer until a branch is added, edited or deleted.
     this._branchesLoading.set(true);
     this.branchesService
       .loadOptions()
@@ -93,7 +87,6 @@ export class CustomersService {
       .subscribe((options) => {
         // The Branches API lists newest first; the selector reads oldest first.
         this._branches.set([...options].sort((a, b) => a.id - b.id));
-        this.branchesLoaded = true;
         this.ensureBranchAndLoad();
       });
   }

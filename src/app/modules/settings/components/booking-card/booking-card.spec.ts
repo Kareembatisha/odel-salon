@@ -51,6 +51,12 @@ describe("SettingsBookingCard", () => {
     expect(c.messageOf("Time slots every")).toBe("Shown times: 7:00, 7:45, 8:30…");
   });
 
+  it("writes the preview times in Arabic digits", async () => {
+    const c = await mountCard(SettingsBookingCard, { lang: "ar" });
+
+    expect(c.el.textContent).toContain("٧:٠٠، ٧:٣٠، ٨:٠٠");
+  });
+
   it("writes what is typed into the draft", async () => {
     const c = await mountCard(SettingsBookingCard);
 

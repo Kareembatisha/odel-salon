@@ -110,7 +110,7 @@ describe("BarberAttendanceService", () => {
       expect(service.sheetDate()).toBe(cairoToday());
     });
 
-    it("loads the branch options only once, and keeps the selected branch on re-entry", () => {
+    it("asks for the branch options on every visit, and keeps the selected branch on re-entry", () => {
       service.initialize();
       repo.answer([row(1)]);
       service.selectBranch(9);
@@ -118,7 +118,7 @@ describe("BarberAttendanceService", () => {
 
       service.initialize();
 
-      expect(loadOptions).toHaveBeenCalledTimes(1);
+      expect(loadOptions).toHaveBeenCalledTimes(2);
       expect(service.branchId()).toBe(9);
       expect(repo.sheetCalls).toEqual([2, 9, 9]);
     });

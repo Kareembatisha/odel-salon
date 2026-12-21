@@ -180,7 +180,10 @@ export class ChairsService {
   remove(ids: number[]): Observable<boolean> {
     const payload: DeleteChairsRequest = { ids };
 
-    return this.mutate(this.repository.deleteChairs(payload), "CHAIRS.DELETED").pipe(
+    return this.mutate(
+      this.repository.deleteChairs(payload),
+      ids.length === 1 ? "CHAIRS.DELETED" : "CHAIRS.DELETED_MANY",
+    ).pipe(
       map((res) => res !== null),
       tap((ok) => ok && this.reloadAfterRemoval(ids.length)),
     );

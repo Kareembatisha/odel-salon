@@ -65,8 +65,6 @@ export class BookingsService {
   private readonly _branchesLoading = signal(false);
   private readonly _hasError = signal(false);
 
-  private branchesLoaded = false;
-
   /** In-flight list request — a newer one cancels it. Paired with {@link requestId}. */
   private inFlight?: Subscription;
   private requestId = 0;
@@ -128,11 +126,7 @@ export class BookingsService {
     this.presetBranchId = preset?.branchId;
     this.resetFilters(customerId, couponId, preset);
 
-    if (this.branchesLoaded) {
-      this.ensureBranchAndLoad();
-      return;
-    }
-
+    // Asked on every visit: BranchesService caches the answer until a branch is added, edited or deleted.
     this._branchesLoading.set(true);
     this.branchesService
       .loadOptions()
@@ -140,7 +134,6 @@ export class BookingsService {
       .subscribe((options) => {
         // The Branches API lists newest first; the selector reads oldest first.
         this._branches.set([...options].sort((a, b) => a.id - b.id));
-        this.branchesLoaded = true;
         this.ensureBranchAndLoad();
       });
   }

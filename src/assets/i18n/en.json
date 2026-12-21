@@ -465,6 +465,7 @@
     "UPDATED": "Branch updated.",
     "STATUS_UPDATED": "Branch visibility updated.",
     "DELETED": "Branch deleted.",
+    "DELETED_MANY": "Branches deleted.",
     "BACK": "Back to branches",
     "VIEW_DETAILS": "View branch details",
     "DELETE": {
@@ -652,6 +653,7 @@
     "UPDATED": "Chair updated.",
     "STATUS_UPDATED": "Chair status updated.",
     "DELETED": "Chair deleted.",
+    "DELETED_MANY": "Chairs deleted.",
     "TYPE": {
       "REGULAR": "Regular",
       "VIP": "VIP"
@@ -720,6 +722,7 @@
     "UPDATED": "Service updated.",
     "STATUS_UPDATED": "Service status updated.",
     "DELETED": "Service deleted.",
+    "DELETED_MANY": "Services deleted.",
     "PRICES_COPIED": "Prices copied.",
     "PRICES_ADJUSTED": "Prices updated.",
     "ERRORS": {
@@ -944,6 +947,7 @@
     "UPDATED": "Package updated.",
     "STATUS_UPDATED": "Package status updated.",
     "DELETED": "Package deleted.",
+    "DELETED_MANY": "Packages deleted.",
     "ERRORS": {
       "NOT_FOUND": "This package no longer exists.",
       "BRANCH_NOT_FOUND": "This branch no longer exists.",
@@ -1028,7 +1032,8 @@
     "UPDATED": "Offer updated.",
     "STOPPED": "Offer stopped. It is now hidden from the app.",
     "RESUMED": "Offer resumed.",
-    "DELETED": "Offers deleted.",
+    "DELETED": "Offer deleted.",
+    "DELETED_MANY": "Offers deleted.",
     "NO_END": "No end",
     "NO_LIMIT": "No limit",
     "STATUS": {
@@ -1874,7 +1879,8 @@
     "UPDATED": "Coupon updated.",
     "STOPPED": "Coupon stopped. Customers can’t use it any more.",
     "RESUMED": "Coupon resumed.",
-    "DELETED": "Coupons deleted.",
+    "DELETED": "Coupon deleted.",
+    "DELETED_MANY": "Coupons deleted.",
     "FORM": {
       "CREATE_TITLE": "New coupon",
       "CREATE_SUBTITLE": "Set the code, the discount and when and where it works.",

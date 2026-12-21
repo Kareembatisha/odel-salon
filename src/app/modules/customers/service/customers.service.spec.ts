@@ -120,7 +120,7 @@ describe("CustomersService", () => {
       expect(service.branches().map((b) => b.id)).toEqual([1, 2]);
     });
 
-    it("loads the branches only once", () => {
+    it("asks for the branches on every visit, so a new one shows up", () => {
       let calls = 0;
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
@@ -134,7 +134,8 @@ describe("CustomersService", () => {
       service.initialize();
       service.initialize();
 
-      expect(calls).toBe(1);
+      // BranchesService answers from its cache until a branch is added, edited or deleted.
+      expect(calls).toBe(2);
     });
 
     it("resets the tab, search and page on every visit but keeps the selected branch", () => {

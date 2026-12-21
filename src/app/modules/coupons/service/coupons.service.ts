@@ -175,7 +175,9 @@ export class CouponsService {
   remove(ids: number[]): Observable<boolean> {
     const payload: DeleteCouponsRequest = { ids };
 
-    return this.mutate(this.repository.deleteCoupons(payload), () => "COUPONS.DELETED").pipe(
+    return this.mutate(this.repository.deleteCoupons(payload), () =>
+      ids.length === 1 ? "COUPONS.DELETED" : "COUPONS.DELETED_MANY",
+    ).pipe(
       map((res) => res !== null),
       tap((ok) => ok && this.reloadAfterRemoval(ids.length)),
     );
