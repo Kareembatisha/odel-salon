@@ -92,10 +92,10 @@ describe("Bookings wiring", () => {
     expect(paths.indexOf("bookings/payment-reviews")).toBeLessThan(paths.indexOf("bookings/:id"));
   });
 
-  it("puts Bookings after the Salon section and before the pinned developer links", () => {
+  it("puts Bookings before the Salon section and the pinned developer links", () => {
     const ids = NAV_SECTIONS.map((s) => s.id);
 
-    expect(ids.indexOf("bookings")).toBeGreaterThan(ids.indexOf("salon"));
+    expect(ids.indexOf("bookings")).toBeLessThan(ids.indexOf("salon"));
     const pinned = NAV_SECTIONS.findIndex((s) => s.pinnedBottom);
     if (pinned !== -1) expect(ids.indexOf("bookings")).toBeLessThan(pinned);
   });

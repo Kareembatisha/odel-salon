@@ -8,6 +8,7 @@ import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { AuthService } from "../../auth/service/auth.service";
 import {
+  DismissReviewReportsRequest,
   HideReviewsRequest,
   REVIEW_NOTE_MAX_LENGTH,
   ReviewListItem,
@@ -27,7 +28,8 @@ import { IReviewRepository } from "./review.repository";
  * optional (`stars` = the barber's stars; low rating = the barber or the branch got 2 or fewer),
  * `search` matches the customer's name or the comment, the tab counts follow every filter but the
  * tab, hiding is all-or-nothing (404 for an unknown id) and keeps the first hidden time, user and
- * note of a review that is already hidden, and showing clears them.
+ * note of a review that is already hidden, and showing clears them. Hiding, showing a hidden
+ * review and dismissing all close its open reports.
  */
 @Injectable({ providedIn: "root" })
 export class ReviewMockRepository implements IReviewRepository {
@@ -58,9 +60,7 @@ export class ReviewMockRepository implements IReviewRepository {
       );
 
     const inTab = matching
-      .filter(
-        (r) => q.tab === ReviewTab.All || (q.tab === ReviewTab.Hidden ? r.isHidden : !r.isHidden),
-      )
+      .filter((r) => this.isInTab(r, q.tab))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
 
     const start = (q.pageNumber - 1) * q.pageSize;
@@ -77,6 +77,7 @@ export class ReviewMockRepository implements IReviewRepository {
         allCount: matching.length,
         visibleCount: matching.filter((r) => !r.isHidden).length,
         hiddenCount: matching.filter((r) => r.isHidden).length,
+        reportedCount: matching.filter((r) => this.isInTab(r, ReviewTab.Reported)).length,
       },
     });
   }
@@ -99,10 +100,11 @@ export class ReviewMockRepository implements IReviewRepository {
     if (!found) return this.notFound();
 
     const now = new Date().toISOString();
-    const by = this.auth.currentUser()?.fullName ?? "Admin";
+    const by = this.staffName();
     const note = payload.note?.trim() || null;
 
     for (const review of found) {
+      this.closeReports(review, now, by);
       if (review.hiddenAt !== null) continue;
       review.hiddenAt = now;
       review.hiddenByName = by;
@@ -118,7 +120,10 @@ export class ReviewMockRepository implements IReviewRepository {
     const found = this.find(payload.ids);
     if (!found) return this.notFound();
 
+    const now = new Date().toISOString();
+    const by = this.staffName();
     for (const review of found) {
+      if (review.hiddenAt !== null) this.closeReports(review, now, by);
       review.hiddenAt = null;
       review.hiddenByName = null;
       review.hideNote = null;
@@ -126,9 +131,46 @@ export class ReviewMockRepository implements IReviewRepository {
     return mockReply(null, "Rating Updated Successfully");
   }
 
+  /** Keep the reviews published and close their open reports. 404 when any id is unknown. */
+  dismissReports(payload: DismissReviewReportsRequest): Observable<ApiResponse<null>> {
+    if (!payload.ids.length) return mockInvalid(this.notify, "Ids", "REVIEWS.ERRORS.IDS_REQUIRED");
+
+    const found = this.find(payload.ids);
+    if (!found) return this.notFound();
+
+    const now = new Date().toISOString();
+    for (const review of found) this.closeReports(review, now, this.staffName());
+    return mockReply(null, "Rating Updated Successfully");
+  }
+
   // ----------------------------------------------------------
   // Internals
   // ----------------------------------------------------------
+
+  private staffName(): string {
+    return this.auth.currentUser()?.fullName ?? "Admin";
+  }
+
+  private closeReports(review: MockReview, at: string, by: string): void {
+    for (const report of review.reports) {
+      if (report.resolvedAt !== null) continue;
+      report.resolvedAt = at;
+      report.resolvedByName = by;
+    }
+  }
+
+  private isInTab(r: ReviewListItem, tab: ReviewTab): boolean {
+    switch (tab) {
+      case ReviewTab.Visible:
+        return !r.isHidden;
+      case ReviewTab.Hidden:
+        return r.isHidden;
+      case ReviewTab.Reported:
+        return !r.isHidden && r.openReportsCount > 0;
+      default:
+        return true;
+    }
+  }
 
   /** The reviews of those ids, or `null` when any id doesn't exist. */
   private find(ids: number[]): MockReview[] | null {
@@ -165,6 +207,13 @@ export class ReviewMockRepository implements IReviewRepository {
       hiddenAt: r.hiddenAt,
       hiddenByName: r.hiddenByName,
       hideNote: r.hideNote,
+      openReportsCount: r.reports.filter((p) => p.resolvedAt === null).length,
+      reports: [...r.reports]
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map((p) => ({
+          ...p,
+          customerName: this.db.customers.find((c) => c.id === p.customerId)?.fullName ?? "",
+        })),
     };
   }
 }

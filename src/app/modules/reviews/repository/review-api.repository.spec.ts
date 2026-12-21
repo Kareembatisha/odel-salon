@@ -53,6 +53,15 @@ describe("ReviewApiRepository", () => {
     req.flush({});
   });
 
+  it("PATCH /reviews/reports/dismiss with { ids }", () => {
+    repo.dismissReports({ ids: [412, 405] }).subscribe();
+
+    const req = http.expectOne(`${URL}/reports/dismiss`);
+    expect(req.request.method).toBe("PATCH");
+    expect(req.request.body).toEqual({ ids: [412, 405] });
+    req.flush({});
+  });
+
   it("PATCH /reviews/show with { ids }", () => {
     repo.showReviews({ ids: [37] }).subscribe();
 

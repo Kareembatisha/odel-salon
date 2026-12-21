@@ -2004,7 +2004,8 @@
       "LABEL": "Review visibility",
       "ALL": "All",
       "VISIBLE": "Visible",
-      "HIDDEN": "Hidden"
+      "HIDDEN": "Hidden",
+      "REPORTED": "Reported"
     },
     "FILTER": {
       "BRANCH": "Branch",
@@ -2041,6 +2042,24 @@
       "NOT_FOUND": "Review not found.",
       "IDS_REQUIRED": "Choose at least one review.",
       "NOTE_TOO_LONG": "Use at most 500 characters."
+    },
+    "REPORTS": {
+      "TITLE": "Reports ({{count}})",
+      "OPEN_COUNT": "Open reports: {{count}}",
+      "REASON": {
+        "OFFENSIVE": "Offensive",
+        "SPAM": "Spam",
+        "OTHER": "Other"
+      },
+      "CLOSED_BY": "Closed by {{name}} · {{date}}",
+      "KEEP": "Keep review",
+      "KEEP_TITLE_ONE": "Keep this review?",
+      "KEEP_TITLE_MANY": "Keep {{count}} reviews?",
+      "KEEP_MESSAGE_ONE": "The review stays published and its open reports are closed. It comes back here only if someone reports it again.",
+      "KEEP_MESSAGE_MANY": "The reviews stay published and their open reports are closed. A review comes back here only if someone reports it again.",
+      "DISMISSED": "Review kept. Its reports are closed.",
+      "EMPTY_TITLE": "No reports to handle",
+      "EMPTY_TEXT": "Reviews that customers report appear here."
     }
   },
   "REPORTS": {

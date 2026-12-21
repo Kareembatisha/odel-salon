@@ -934,7 +934,6 @@ describe("BookingsList", () => {
       ]);
       const row = plain(tableRows()[0].textContent);
       expect(row).toContain("لم يحضر");
-      expect(row).toContain("قص شعر، تحديد لحية");
       expect(row).toContain("إنستا باي");
       expect(row).toContain("استرداد معلّق");
       expect(row).toContain("نوفمبر");

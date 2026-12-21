@@ -10,8 +10,10 @@ import { BARBER_REPOSITORY } from "../../../barbers/repository/barber.repository
 import { BranchListItem } from "../../../branches/model/branch.model";
 import { BRANCH_REPOSITORY } from "../../../branches/repository/branch.repository";
 import {
+  DismissReviewReportsRequest,
   HideReviewsRequest,
   ReviewListItem,
+  ReviewReportReason,
   ReviewTab,
   ReviewsQuery,
   ShowReviewsRequest,
@@ -47,6 +49,8 @@ function review(id: number, over: Partial<ReviewListItem> = {}): ReviewListItem 
     hiddenAt: null,
     hiddenByName: null,
     hideNote: null,
+    openReportsCount: 0,
+    reports: [],
     ...over,
   };
 }
@@ -60,6 +64,23 @@ const hidden = (id: number) =>
     hiddenAt: "2026-10-16T18:30:00Z",
     hiddenByName: "Mona Samir",
     hideNote: "Offensive language",
+  });
+
+const reported = (id: number) =>
+  review(id, {
+    openReportsCount: 1,
+    reports: [
+      {
+        id: 900 + id,
+        customerId: 85,
+        customerName: "Youssef Ali",
+        reason: ReviewReportReason.Offensive,
+        note: "Insulting words",
+        createdAt: "2026-10-19T09:12:00",
+        resolvedAt: null,
+        resolvedByName: null,
+      },
+    ],
   });
 
 function branch(id: number): BranchListItem {
@@ -101,7 +122,7 @@ function response(
       totalCount,
       hasPreviousPage: false,
       hasNextPage: totalCount > 10,
-      additionalData: { allCount: 5, visibleCount: 3, hiddenCount: 2 },
+      additionalData: { allCount: 5, visibleCount: 3, hiddenCount: 2, reportedCount: 1 },
     },
   };
 }
@@ -111,6 +132,7 @@ class FakeReviewRepository {
   pending: Array<Subject<ApiResponse<ReviewListItem[]>>> = [];
   hidden: HideReviewsRequest[] = [];
   shown: ShowReviewsRequest[] = [];
+  dismissed: DismissReviewReportsRequest[] = [];
   next: () => Observable<ApiResponse<null>> = () => of(ok(null));
 
   getReviews(q: ReviewsQuery) {
@@ -125,6 +147,10 @@ class FakeReviewRepository {
   }
   showReviews(p: ShowReviewsRequest) {
     this.shown.push(p);
+    return this.next();
+  }
+  dismissReports(p: DismissReviewReportsRequest) {
+    this.dismissed.push(p);
     return this.next();
   }
   resolve(res: ApiResponse<ReviewListItem[]>) {
@@ -306,7 +332,7 @@ describe("ReviewsList", () => {
   });
 
   describe("tabs", () => {
-    it("shows the three tabs with their counts once the first response is in", async () => {
+    it("shows the four tabs with their counts once the first response is in", async () => {
       await setup();
       expect(tabs().every((t) => !/\d/.test(t.textContent ?? ""))).toBe(true);
 
@@ -317,6 +343,7 @@ describe("ReviewsList", () => {
         "REVIEWS.TABS.ALL5",
         "REVIEWS.TABS.VISIBLE3",
         "REVIEWS.TABS.HIDDEN2",
+        "REVIEWS.TABS.REPORTED1",
       ]);
     });
 
@@ -454,6 +481,93 @@ describe("ReviewsList", () => {
     });
   });
 
+  describe("reports", () => {
+    const keepButton = (card: HTMLElement) => cardButton(card, "pi-check");
+    const confirmKeep = () =>
+      Array.from(el().querySelectorAll<HTMLButtonElement>("app-confirm-modal button")).at(-1)!;
+
+    it("asks for the Reported tab, opens the reports there, and has its own empty state", async () => {
+      await setupWithRows(EDIT);
+
+      tabs()[3].click();
+      await settle();
+      expect(repo.calls.at(-1)).toEqual({ tab: ReviewTab.Reported, pageNumber: 1, pageSize: 10 });
+      repo.resolve(response([reported(1)]));
+      await settle();
+      expect(el().querySelector<HTMLDetailsElement>("details.reports")!.open).toBe(true);
+
+      repo.next = () => of(ok(null));
+      keepButton(cards()[0])!.click();
+      await settle();
+      confirmKeep().click();
+      await settle();
+      repo.resolve(response([]));
+      await settle();
+      expect(text()).toContain("REVIEWS.REPORTS.EMPTY_TITLE");
+    });
+
+    it("lists the reports, folded on the All tab, and reads their UTC times", async () => {
+      await setupWithRows(VIEW, [reported(1)]);
+      const reports = el().querySelector<HTMLDetailsElement>("details.reports")!;
+
+      expect(reports.open).toBe(false);
+      expect(reports.textContent).toContain("Youssef Ali");
+      expect(reports.textContent).toContain("REVIEWS.REPORTS.REASON.OFFENSIVE");
+      expect(reports.textContent).toContain("Insulting words");
+      expect(reports.textContent).toContain("12:12 PM"); // 09:12 UTC in Cairo
+      expect(keepButton(cards()[0])).toBeNull(); // view only
+    });
+
+    it("keeps a review only after confirming", async () => {
+      await setupWithRows(EDIT, [reported(1), review(2)]);
+      expect(keepButton(cards()[1])).toBeNull();
+
+      keepButton(cards()[0])!.click();
+      await settle();
+      expect(repo.dismissed).toEqual([]);
+      confirmKeep().click();
+      await settle();
+
+      expect(repo.dismissed).toEqual([{ ids: [1] }]);
+      expect(dialog()).toBeNull();
+    });
+
+    it("offers a bulk Keep on the Reported tab only, for the selected reviews with reports", async () => {
+      await setupWithRows(EDIT, [reported(1), review(2), reported(3)]);
+      el().querySelector<HTMLInputElement>(".bulk__all input")!.click();
+      await settle();
+      expect(bulkButton("pi-check")).toBeNull(); // All tab
+
+      tabs()[3].click();
+      await settle();
+      repo.resolve(response([reported(1), review(2), reported(3)]));
+      await settle();
+
+      el().querySelector<HTMLInputElement>(".bulk__all input")!.click();
+      await settle();
+      bulkButton("pi-check")!.click();
+      await settle();
+      confirmKeep().click();
+      await settle();
+
+      expect(repo.dismissed).toEqual([{ ids: [1, 3] }]);
+    });
+
+    it("steps back a page when the last one comes back empty", async () => {
+      await setup(EDIT);
+      repo.resolve(response([review(1)], 11));
+      await settle();
+      Array.from(el().querySelectorAll<HTMLButtonElement>("app-pagination button"))
+        .find((b) => b.textContent?.trim() === "2")!
+        .click();
+      await settle();
+      repo.resolve(response([], 10));
+      await settle();
+
+      expect(repo.calls.at(-1)).toMatchObject({ pageNumber: 1 });
+    });
+  });
+
   describe("bulk", () => {
     it("selects the whole page, then hides the selected reviews together", async () => {
       await setupWithRows(EDIT, [review(1), review(2), review(3)]);
@@ -481,6 +595,37 @@ describe("ReviewsList", () => {
       await settle();
 
       expect(repo.shown).toEqual([{ ids: [2] }]);
+    });
+
+    it("sends the whole mixed selection to Show on the All tab", async () => {
+      await setupWithRows(EDIT, [hidden(1), reported(2)]);
+      el().querySelector<HTMLInputElement>(".bulk__all input")!.click();
+      await settle();
+
+      bulkButton("pi-eye")!.click();
+      await settle();
+
+      expect(repo.shown).toEqual([{ ids: [1, 2] }]);
+    });
+
+    it("offers only Hide on the Visible tab and only Show on the Hidden tab", async () => {
+      await setupWithRows(EDIT, [review(1)]);
+      const openTab = async (index: number, row: ReturnType<typeof review>) => {
+        tabs()[index].click();
+        await settle();
+        repo.resolve(response([row]));
+        await settle();
+        el().querySelector<HTMLInputElement>(".bulk__all input")!.click();
+        await settle();
+      };
+
+      await openTab(1, review(1));
+      expect(bulkButton("pi-eye-slash")).not.toBeNull();
+      expect(bulkButton("pi-eye")).toBeNull();
+
+      await openTab(2, hidden(2));
+      expect(bulkButton("pi-eye")).not.toBeNull();
+      expect(bulkButton("pi-eye-slash")).toBeNull();
     });
 
     it("drops the selection when the tab changes", async () => {

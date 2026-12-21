@@ -44,12 +44,12 @@ describe("homeRedirectGuard (/main)", () => {
 
   it("sends the user to the first sidebar item they can open", () => {
     granted = [PERMISSIONS.User.View, PERMISSIONS.Branch.View];
-    expect(go()).toBe("/main/users");
+    expect(go()).toBe("/main/branches");
   });
 
   it("skips items the user lacks the permission for", () => {
-    granted = [PERMISSIONS.Branch.View];
-    expect(go()).toBe("/main/branches");
+    granted = [PERMISSIONS.User.View];
+    expect(go()).toBe("/main/users");
   });
 
   it("follows the sidebar order", () => {

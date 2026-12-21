@@ -210,7 +210,8 @@ input.odl-check {
     width: 9px;
     height: 5px;
     margin-top: -2px;
-    border-inline-start: 2px solid v.$on-primary;
+    // Physical on purpose: the tick is a drawing, and mirroring it in RTL turns it into an arrow.
+    border-left: 2px solid v.$on-primary; /* ds-ok: a tick is never mirrored */
     border-bottom: 2px solid v.$on-primary;
     transform: rotate(-45deg);
   }

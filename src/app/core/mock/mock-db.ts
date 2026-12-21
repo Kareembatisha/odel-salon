@@ -31,6 +31,7 @@ import { buildPoliciesSeed, buildSettingsSeed } from "./mock-settings";
 import { buildMockBookingSeed, settleBookings, upcomingBookingsCount } from "./mock-bookings";
 import { ServiceBranchPayload } from "@modules/services/model/service.model";
 import { addDays, cairoToday } from "@shared/utils/salon-date.util";
+import type { ReviewReportReason } from "@modules/reviews/model/review.model";
 
 // ============================================================
 // Types
@@ -173,6 +174,20 @@ export interface MockReview {
   hiddenAt: string | null;
   hiddenByName: string | null;
   hideNote: string | null;
+  /** Customer reports of this review. */
+  reports: MockReviewReport[];
+}
+
+/** A customer's report of a review; open while `resolvedAt` is null. */
+export interface MockReviewReport {
+  id: number;
+  customerId: number;
+  reason: ReviewReportReason;
+  note: string | null;
+  /** UTC ISO. */
+  createdAt: string;
+  resolvedAt: string | null;
+  resolvedByName: string | null;
 }
 
 /**

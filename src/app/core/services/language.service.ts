@@ -1,5 +1,6 @@
 import { Injectable, inject, signal, computed } from "@angular/core";
 import { TranslateService } from "@ngx-translate/core";
+import { Observable } from "rxjs";
 
 export type AppLang = "en" | "ar";
 
@@ -28,9 +29,13 @@ export class LanguageService {
 
   /** User-initiated switch: updates state, persists, and applies. */
   setLang(lang: AppLang): void {
-    this._currentLang.set(lang);
     localStorage.setItem(STORAGE_KEY, lang);
-    this.applyLang(lang);
+    // The signal changes only once the translations are in: screens rebuild their labels with
+    // `instant()` when it changes, and would otherwise keep the previous language's text.
+    this.applyLang(lang).subscribe({
+      next: () => this._currentLang.set(lang),
+      error: () => this._currentLang.set(lang),
+    });
   }
 
   /**
@@ -38,9 +43,10 @@ export class LanguageService {
    * persisted state — used on bootstrap to sync <html lang>/[dir] with
    * whatever language was already restored from localStorage.
    */
-  applyLang(lang: AppLang): void {
-    this.translate.use(lang);
+  applyLang(lang: AppLang): Observable<unknown> {
+    const loaded = this.translate.use(lang);
     document.documentElement.setAttribute("lang", lang);
     document.documentElement.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+    return loaded;
   }
 }

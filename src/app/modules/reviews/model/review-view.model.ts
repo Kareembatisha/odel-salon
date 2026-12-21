@@ -1,5 +1,18 @@
 import { ReviewsQuery } from "./review.model";
 
+/** One report on a card, already formatted. */
+export interface ReviewReportView {
+  id: number;
+  customerId: number;
+  customerName: string;
+  /** "Offensive" */
+  reason: string;
+  date: string;
+  note: string | null;
+  /** "Closed by Mona Samir · Oct 16, 2026"; null while the report is open. */
+  resolvedText: string | null;
+}
+
 /** One review card, formatted once per page and language. */
 export interface ReviewCard {
   id: number;
@@ -26,6 +39,8 @@ export interface ReviewCard {
   hiddenText: string | null;
   /** The internal note, while hidden. */
   hideNote: string | null;
+  openReportsCount: number;
+  reports: ReviewReportView[];
 }
 
 /** A barber as the filter needs it. */
@@ -40,4 +55,4 @@ export type Filters = Pick<
 >;
 
 /** The list tabs, in order. */
-export type ReviewTabKey = "all" | "visible" | "hidden";
+export type ReviewTabKey = "all" | "visible" | "hidden" | "reported";

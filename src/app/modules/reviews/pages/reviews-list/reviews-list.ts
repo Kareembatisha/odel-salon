@@ -13,6 +13,7 @@ import { PERMISSIONS } from "@core/auth/permissions";
 import { LanguageService } from "@core/services/language.service";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
 import { AvatarComponent } from "@shared/components/avatar/avatar.component";
+import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
 import { EmptyStateComponent } from "@shared/components/empty-state/empty-state.component";
 import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
 import {
@@ -31,17 +32,27 @@ import { AuthService } from "../../../auth/service/auth.service";
 import { BranchesService } from "../../../branches/service/branches.service";
 import { HideDialogComponent } from "../../components/hide-dialog/hide-dialog.component";
 import { RatingStarsComponent } from "../../components/rating-stars/rating-stars.component";
-import { REVIEW_NOTE_MAX_LENGTH, ReviewListItem } from "../../model/review.model";
+import {
+  REVIEW_NOTE_MAX_LENGTH,
+  ReviewListItem,
+  ReviewReport,
+  ReviewReportReason,
+} from "../../model/review.model";
 import { ReviewsService } from "../../service/reviews.service";
-import { REVIEW_TABS, TAB_COUNT_KEY } from "../../utils/review-tabs.util";
-import { ReviewCard, ReviewTabKey } from "../../model/review-view.model";
+import { REVIEW_TABS, TAB_COUNT_KEY, asUtcIso } from "../../utils/review-tabs.util";
+import { ReviewCard, ReviewReportView, ReviewTabKey } from "../../model/review-view.model";
 
 const STARS_OPTIONS = [5, 4, 3, 2, 1];
 const TAB_PANEL = "reviews-panel";
+const REASON_KEYS: Record<ReviewReportReason, string> = {
+  [ReviewReportReason.Offensive]: "OFFENSIVE",
+  [ReviewReportReason.Spam]: "SPAM",
+  [ReviewReportReason.Other]: "OTHER",
+};
 
 /**
  * Reviews screen — every customer review, newest first, with the barber's and the branch's stars,
- * the comment and what was booked. Tabs (All / Visible / Hidden) carry the counts of every tab and
+ * the comment and what was booked. Tabs (All / Visible / Hidden / Reported) carry the counts of every tab and
  * follow the filters: branch, barber (once a branch is picked), the barber's stars, low ratings
  * only (the barber or the branch got 2 stars or fewer), and a search over the customer's name and
  * the comment.
@@ -50,6 +61,9 @@ const TAB_PANEL = "reviews-panel";
  * reviews (one, or the selected ones, with an optional internal note) and SHOW them again; a hidden
  * review leaves every average and count in the app, and the customer is not told. The note and who
  * hid it are shown on the hidden review.
+ *
+ * Customers can report a review. Its reports are listed on the card (open on the Reported tab), and
+ * staff either hide the review or keep it; keeping asks for confirmation, then closes the reports.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,6 +86,7 @@ const TAB_PANEL = "reviews-panel";
     StatusBadgeComponent,
     RatingStarsComponent,
     HideDialogComponent,
+    ConfirmModalComponent,
   ],
   templateUrl: "./reviews-list.html",
   styleUrl: "./reviews-list.scss",
@@ -92,7 +107,8 @@ export class ReviewsList implements OnInit {
   protected readonly tab = this.reviews.tab;
   protected readonly isFiltered = this.reviews.isFiltered;
   protected readonly panelId = TAB_PANEL;
-  protected readonly pageSize = TABLE_PAGE_SIZE;
+  // Not a bare reference: the test build would copy the constant before it is set.
+  protected readonly pageSize = Number(TABLE_PAGE_SIZE);
   protected readonly noteMaxLength = REVIEW_NOTE_MAX_LENGTH;
 
   protected readonly canEdit = computed(() => this.auth.hasPermission(PERMISSIONS.Review.Edit));
@@ -128,18 +144,24 @@ export class ReviewsList implements OnInit {
   ]);
 
   /** The barbers of the picked branch; the filter only exists while a branch is picked. */
-  protected readonly barberOptions = computed<FilterOption[]>(() => [
-    { value: "", label: this.translate.instant("REVIEWS.FILTER.ALL_BARBERS") },
-    ...this.reviews.barbers().map((b) => ({ value: String(b.id), label: b.fullName })),
-  ]);
+  protected readonly barberOptions = computed<FilterOption[]>(() => {
+    this.language.currentLang();
+    return [
+      { value: "", label: this.translate.instant("REVIEWS.FILTER.ALL_BARBERS") },
+      ...this.reviews.barbers().map((b) => ({ value: String(b.id), label: b.fullName })),
+    ];
+  });
 
-  protected readonly starsOptions = computed<FilterOption[]>(() => [
-    { value: "", label: this.translate.instant("REVIEWS.FILTER.ANY_STARS") },
-    ...STARS_OPTIONS.map((n) => ({
-      value: String(n),
-      label: this.translate.instant("REVIEWS.FILTER.STARS", { count: n }),
-    })),
-  ]);
+  protected readonly starsOptions = computed<FilterOption[]>(() => {
+    this.language.currentLang();
+    return [
+      { value: "", label: this.translate.instant("REVIEWS.FILTER.ANY_STARS") },
+      ...STARS_OPTIONS.map((n) => ({
+        value: String(n),
+        label: this.translate.instant("REVIEWS.FILTER.STARS", { count: n }),
+      })),
+    ];
+  });
 
   // ── Cards ────────────────────────────────────────────
   protected readonly cards = computed<ReviewCard[]>(() => {
@@ -162,6 +184,25 @@ export class ReviewsList implements OnInit {
       { count: this.hideTargets().length },
     ),
   );
+
+  // ── Keep (dismiss reports) ───────────────────────────
+  /** The selected reviews that have open reports. */
+  protected readonly reportedSelection = computed(() =>
+    this.cards()
+      .filter((c) => c.openReportsCount > 0 && this.selection().includes(c.id))
+      .map((c) => c.id),
+  );
+  /** The ids waiting for confirmation; empty = closed. */
+  protected readonly keepTargets = signal<number[]>([]);
+  protected readonly keepTitle = computed(() => {
+    this.language.currentLang();
+    return this.translate.instant(
+      this.keepTargets().length > 1
+        ? "REVIEWS.REPORTS.KEEP_TITLE_MANY"
+        : "REVIEWS.REPORTS.KEEP_TITLE_ONE",
+      { count: this.keepTargets().length },
+    );
+  });
 
   ngOnInit(): void {
     // Always start on "All" with no filters, even if the (root-provided) service remembers an earlier visit.
@@ -258,8 +299,23 @@ export class ReviewsList implements OnInit {
     });
   }
 
+  // ── Keep (dismiss reports) ───────────────────────────
+  protected askKeep(ids: number[]): void {
+    if (this.canEdit() && ids.length) this.keepTargets.set(ids);
+  }
+
+  protected confirmKeep(): void {
+    if (!this.canEdit() || this.saving()) return;
+    const ids = this.keepTargets();
+    this.reviews.dismissReports(ids).subscribe((ok) => {
+      if (!ok) return;
+      this.keepTargets.set([]);
+      this.selection.update((sel) => sel.filter((id) => !ids.includes(id)));
+    });
+  }
+
   // ── Template helpers ─────────────────────────────────
-  protected customerLink(card: ReviewCard): string[] | null {
+  protected customerLink(card: { customerId: number }): string[] | null {
     return this.canViewCustomers() ? ["/main/customers", String(card.customerId)] : null;
   }
 
@@ -276,7 +332,7 @@ export class ReviewsList implements OnInit {
         dateStyle: "medium",
         ...(withTime ? { timeStyle: "short" } : {}),
         timeZone: "Africa/Cairo",
-      }).format(new Date(iso));
+      }).format(new Date(asUtcIso(iso)));
 
     return {
       id: r.id,
@@ -301,6 +357,29 @@ export class ReviewsList implements OnInit {
           ? t("REVIEWS.HIDDEN_BY", { name: r.hiddenByName ?? "—", date: date(r.hiddenAt, false) })
           : null,
       hideNote: r.isHidden ? r.hideNote : null,
+      openReportsCount: r.openReportsCount ?? 0,
+      reports: (r.reports ?? []).map((report) => this.toReport(report, date)),
+    };
+  }
+
+  private toReport(
+    report: ReviewReport,
+    date: (iso: string, withTime: boolean) => string,
+  ): ReviewReportView {
+    const reason = REASON_KEYS[report.reason] ?? REASON_KEYS[ReviewReportReason.Other];
+    return {
+      id: report.id,
+      customerId: report.customerId,
+      customerName: report.customerName,
+      reason: this.translate.instant(`REVIEWS.REPORTS.REASON.${reason}`),
+      date: date(report.createdAt, true),
+      note: report.note,
+      resolvedText: report.resolvedAt
+        ? this.translate.instant("REVIEWS.REPORTS.CLOSED_BY", {
+            name: report.resolvedByName ?? "—",
+            date: date(report.resolvedAt, false),
+          })
+        : null,
     };
   }
 }

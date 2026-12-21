@@ -74,7 +74,8 @@ export class SupportMessages implements OnInit {
   protected readonly search = this.support.search;
   protected readonly tab = this.support.tab;
   protected readonly panelId = TAB_PANEL;
-  protected readonly pageSize = TABLE_PAGE_SIZE;
+  // Not a bare reference: the test build would copy the constant before it is set.
+  protected readonly pageSize = Number(TABLE_PAGE_SIZE);
 
   protected readonly canEdit = computed(() =>
     this.auth.hasPermission(PERMISSIONS.SupportMessage.Edit),

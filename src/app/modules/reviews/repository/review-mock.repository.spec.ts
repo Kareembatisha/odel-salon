@@ -94,7 +94,7 @@ describe("ReviewMockRepository", () => {
       const all = (await list()).meta!.additionalData;
       const hidden = (await list({ tab: ReviewTab.Hidden })).meta!.additionalData;
 
-      expect(all).toEqual({ allCount: 10, visibleCount: 8, hiddenCount: 2 });
+      expect(all).toEqual({ allCount: 10, visibleCount: 8, hiddenCount: 2, reportedCount: 2 });
       expect(hidden).toEqual(all);
     });
 
@@ -213,6 +213,61 @@ describe("ReviewMockRepository", () => {
       expect(
         (await settle(repo.hideReviews({ ids: [50], note: "x".repeat(500) }))).statusCode,
       ).toBe(200);
+    });
+  });
+
+  describe("reports", () => {
+    const reported = async () => (await list({ tab: ReviewTab.Reported })).data!;
+    const openOf = (id: number) => review(id).reports.filter((r) => r.resolvedAt === null);
+
+    it("lists the visible reviews with open reports, newest report first", async () => {
+      const rows = await reported();
+
+      expect(rows.map((r) => r.openReportsCount)).toEqual([2, 1]);
+      expect(rows.every((r) => !r.isHidden)).toBe(true);
+      const dates = rows[0].reports.map((r) => r.createdAt);
+      expect(dates).toEqual([...dates].sort().reverse());
+      expect(
+        rows[0].reports.every((r) => r.customerName && r.customerName !== rows[0].customerName),
+      ).toBe(true);
+    });
+
+    it("dismiss keeps the review published and closes its reports", async () => {
+      const [first] = await reported();
+
+      await settle(repo.dismissReports({ ids: [first.id] }));
+
+      expect(review(first.id).hiddenAt).toBeNull();
+      expect(openOf(first.id)).toEqual([]);
+      expect(review(first.id).reports[0].resolvedByName).toBe("Sara Admin");
+      expect((await list()).meta!.additionalData).toMatchObject({ reportedCount: 1 });
+    });
+
+    it("dismiss answers 404 for an unknown id and changes nothing; 400 for an empty list", async () => {
+      const [first] = await reported();
+
+      expect((await failure(repo.dismissReports({ ids: [first.id, 999] }))).status).toBe(404);
+      expect(openOf(first.id)).toHaveLength(2);
+      expect((await failure(repo.dismissReports({ ids: [] }))).status).toBe(400);
+    });
+
+    it("hiding closes the reports, and showing the review again leaves them closed", async () => {
+      const [first] = await reported();
+
+      await settle(repo.hideReviews({ ids: [first.id] }));
+      expect(openOf(first.id)).toEqual([]);
+      await settle(repo.showReviews({ ids: [first.id] }));
+      expect(await ids({ tab: ReviewTab.Reported })).not.toContain(first.id);
+    });
+
+    it("showing a hidden review closes what is still open on it; a visible one is untouched", async () => {
+      const [first] = await reported();
+      await settle(repo.showReviews({ ids: [first.id] }));
+      expect(openOf(first.id)).toHaveLength(2);
+
+      review(first.id).hiddenAt = "2026-12-01T00:00:00.000Z";
+      await settle(repo.showReviews({ ids: [first.id] }));
+      expect(openOf(first.id)).toEqual([]);
     });
   });
 
