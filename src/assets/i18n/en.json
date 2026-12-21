@@ -2142,7 +2142,7 @@
       "TITLE": "Peak hours",
       "CAPTION": "Bookings by weekday and hour",
       "DAY": "Day",
-      "CELL": "{{day}}, {{hour}}: {{count}} bookings",
+      "CELL": "{{day}}, {{hour}}: bookings: {{count}}",
       "LESS": "Fewer",
       "MORE": "More",
       "BUSIEST_DAY": "Busiest day: {{day}}",

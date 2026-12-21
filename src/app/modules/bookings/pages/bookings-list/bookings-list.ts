@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { localDigits } from "@core/i18n/localized-digits.parser";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -107,6 +108,7 @@ const TABS: ReadonlyArray<[BookingTab, string]> = [
   styleUrl: "./bookings-list.scss",
 })
 export class BookingsList implements OnInit {
+  protected readonly digits = localDigits;
   private readonly service = inject(BookingsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

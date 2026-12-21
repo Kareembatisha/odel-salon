@@ -74,7 +74,7 @@
         <i class="pi pi-wallet" aria-hidden="true"></i>
         {{ 'BOOKINGS.FILTER.REFUND_WAITING' | translate }}
         @if (refundWaitingCount() !== null) {
-          <span class="chip__count u-num">{{ refundWaitingCount() }}</span>
+          <span class="chip__count u-num">{{ digits(refundWaitingCount()!) }}</span>
         }
       </button>
 
