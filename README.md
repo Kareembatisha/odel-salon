@@ -33,7 +33,20 @@ npm test
 | `manager@odel.com` | BranchManager | operations only — sidebar hides the rest, direct URLs land on *No access* |
 | `receptionist@odel.com` | Receptionist | view-only: sees Bookings and Payment reviews, but no *End session*, Approve or Reject |
 
-Set the real API in `src/environments/*.ts` (`apiUrl`) and flip `useMock` off.
+`npm start` runs on the mock data. To point it at a real API, set `apiUrl` and `useMock: false` in `src/environments/environment.ts`.
+
+## Deployment
+
+Vercel builds both branches with the same command (`vercel.json`). The API is chosen at run time from the domain the dashboard is opened on (`src/environments/environment.prod.ts`, `STAGING_HOSTS`):
+
+| Domain | Branch | API |
+|---|---|---|
+| `staging-dashboard.odelsalonplus.com` | `develop` | `staging-api.odelsalonplus.com` |
+| `dashboard.odelsalonplus.com` | `master` | `api.odelsalonplus.com` |
+
+- **Any other domain talks to production**, Vercel preview links included. Try anything that changes data on the staging domain only.
+- A new API host must also be added to `img-src` and `connect-src` in `vercel.json`, and allowed by that server's CORS.
+- Release: push to `develop`, try it on staging, then merge a pull request into `master` (direct pushes to `master` are blocked).
 
 ## Structure
 
@@ -300,7 +313,7 @@ An offer discounts a bundle of **at least ONE service of ONE branch** for a peri
 - **List** (`/main/offers`) — branch selector, **status tabs with counts**, search (Arabic or English name), 12 per page, newest start date first. Tabs: *All* (no `statuses`), *Active* (`[0]`), *Scheduled* (`[1]`), *Ended or full* (`[2, 3, 4]` — the key is repeated). The counts come from `meta.additionalData` and cover the whole branch: they ignore the search and the selected tab, so they stay real when a tab is empty. They are hidden until the first response (no misleading zeros).
 - **Card** — 16:9 banner (placeholder icon when there is none or it fails to load), status badge, date range (*No end* when open), **Save 22%** (the API's `savingPercent`) over the banner, the services, a row per price with the services' total struck through (or *In branch only*), and the bookings line (*0 / 50*, or *0 · No limit*).
 - **Status** — `0` Active, `1` Scheduled, `2` Ended, `3` LimitReached, `4` Stopped. The backend calculates it from the dates (Cairo time) and the stop flag; the UI only displays it. Colour is never the only signal: every badge has text.
-- **Stop / Resume** — `PATCH /offers/{id}/toggle-status` (no body), gated by `Offer.Edit` (the contract has no separate permission). It is a button on the card, hidden on *Ended* offers (the contract doesn't say; there is nothing left to stop). Stopping hides the offer from the app immediately; resuming can be refused (a service is no longer active in the branch, or the home price is no longer allowed) and the interceptor shows why. No confirmation dialog: it is reversible.
+- **Stop / Resume** — `PATCH /offers/{id}/toggle-status` (no body), gated by `Offer.Edit` (the contract has no separate permission). It is a button on the card, hidden on *Ended* offers (the contract doesn't say; there is nothing left to stop). Stopping hides the offer from the app immediately; resuming can be refused (a service is no longer active in the branch, or the home price is no longer allowed) and the interceptor shows why. Stopping asks for confirmation first (coupons do the same); resuming is one click.
 - **Create / edit** (drawer on the list, `Offer.Create` / `Offer.Edit`) — banner (optional JPG/PNG/WebP up to 5 MB, 1200 × 675 recommended; local preview, *Remove banner*), Arabic + English names (≤ 100, may repeat), start and end date (native date pickers), max bookings (1–100,000, empty = no limit), the shared service picker, the **Before discount** box and the prices with a live **Save %** pill. Inline validation mirrors the contract (`model/offer.model.ts` limits): every price > 0, ≤ 100,000, ≤ 2 decimals and **lower than its total**; a home price only while every chosen service allows home visits (empty = in branch only); the start date today or later **on create only** (a running offer must stay editable); the end date on or after the start. The branch is shown locked and sent only on create. A service the offer has but that was deactivated since is listed as "no longer active" and must be removed before saving.
 - **Dates** — plain `yyyy-MM-dd` strings, never `Date` objects, so the browser's time zone can't shift a day. "Today" for the start-date rule is computed in **Cairo time** (`utils/offer-dates.util.ts`), as the contract says.
 - **Banner on save (multipart)** — create sends the file or nothing; edit sends a new file to replace it, `RemoveImage=true` (and no file) to remove it, or neither to keep it. `ServiceIds` is repeated; an unset home price, end date or max bookings goes out empty. Field names are PascalCase like Barbers (`utils/offer-form-data.ts`, unit-tested).
@@ -341,6 +354,11 @@ The pages show ONE branch (the first, oldest, by default — there is no "all br
 - The status filter sends ONE status from the UI (the service and the query builder accept a list — the key is repeated, `?statuses=1&statuses=4`).
 - **Accessibility** — tabs ↔ panel (`aria-controls` / `aria-labelledby`), a polite live region (*Showing 9 of 9 bookings*), table caption, `aria-pressed` on the chip, booking numbers, phones and dates stay left-to-right inside RTL.
 - **Permissions** — `Booking.View` opens the list and the details; `Booking.Manage` shows *End session*, *Mark as missed*, *Cancel booking*, *Change barber* and *Refund sent*. The mock `BranchManager` has `Booking.View`, `Booking.Review` and `Booking.Manage`; sign in as `receptionist@odel.com` to try a user who can look but not act (`View` / `Cancel` only). `Booking.Cancel` is in the catalog but the contracts don't use it (cancelling needs `Booking.Manage`).
+
+**Salon rules that look like bugs but are intended**
+
+- If the salon doesn't end a session itself, the backend completes it 2 hours after it, so the customer's points arrive then.
+- A booking just after midnight counts as the previous day ("last visit" and reports).
 
 ## Payment reviews
 
@@ -408,6 +426,13 @@ One strategy for every list page: **skeleton → data / empty / error**, never *
 - **Error state** when the request failed and there is nothing to show (*Try again*); when rows are already on screen a failed reload keeps them and shows a compact error above.
 - **First load vs refresh** — the skeleton replaces the list when there is nothing to show (`loading && rows.length === 0`); a reload with rows already on screen (a refresh, a page change) keeps them and only marks them busy. Rows of **another** view (another tab, filter or search) are cleared when the page opens or the tab changes, so they never show under widgets that were reset.
 
+## Behaviour to keep
+
+- **Branch dropdowns** — a page asks `BranchesService.loadOptions()` on every visit and never keeps its own copy. The service caches the answer and drops it when a branch is added, edited or deleted.
+- **Sign-out** — `OverviewCountersService` (the sidebar badges) stops polling and forgets its numbers and branch when the session ends. A root service that polls has to do the same: signing out doesn't reload the page.
+- **Times** — audit timestamps (`createdAt`, `cancelledAt`, `paidAt`…) arrive as UTC without `Z`: pass them through `asUtcIso()`. A booking's `startAt` is salon-local (Cairo) and is never converted.
+- **Arabic digits** — numbers put into translations follow the page language (`core/i18n/localized-digits.parser.ts`); a number built in code uses `localDigits()`.
+
 ## Notes and assumptions
 
 - Branch payment methods: `instaPayAccount` (max 100 characters, trimmed) and `walletNumber` (Egyptian mobile in international format) are optional on the branch form; an empty field is sent as an explicit `null` because the API removes a value that is not sent. The branch **list** does not return them.
@@ -417,7 +442,6 @@ One strategy for every list page: **skeleton → data / empty / error**, never *
 - The reference had no `fileReplacements`, so production builds silently used the dev environment. Fixed here.
 - Build-time font inlining is off (it needs network access to Google Fonts and breaks offline CI); fonts load from the `<link>` in `index.html`.
 - Users and Roles management is not in the sprint plan; it is placed in Sprint 1 next to admin login. Move it if the team disagrees.
-- **The dashboard was removed for now** (the backend has no dashboard endpoint yet). When the endpoint exists, restore it as a module with its own repository token, route, sidebar item and `DASHBOARD.*` translations, and drop `homeRedirectGuard` from the `/main` route.
 - Auth contract items marked "assumption" there are assumed here too: logout/refresh/change-password/profile-update response bodies, `401` on an invalid refresh token, `400` on a wrong current password.
 - Change password keeps the current session (the contract doesn't say tokens are revoked). If the backend revokes them, the next request 401s and the interceptor signs the user out.
 - Phone number is optional (6–15 digits when filled); the contract doesn't say whether it is required. Photo limits (2 MB, JPG/PNG/WebP) are a client-side default — align them with the backend's real rules.
