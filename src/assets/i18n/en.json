@@ -1497,7 +1497,7 @@
     "ALL_BRANCHES": "All branches",
     "TOTAL_OWED": "{{count}} failed · {{amount}} owed",
     "TOTAL_OWED_LABEL": "Total pending amount",
-    "TOTAL_OWED_CASES": "{{count}} cases",
+    "TOTAL_OWED_CASES": "Cases: {{count}}",
     "EMPTY_TITLE": "No failed card refunds",
     "EMPTY_TEXT": "Every card refund went through. New failures will appear here.",
     "NO_RESULTS_TITLE": "No failed card refunds in this branch",

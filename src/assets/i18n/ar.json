@@ -1497,7 +1497,7 @@
     "ALL_BRANCHES": "كل الفروع",
     "TOTAL_OWED": "{{count}} فاشل · {{amount}} مستحق",
     "TOTAL_OWED_LABEL": "إجمالي المبلغ المعلّق",
-    "TOTAL_OWED_CASES": "{{count}} حالة",
+    "TOTAL_OWED_CASES": "عدد الحالات: {{count}}",
     "EMPTY_TITLE": "لا توجد استرجاعات بطاقة فاشلة",
     "EMPTY_TEXT": "تم استرجاع كل مبالغ البطاقات بنجاح. أي استرجاع فاشل جديد سيظهر هنا.",
     "NO_RESULTS_TITLE": "لا توجد استرجاعات فاشلة في هذا الفرع",

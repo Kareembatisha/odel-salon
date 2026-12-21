@@ -226,7 +226,7 @@ describe("CardRefundsPage", () => {
 
     it("shows the total owed banner from the response's counters", async () => {
       await open(envelope([row(1, { amount: 144 }), row(2, { amount: 100 })]));
-      expect(text()).toContain("2 cases");
+      expect(text()).toContain("Cases: 2");
     });
   });
 
