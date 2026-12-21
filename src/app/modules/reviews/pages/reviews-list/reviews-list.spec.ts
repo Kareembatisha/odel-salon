@@ -300,7 +300,7 @@ describe("ReviewsList", () => {
       await setupWithRows(VIEW, []);
       expect(text()).toContain("REVIEWS.EMPTY_TITLE");
 
-      tabs()[2].click();
+      el().querySelector<HTMLButtonElement>(".low-only app-switch button")!.click();
       await settle();
       repo.resolve(response([]));
       await settle();
@@ -626,6 +626,21 @@ describe("ReviewsList", () => {
       await openTab(2, hidden(2));
       expect(bulkButton("pi-eye")).not.toBeNull();
       expect(bulkButton("pi-eye-slash")).toBeNull();
+    });
+
+    it("says the Visible and Hidden tabs are empty rather than suggesting other filters", async () => {
+      await setupWithRows(EDIT, [review(1)]);
+      for (const [index, key] of [
+        [1, "REVIEWS.VISIBLE_EMPTY_TITLE"],
+        [2, "REVIEWS.HIDDEN_EMPTY_TITLE"],
+      ] as const) {
+        tabs()[index].click();
+        await settle();
+        repo.resolve(response([]));
+        await settle();
+
+        expect(text()).toContain(key);
+      }
     });
 
     it("drops the selection when the tab changes", async () => {

@@ -2000,6 +2000,10 @@
     "EMPTY_TEXT": "Reviews appear here as customers rate their bookings.",
     "NO_RESULTS_TITLE": "No matching reviews",
     "NO_RESULTS_TEXT": "Try other filters or another tab.",
+    "HIDDEN_EMPTY_TITLE": "No hidden reviews",
+    "HIDDEN_EMPTY_TEXT": "Reviews you hide appear here.",
+    "VISIBLE_EMPTY_TITLE": "No visible reviews",
+    "VISIBLE_EMPTY_TEXT": "Published reviews appear here.",
     "TABS": {
       "LABEL": "Review visibility",
       "ALL": "All",
@@ -2015,6 +2019,8 @@
       "STARS_LABEL": "Barber stars",
       "ANY_STARS": "Any stars",
       "STARS": "{{count}} stars",
+      "STARS_ONE": "1 star",
+      "STARS_TWO": "2 stars",
       "LOW_ONLY": "Low ratings only",
       "CLEAR": "Clear filters"
     },
@@ -2033,7 +2039,7 @@
       "ACTION": "Hide",
       "TITLE_ONE": "Hide this review?",
       "TITLE_MANY": "Hide {{count}} reviews?",
-      "HINT": "They leave the averages and counts in the app and the reports. The customer still sees their own review and is not told.",
+      "HINT": "A hidden review is left out of the averages and counts in the app and the reports. The customer still sees their own review and is not told.",
       "NOTE_LABEL": "Internal note (optional)",
       "NOTE_PLACEHOLDER": "Why it is hidden. Only staff see this.",
       "CONFIRM": "Hide"

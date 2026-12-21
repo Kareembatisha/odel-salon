@@ -75,6 +75,22 @@
           icon="pi pi-flag"
         />
       </div>
+    } @else if (!cards().length && tab() === 'hidden' && !isFiltered()) {
+      <div class="odl-card">
+        <app-empty-state
+          [title]="'REVIEWS.HIDDEN_EMPTY_TITLE' | translate"
+          [description]="'REVIEWS.HIDDEN_EMPTY_TEXT' | translate"
+          icon="pi pi-eye-slash"
+        />
+      </div>
+    } @else if (!cards().length && tab() === 'visible' && !isFiltered()) {
+      <div class="odl-card">
+        <app-empty-state
+          [title]="'REVIEWS.VISIBLE_EMPTY_TITLE' | translate"
+          [description]="'REVIEWS.VISIBLE_EMPTY_TEXT' | translate"
+          icon="pi pi-star"
+        />
+      </div>
     } @else if (!cards().length) {
       <div class="odl-card">
         <app-empty-state

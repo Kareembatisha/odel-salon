@@ -158,7 +158,14 @@ export class ReviewsList implements OnInit {
       { value: "", label: this.translate.instant("REVIEWS.FILTER.ANY_STARS") },
       ...STARS_OPTIONS.map((n) => ({
         value: String(n),
-        label: this.translate.instant("REVIEWS.FILTER.STARS", { count: n }),
+        label: this.translate.instant(
+          n === 1
+            ? "REVIEWS.FILTER.STARS_ONE"
+            : n === 2
+              ? "REVIEWS.FILTER.STARS_TWO"
+              : "REVIEWS.FILTER.STARS",
+          { count: n },
+        ),
       })),
     ];
   });
