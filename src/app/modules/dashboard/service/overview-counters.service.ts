@@ -1,7 +1,17 @@
-import { DestroyRef, Injectable, inject, signal } from "@angular/core";
+import { DestroyRef, Injectable, effect, inject, signal, untracked } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { BehaviorSubject, Subject, catchError, merge, of, switchMap, timer } from "rxjs";
+import {
+  BehaviorSubject,
+  Subject,
+  Subscription,
+  catchError,
+  merge,
+  of,
+  switchMap,
+  timer,
+} from "rxjs";
 
+import { AuthService } from "@modules/auth/service/auth.service";
 import { OverviewCounters } from "../model/overview.model";
 import { DASHBOARD_REPOSITORY } from "../repository/dashboard.repository";
 
@@ -16,25 +26,37 @@ const LAST_BRANCH_KEY = "odl.overview.lastBranchId";
  * low ratings. Its own small request — never the full overview — read once when the sidebar
  * starts it, then every minute. Follows the branch the Overview page picked; before that (or
  * when none is picked) it asks for all branches. A failed read leaves the last numbers in place.
+ * Signing out stops it and forgets the numbers and the branch: the next user starts afresh.
  */
 @Injectable({ providedIn: "root" })
 export class OverviewCountersService {
   private readonly repository = inject(DASHBOARD_REPOSITORY);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
 
   private readonly _counters = signal<OverviewCounters | null>(null);
   readonly counters = this._counters.asReadonly();
 
   private readonly branch$ = new BehaviorSubject<number | undefined>(this.readLastBranch());
   private readonly refresh$ = new Subject<void>();
-  private started = false;
+  private polling?: Subscription;
+  private wasSignedIn = false;
 
-  /** Begin reading (once). */
+  constructor() {
+    // Watches the session, not the Log out button: an expired session or a sign-out in another tab
+    // ends it too.
+    effect(() => {
+      const signedIn = this.auth.isAuthenticated();
+      if (this.wasSignedIn && !signedIn) untracked(() => this.stop());
+      this.wasSignedIn = signedIn;
+    });
+  }
+
+  /** Begin reading (once per session). */
   start(): void {
-    if (this.started) return;
-    this.started = true;
+    if (this.polling) return;
 
-    merge(timer(0, REFRESH_MS), this.refresh$)
+    this.polling = merge(timer(0, REFRESH_MS), this.refresh$)
       .pipe(
         switchMap(() => this.branch$),
         switchMap((branchId) =>
@@ -65,6 +87,14 @@ export class OverviewCountersService {
   /** Read again now (after an action changed the numbers). */
   refresh(): void {
     this.refresh$.next();
+  }
+
+  private stop(): void {
+    this.polling?.unsubscribe();
+    this.polling = undefined;
+    this._counters.set(null);
+    this.branch$.next(undefined);
+    this.writeLastBranch(undefined);
   }
 
   private readLastBranch(): number | undefined {
