@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ReviewTab } from "../model/review.model";
-import {
-  REVIEW_TABS,
-  asUtcIso,
-  isLowRating,
-  readReviewsSummary,
-  reviewTabValue,
-} from "./review-tabs.util";
+import { REVIEW_TABS, isLowRating, readReviewsSummary, reviewTabValue } from "./review-tabs.util";
 
 describe("review tabs", () => {
   it("has All, Visible, Hidden and Reported in that order, mapped to the contract's values", () => {
@@ -38,12 +32,6 @@ describe("review tabs", () => {
       reportedCount: 0,
     });
     expect(readReviewsSummary(null).allCount).toBe(0);
-  });
-
-  it("reads a time without a zone as UTC, and leaves one with a zone alone", () => {
-    expect(asUtcIso("2026-12-20T16:40:00")).toBe("2026-12-20T16:40:00Z");
-    expect(asUtcIso("2026-12-20T16:40:00.000Z")).toBe("2026-12-20T16:40:00.000Z");
-    expect(asUtcIso("2026-12-20T16:40:00+02:00")).toBe("2026-12-20T16:40:00+02:00");
   });
 
   it("calls a review low when the barber or the branch got 2 stars or fewer", () => {

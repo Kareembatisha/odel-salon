@@ -50,11 +50,6 @@ export function readReviewsSummary(meta: PaginationMeta | null | undefined): Rev
   };
 }
 
-/** The API sends UTC times without a "Z"; add it so they aren't read as the browser's local time. */
-export function asUtcIso(iso: string): string {
-  return /(Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}Z`;
-}
-
 /** The contract's low-rating rule: the barber or the branch got 2 stars or fewer. */
 export function isLowRating(barberRating: number, branchRating: number): boolean {
   return barberRating <= 2 || branchRating <= 2;

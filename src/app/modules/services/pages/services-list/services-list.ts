@@ -204,11 +204,12 @@ export class ServicesList implements OnInit {
   }
 
   protected duration(minutes: number | null): string {
-    this.language.currentLang();
-    return formatDuration(minutes, {
+    const lang = this.language.currentLang();
+    const units = {
       h: this.translate.instant("SERVICES.UNITS.H"),
       min: this.translate.instant("SERVICES.UNITS.MIN"),
-    });
+    };
+    return formatDuration(minutes, units, lang);
   }
 
   // ── Filtering / paging ───────────────────────────────

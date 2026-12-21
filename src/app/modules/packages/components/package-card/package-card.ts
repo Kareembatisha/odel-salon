@@ -71,11 +71,12 @@ export class PackageCard {
   protected readonly statusVariant = computed(() => activeBadgeVariant(this.pkg().isActive));
 
   protected readonly duration = computed(() => {
-    this.language.currentLang();
-    return formatDuration(this.pkg().durationMinutes, {
+    const lang = this.language.currentLang();
+    const units = {
       h: this.translate.instant("SERVICES.UNITS.H"),
       min: this.translate.instant("SERVICES.UNITS.MIN"),
-    });
+    };
+    return formatDuration(this.pkg().durationMinutes, units, lang);
   });
 
   /** Regular and VIP always have a price; home is "In branch only" when `homePrice` is null. */

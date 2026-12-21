@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { asUtcIso } from "@shared/utils/utc-iso.util";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -161,7 +162,7 @@ export class CouponDetailsPage implements OnInit {
         dateStyle: "medium",
         timeStyle: "short",
         timeZone: "Africa/Cairo",
-      }).format(new Date(iso));
+      }).format(new Date(asUtcIso(iso)));
 
     const types = COUPON_BOOKING_TYPES.filter((type) => c.bookingTypes.includes(type))
       .map((type) => t(couponBookingTypeKey(type)))

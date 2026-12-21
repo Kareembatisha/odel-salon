@@ -39,7 +39,8 @@ import {
   ReviewReportReason,
 } from "../../model/review.model";
 import { ReviewsService } from "../../service/reviews.service";
-import { REVIEW_TABS, TAB_COUNT_KEY, asUtcIso } from "../../utils/review-tabs.util";
+import { REVIEW_TABS, TAB_COUNT_KEY } from "../../utils/review-tabs.util";
+import { asUtcIso } from "@shared/utils/utc-iso.util";
 import { ReviewCard, ReviewReportView, ReviewTabKey } from "../../model/review-view.model";
 
 const STARS_OPTIONS = [5, 4, 3, 2, 1];

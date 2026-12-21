@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { asUtcIso } from "@shared/utils/utc-iso.util";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -290,7 +291,7 @@ export class BranchDetails implements OnInit {
     return new Intl.DateTimeFormat(this.isArabic() ? "ar-EG" : "en-GB", {
       dateStyle: "medium",
       timeStyle: "short",
-    }).format(new Date(iso));
+    }).format(new Date(asUtcIso(iso)));
   }
 
   // ── Actions ────────────────────────────────────────────

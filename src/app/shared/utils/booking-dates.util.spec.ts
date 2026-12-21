@@ -8,6 +8,8 @@ import {
   formatBookingDate,
   formatBookingDateLong,
   formatBookingTime,
+  formatCairoDate,
+  formatCairoDateTime,
   isBookingStarted,
   parseStartAt,
 } from "./booking-dates.util";
@@ -165,5 +167,12 @@ describe("formatBookingDateLong", () => {
 
   it("returns an unreadable value unchanged", () => {
     expect(formatBookingDateLong("soon", "en")).toBe("soon");
+  });
+});
+
+describe("audit times without a zone", () => {
+  it("are read as UTC", () => {
+    expect(formatCairoDateTime("2026-12-19T13:00:40", "en")).toContain("3:00 PM");
+    expect(formatCairoDate("2026-12-19T23:30:00", "en")).toContain("20");
   });
 });

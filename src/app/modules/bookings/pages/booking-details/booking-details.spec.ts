@@ -1,7 +1,13 @@
 ﻿import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { ActivatedRoute, Router, convertToParamMap, provideRouter } from "@angular/router";
+import {
+  ActivatedRoute,
+  Router,
+  convertToParamMap,
+  provideRouter,
+  ParamMap,
+} from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
-import { Observable, Subject, of, throwError } from "rxjs";
+import { BehaviorSubject, Observable, Subject, of, throwError } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ar from "../../../../../assets/i18n/ar.json";
@@ -147,6 +153,7 @@ describe("BookingDetailsPage", () => {
   let fixture: ComponentFixture<BookingDetailsPage>;
   let granted: string[];
   let routeId: string;
+  let params: BehaviorSubject<ParamMap>;
   let success: ReturnType<typeof vi.fn>;
 
   const el = () => fixture.nativeElement as HTMLElement;
@@ -266,10 +273,9 @@ describe("BookingDetailsPage", () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            snapshot: {
-              get paramMap() {
-                return convertToParamMap({ id: routeId });
-              },
+            get paramMap() {
+              params = new BehaviorSubject(convertToParamMap({ id: routeId }));
+              return params;
             },
           },
         },
@@ -288,6 +294,14 @@ describe("BookingDetailsPage", () => {
   });
 
   describe("top bar and stage", () => {
+    it("loads the other booking when the route moves to it", async () => {
+      await open();
+
+      params.next(convertToParamMap({ id: "483" }));
+
+      expect(repo.reads).toEqual([482, 483]);
+    });
+
     it("reads the booking from the route and shows its number, status, type and date", async () => {
       await open();
 

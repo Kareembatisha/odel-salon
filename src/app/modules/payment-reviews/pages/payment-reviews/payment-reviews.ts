@@ -55,7 +55,7 @@ import {
   PaymentRejectDialogComponent,
 } from "../../components/payment-reject-dialog/payment-reject-dialog.component";
 import { ReviewCard } from "../../model/payment-review-view.model";
-import { formatDuration, formatPrice } from "@shared/utils/price.util";
+import { formatCount, formatDuration, formatPrice } from "@shared/utils/price.util";
 
 /** The one panel the tabs control (`aria-controls` / `aria-labelledby`). */
 const PANEL_ID = "reviews-panel";
@@ -205,10 +205,9 @@ export class PaymentReviewsPage implements OnInit {
   /** "Review time 30 min" — hidden until the backend says (0 = unknown). */
   protected readonly reviewTarget = computed(() => {
     this.language.currentLang();
-    const minutes = this.counters()?.reviewTargetMinutes ?? 0;
-    return minutes > 0
-      ? this.translate.instant("PAYMENT_REVIEWS.REVIEW_TARGET", { minutes })
-      : null;
+    const target = this.counters()?.reviewTargetMinutes ?? 0;
+    const minutes = formatCount(target, this.language.currentLang());
+    return target > 0 ? this.translate.instant("PAYMENT_REVIEWS.REVIEW_TARGET", { minutes }) : null;
   });
 
   /** "Updated 12:05 PM" in salon time — the waiting minutes are only as fresh as this. */
@@ -423,7 +422,7 @@ export class PaymentReviewsPage implements OnInit {
       proofUrl: i.payment.proofUrl,
       senderAccount: i.payment.senderAccount,
       senderPhone: i.payment.senderPhone,
-      waiting: i.waitingMinutes === null ? null : formatDuration(i.waitingMinutes, units),
+      waiting: i.waitingMinutes === null ? null : formatDuration(i.waitingMinutes, units, lang),
       isLate: i.isLate,
       statusLabel: t(bookingStatusKey(i.status)),
       statusVariant: bookingStatusVariant(i.status),
