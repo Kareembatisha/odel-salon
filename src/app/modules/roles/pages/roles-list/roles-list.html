@@ -66,6 +66,36 @@
           }
         </span>
       </ng-template>
+
+      <ng-template odlCard let-row let-selected="selected" let-locked="locked" let-toggleSelected="toggleSelected">
+        <div class="card__top">
+          @if (canDelete()) {
+            <input type="checkbox" class="odl-check" [checked]="selected" [disabled]="locked"
+              [attr.aria-label]="'COMMON.SELECT_ROW' | translate" (click)="$event.stopPropagation()" (change)="toggleSelected()" />
+          }
+          <span class="role__icon" aria-hidden="true"><i class="pi pi-shield"></i></span>
+          <span class="card__name">{{ row.name }}</span>
+        </div>
+
+        <div class="card__meta">
+          <span class="u-num">{{ 'ROLES.USERS_COUNT' | translate: { count: row.countUsers } }}</span>
+          <app-status-badge [variant]="row.permissions.length ? 'vip' : 'neutral'" [dot]="false">
+            {{ 'ROLES.PERMISSIONS_COUNT' | translate: { count: row.permissions.length } }}
+          </app-status-badge>
+        </div>
+
+        <div class="card__actions" (click)="$event.stopPropagation()">
+          <span class="card__spacer"></span>
+          <app-button variant="secondary" size="sm" iconClass="pi pi-sliders-h" [ariaLabel]="'ROLES.EDIT_PERMISSIONS' | translate" (clicked)="open(row)" />
+          @if (canEdit()) {
+            <app-button variant="secondary" size="sm" iconClass="pi pi-pencil" [ariaLabel]="'ROLES.RENAME' | translate" (clicked)="openRename(row, $event)" />
+          }
+          @if (canDelete()) {
+            <app-button variant="secondary" size="sm" iconClass="pi pi-trash" [disabled]="lockedIds().includes(row.id)"
+              [ariaLabel]="'COMMON.DELETE' | translate" (clicked)="askDelete(row, $event)" />
+          }
+        </div>
+      </ng-template>
     </app-data-table>
   }
 </div>

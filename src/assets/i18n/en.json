@@ -236,6 +236,7 @@
     },
     "ACTIONS": {
       "View": "View",
+      "ToggleStatus": "Turn on / off",
       "Create": "Create",
       "Edit": "Edit",
       "Delete": "Delete",
@@ -256,7 +257,7 @@
       "USERS": "Users",
       "PERMISSIONS": "Permissions"
     },
-    "USERS_COUNT": "{{count}} users",
+    "USERS_COUNT": "Users: {{count}}",
     "PERMISSIONS_COUNT": "{{count}} permissions",
     "EDIT_PERMISSIONS": "Edit permissions",
     "RENAME": "Rename",
@@ -286,7 +287,7 @@
     "DETAILS": {
       "BREADCRUMB": "Role",
       "BACK": "All roles",
-      "SUBTITLE": "{{users}} users have this role.",
+      "SUBTITLE": "Users with this role: {{users}}.",
       "ENABLED_OF": "{{enabled}} of {{total}} permissions enabled",
       "SELECT_MODULE": "Select all in",
       "READ_ONLY": "You can view this role but not change it.",
@@ -489,7 +490,7 @@
       "SUMMARY": "Branch summary",
       "TODAY": "Today",
       "OPEN_DAYS": "Open days",
-      "OPEN_DAYS_VALUE": "{{count}} of 7 days",
+      "OPEN_DAYS_VALUE": "{{count}} of {{total}} days",
       "DAYS_OFF": "Day off: {{days}}",
       "OPEN_EVERY_DAY": "Open every day",
       "ONLINE_PAYMENT": "Online payment",
@@ -1939,8 +1940,8 @@
       "BETWEEN": "From {{from}} to {{to}}.",
       "FROM": "From {{from}}, no end date.",
       "FIRST_BOOKING": "Only for a customer’s first booking.",
-      "PER_CUSTOMER": "{{count}} use(s) per customer.",
-      "USAGE_LIMIT": "{{count}} uses in total.",
+      "PER_CUSTOMER": "Uses per customer: {{count}}.",
+      "USAGE_LIMIT": "Total uses: {{count}}.",
       "ALL_BRANCHES": "All branches.",
       "BRANCHES": "{{count}} branch(es).",
       "TYPES": "For: {{types}}."

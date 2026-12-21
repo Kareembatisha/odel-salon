@@ -14,6 +14,7 @@ import { AuthService } from "../../../auth/service/auth.service";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
 import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
 import {
+  DataTableCardDirective,
   DataTableColumnDirective,
   DataTableComponent,
 } from "@shared/components/data-table/data-table.component";
@@ -36,6 +37,7 @@ import { RoleForm } from "../../components/role-form/role-form";
     AppButtonComponent,
     SearchInputComponent,
     DataTableComponent,
+    DataTableCardDirective,
     DataTableColumnDirective,
     StatusBadgeComponent,
     DrawerComponent,

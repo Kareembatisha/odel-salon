@@ -80,7 +80,7 @@
                 </span>
 
                 @if (h.isOpen) {
-                  <span class="hours__time u-num" dir="ltr">{{ time(h.openTime) }} – {{ time(h.closeTime) }}</span>
+                  <span class="hours__time u-num"><bdi>{{ time(h.openTime) }}</bdi> – <bdi>{{ time(h.closeTime) }}</bdi></span>
                   @if (overnight(h)) {
                     <app-status-badge variant="info" [dot]="false">{{ 'BRANCHES.DETAILS.OVERNIGHT' | translate }}</app-status-badge>
                   }

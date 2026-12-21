@@ -236,6 +236,7 @@
     },
     "ACTIONS": {
       "View": "عرض",
+      "ToggleStatus": "تفعيل / إيقاف",
       "Create": "إضافة",
       "Edit": "تعديل",
       "Delete": "حذف",
@@ -256,7 +257,7 @@
       "USERS": "المستخدمون",
       "PERMISSIONS": "الصلاحيات"
     },
-    "USERS_COUNT": "{{count}} مستخدم",
+    "USERS_COUNT": "المستخدمون: {{count}}",
     "PERMISSIONS_COUNT": "{{count}} صلاحية",
     "EDIT_PERMISSIONS": "تعديل الصلاحيات",
     "RENAME": "تغيير الاسم",
@@ -286,7 +287,7 @@
     "DETAILS": {
       "BREADCRUMB": "الدور",
       "BACK": "كل الأدوار",
-      "SUBTITLE": "{{users}} مستخدم لديهم هذا الدور.",
+      "SUBTITLE": "عدد المستخدمين بهذا الدور: {{users}}.",
       "ENABLED_OF": "تم تفعيل {{enabled}} من {{total}} صلاحية",
       "SELECT_MODULE": "تحديد الكل في",
       "READ_ONLY": "يمكنك عرض هذا الدور دون تعديله.",
@@ -489,7 +490,7 @@
       "SUMMARY": "ملخص الفرع",
       "TODAY": "اليوم",
       "OPEN_DAYS": "أيام العمل",
-      "OPEN_DAYS_VALUE": "{{count}} من 7 أيام",
+      "OPEN_DAYS_VALUE": "{{count}} من {{total}} أيام",
       "DAYS_OFF": "إجازة: {{days}}",
       "OPEN_EVERY_DAY": "يعمل كل يوم",
       "ONLINE_PAYMENT": "الدفع الإلكتروني",
@@ -1939,8 +1940,8 @@
       "BETWEEN": "من {{from}} إلى {{to}}.",
       "FROM": "من {{from}} بدون تاريخ نهاية.",
       "FIRST_BOOKING": "للحجز الأول للعميل فقط.",
-      "PER_CUSTOMER": "{{count}} استخدام لكل عميل.",
-      "USAGE_LIMIT": "{{count}} استخدام إجمالًا.",
+      "PER_CUSTOMER": "مرات الاستخدام لكل عميل: {{count}}.",
+      "USAGE_LIMIT": "إجمالي مرات الاستخدام: {{count}}.",
       "ALL_BRANCHES": "كل الفروع.",
       "BRANCHES": "{{count}} فرع.",
       "TYPES": "لـ: {{types}}."

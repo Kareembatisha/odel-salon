@@ -50,3 +50,30 @@
   display: inline-flex;
   gap: v.$space-1;
 }
+
+// Phone card (the structure lives in data-table.component.scss).
+.card {
+  &__top {
+    display: flex;
+    align-items: center;
+    gap: v.$space-3;
+  }
+  &__name {
+    font-weight: v.$fw-semibold;
+  }
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: v.$space-2;
+  }
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: v.$space-2;
+    padding-top: v.$space-2;
+    border-top: 1px solid v.$border;
+  }
+  &__spacer {
+    flex: 1;
+  }
+}

@@ -1,3 +1,4 @@
+import { localDigits } from "@core/i18n/localized-digits.parser";
 import { StatusBadgeVariant } from "@shared/components/status-badge/status-badge.component";
 import { OfferListItem, OfferStatus } from "../model/offer.model";
 
@@ -48,5 +49,5 @@ export function offerBookingsText(
 ): string {
   return offer.maxBookings === null
     ? `${offer.bookingsCount} · ${noLimitLabel}`
-    : `${offer.bookingsCount} / ${offer.maxBookings}`;
+    : `${localDigits(offer.bookingsCount)} / ${localDigits(offer.maxBookings)}`;
 }
