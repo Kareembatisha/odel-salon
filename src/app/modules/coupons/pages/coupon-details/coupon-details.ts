@@ -87,6 +87,7 @@ export class CouponDetailsPage implements OnInit {
   private readonly coupon = signal<CouponDetails | null>(null);
   protected readonly saving = this.service.saving;
   protected readonly confirmingDelete = signal(false);
+  protected readonly confirmingStop = signal(false);
 
   protected readonly canEdit = computed(() => this.auth.hasPermission(PERMISSIONS.Coupon.Edit));
   protected readonly canDelete = computed(() => this.auth.hasPermission(PERMISSIONS.Coupon.Delete));
@@ -126,9 +127,24 @@ export class CouponDetailsPage implements OnInit {
   }
 
   protected toggle(): void {
+    if (!this.coupon() || !this.canEdit() || this.saving()) return;
+    // Stopping takes the code away from customers at once, so it asks first; resuming doesn't.
+    if (!this.view()?.stopped) {
+      this.confirmingStop.set(true);
+      return;
+    }
+    this.sendToggle();
+  }
+
+  protected confirmStop(): void {
+    if (!this.canEdit() || this.saving()) return;
+    this.confirmingStop.set(false);
+    this.sendToggle();
+  }
+
+  private sendToggle(): void {
     const c = this.coupon();
-    if (!c || !this.canEdit() || this.saving()) return;
-    this.service.toggleStatus(c).subscribe((ok) => ok && this.load());
+    if (c) this.service.toggleStatus(c).subscribe((ok) => ok && this.load());
   }
 
   protected askDelete(): void {

@@ -322,6 +322,13 @@ describe("CouponsList", () => {
 
       rowButton(rows()[0], "COUPONS.STOP_LABEL")!.click();
       await settle();
+      expect(repo.toggled).toEqual([]);
+      (
+        Array.from(document.querySelectorAll("app-confirm-modal button")).find((b) =>
+          b.textContent?.includes("COUPONS.STOP_CONFIRM.CONFIRM"),
+        ) as HTMLButtonElement
+      ).click();
+      await settle();
 
       expect(repo.toggled).toEqual([1]);
     });

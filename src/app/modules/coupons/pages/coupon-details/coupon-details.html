@@ -75,3 +75,15 @@
   (confirm)="confirmDelete()"
   (cancel)="confirmingDelete.set(false)"
 />
+
+<app-confirm-modal
+  [isOpen]="confirmingStop()"
+  variant="primary"
+  [title]="'COUPONS.STOP_CONFIRM.TITLE' | translate"
+  [message]="'COUPONS.STOP_CONFIRM.MESSAGE' | translate: { code: view()?.code ?? '' }"
+  [confirmLabel]="'COUPONS.STOP_CONFIRM.CONFIRM' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [busy]="saving()"
+  (confirm)="confirmStop()"
+  (cancel)="confirmingStop.set(false)"
+/>

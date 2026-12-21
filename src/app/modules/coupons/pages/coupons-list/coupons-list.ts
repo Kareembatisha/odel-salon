@@ -143,6 +143,7 @@ export class CouponsList implements OnInit {
 
   // ── Delete confirmation ──────────────────────────────
   protected readonly pendingDelete = signal<CouponRow[]>([]);
+  protected readonly pendingStop = signal<CouponRow | null>(null);
   protected readonly deleteMessage = computed(() => {
     const items = this.pendingDelete();
     if (!items.length) return "";
@@ -194,6 +195,17 @@ export class CouponsList implements OnInit {
   // ── Stop / resume ────────────────────────────────────
   protected toggle(row: CouponRow): void {
     if (!this.canEdit() || this.saving() || !row.canToggle) return;
+    if (!row.stopped) {
+      this.pendingStop.set(row);
+      return;
+    }
+    this.coupons.toggleStatus(row.source).subscribe();
+  }
+
+  protected confirmStop(): void {
+    const row = this.pendingStop();
+    if (!row || !this.canEdit() || this.saving()) return;
+    this.pendingStop.set(null);
     this.coupons.toggleStatus(row.source).subscribe();
   }
 

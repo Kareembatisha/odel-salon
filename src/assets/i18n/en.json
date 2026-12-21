@@ -509,8 +509,8 @@
     "ERRORS": {
       "NOT_FOUND": "Branch not found.",
       "IDS_REQUIRED": "Select at least one branch.",
-      "DELETE_BLOCKED_CHAIRS": "“{{name}}” can’t be deleted because it has {{count}} chair(s). Delete the chairs first or hide the branch instead.",
-      "DELETE_BLOCKED_BARBERS": "“{{name}}” can’t be deleted because it has {{count}} barber(s). Delete the barbers first or hide the branch instead.",
+      "DELETE_BLOCKED_CHAIRS": "“{{name}}” can’t be deleted because it still has chairs ({{count}}). Delete the chairs first or hide the branch instead.",
+      "DELETE_BLOCKED_BARBERS": "“{{name}}” can’t be deleted because it still has barbers ({{count}}). Delete the barbers first or hide the branch instead.",
       "SHOW_NEEDS_CHAIR": "Add an active chair of this type before showing the branch.",
       "SHOW_NEEDS_BARBER": "The branch needs at least one active barber before it can be shown."
     }
@@ -536,7 +536,7 @@
       "LAST_ACTIVE": "{{name}} is the last active barber in a visible branch. Hide the branch first.",
       "ATTENDANCE_REQUIRED": "Send at least one barber.",
       "ATTENDANCE_DUPLICATE": "Each barber can appear only once.",
-      "ATTENDANCE_HAS_BOOKINGS": "{{name}} has {{count}} upcoming booking(s). Reassign them to another barber first."
+      "ATTENDANCE_HAS_BOOKINGS": "{{name}} still has upcoming bookings ({{count}}). Reassign them to another barber first."
     },
     "TITLE": "Barbers",
     "SUBTITLE": "The team that works in each branch, and who is available to book.",
@@ -863,20 +863,20 @@
       "PERCENTAGE_INVALID": "From -90 to 500, other than 0",
       "SCOPE": "Apply to",
       "SCOPE_ALL": "All services priced in this branch",
-      "SCOPE_SELECTED": "Only the {{count}} selected service(s)",
+      "SCOPE_SELECTED": "Only the selected services ({{count}})",
       "PREVIEW": "Preview",
-      "PREVIEW_HINT": "Enter a percentage to preview the new prices of {{count}} service(s).",
-      "WILL_CHANGE": "{{count}} service(s) will change. Prices are rounded to the nearest pound; durations don’t change.",
+      "PREVIEW_HINT": "Enter a percentage to preview the new prices. Services: {{count}}.",
+      "WILL_CHANGE": "Services that will change: {{count}}. Prices are rounded to the nearest pound; durations don’t change.",
       "AND_MORE": "…and {{count}} more",
       "NO_PRICED": "No priced services here to change.",
-      "OVER_LIMIT": "{{count}} service(s) would go above 100,000 EGP. Use a smaller percentage or select fewer services.",
+      "OVER_LIMIT": "Services that would go above 100,000 EGP: {{count}}. Use a smaller percentage or select fewer services.",
       "APPLY": "Apply",
       "SOURCE_BRANCH": "Copy from",
       "TARGET_BRANCH": "Copy to",
       "COPY": "Copy prices",
-      "COPY_COUNT": "{{count}} service(s) will be copied to {{branch}}.",
+      "COPY_COUNT": "Services to copy to {{branch}}: {{count}}.",
       "COPY_WARNING": "Duration, prices, home availability and status of those services will overwrite what the target branch has. Its other services stay as they are.",
-      "STATUS_FOR": "Applies to {{count}} selected service(s).",
+      "STATUS_FOR": "Applies to the selected services ({{count}}).",
       "NEW_STATE": "New status",
       "ACTIVATE": "Activate",
       "DEACTIVATE": "Deactivate",
@@ -984,6 +984,11 @@
     }
   },
   "OFFERS": {
+    "STOP_CONFIRM": {
+      "TITLE": "Stop this offer?",
+      "MESSAGE": "“{{name}}” disappears from the app right away. You can resume it later.",
+      "CONFIRM": "Stop offer"
+    },
     "TITLE": "Offers",
     "SUBTITLE": "Time-limited discounts on a bundle of a branch’s services.",
     "SEARCH": "Search by offer name…",
@@ -1804,6 +1809,11 @@
     }
   },
   "COUPONS": {
+    "STOP_CONFIRM": {
+      "TITLE": "Stop this coupon?",
+      "MESSAGE": "Customers can’t use {{code}} from now on. You can resume it later.",
+      "CONFIRM": "Stop coupon"
+    },
     "TITLE": "Coupons",
     "SUBTITLE": "Discount codes customers type when they book.",
     "NEW": "New coupon",
@@ -1853,7 +1863,7 @@
     "RESUME_LABEL": "Resume coupon {{code}}",
     "EDIT_LABEL": "Edit coupon {{code}}",
     "DELETE_LABEL": "Delete coupon {{code}}",
-    "DELETE_USED_LABEL": "{{code}} can’t be deleted: it was used in {{count}} booking(s). Stop it instead",
+    "DELETE_USED_LABEL": "{{code}} can’t be deleted: it was used in bookings ({{count}}). Stop it instead",
     "DELETE": {
       "TITLE_ONE": "Delete this coupon?",
       "TITLE_MANY": "Delete these coupons?",
@@ -1984,8 +1994,8 @@
       "BRANCH_NOT_FOUND": "Resource not found.",
       "TYPES_REQUIRED": "Choose at least one booking type.",
       "CODE_LOCKED": "The code can’t be changed after it has been used.",
-      "LIMIT_BELOW_USED": "The usage limit can’t be lower than the {{count}} time(s) it was already used.",
-      "DELETE_USED": "{{code}} can’t be deleted because it was used in {{count}} booking(s). Stop it instead."
+      "LIMIT_BELOW_USED": "The usage limit can’t be lower than the number of times it was already used ({{count}}).",
+      "DELETE_USED": "{{code}} can’t be deleted because it was used in bookings ({{count}}). Stop it instead."
     },
     "DATE_HINT": {
       "STARTS": "Starts {{date}}",
