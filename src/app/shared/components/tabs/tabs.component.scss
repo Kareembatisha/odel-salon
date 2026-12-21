@@ -38,6 +38,13 @@
       color v.$transition-normal,
       border-color v.$transition-normal;
 
+    // Phones: the count sits under the label, so more tabs fit before the row has to scroll.
+    @media (max-width: v.$bp-sm) {
+      flex-direction: column;
+      gap: v.$space-1;
+      padding: v.$space-2;
+    }
+
     &:hover {
       color: v.$text;
     }

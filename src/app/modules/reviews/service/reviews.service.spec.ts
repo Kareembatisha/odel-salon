@@ -30,6 +30,8 @@ const review = (id: number, over: Partial<ReviewListItem> = {}): ReviewListItem 
   hiddenAt: null,
   hiddenByName: null,
   hideNote: null,
+  openReportsCount: 0,
+  reports: [],
   ...over,
 });
 
@@ -58,7 +60,7 @@ describe("ReviewsService", () => {
     totalCount: 2,
     hasPreviousPage: false,
     hasNextPage: false,
-    additionalData: { allCount: 2, visibleCount: 1, hiddenCount: 1 },
+    additionalData: { allCount: 2, visibleCount: 1, hiddenCount: 1, reportedCount: 0 },
   };
 
   beforeEach(() => {
@@ -73,6 +75,7 @@ describe("ReviewsService", () => {
       },
       hideReviews: vi.fn(() => of(ok(null))),
       showReviews: vi.fn(() => of(ok(null))),
+      dismissReports: vi.fn(() => of(ok(null))),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -98,7 +101,12 @@ describe("ReviewsService", () => {
 
       expect(queries.at(-1)).toEqual({ tab: ReviewTab.All, pageNumber: 1, pageSize: 10 });
       expect(service.reviews()).toHaveLength(2);
-      expect(service.summary()).toEqual({ allCount: 2, visibleCount: 1, hiddenCount: 1 });
+      expect(service.summary()).toEqual({
+        allCount: 2,
+        visibleCount: 1,
+        hiddenCount: 1,
+        reportedCount: 0,
+      });
       expect(service.loading()).toBe(false);
     });
 

@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { asUtcIso } from "@shared/utils/utc-iso.util";
 import { RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -74,7 +75,8 @@ export class SupportMessages implements OnInit {
   protected readonly search = this.support.search;
   protected readonly tab = this.support.tab;
   protected readonly panelId = TAB_PANEL;
-  protected readonly pageSize = TABLE_PAGE_SIZE;
+  // Not a bare reference: the test build would copy the constant before it is set.
+  protected readonly pageSize = Number(TABLE_PAGE_SIZE);
 
   protected readonly canEdit = computed(() =>
     this.auth.hasPermission(PERMISSIONS.SupportMessage.Edit),
@@ -211,7 +213,7 @@ export class SupportMessages implements OnInit {
         dateStyle: "medium",
         timeStyle: "short",
         timeZone: "Africa/Cairo",
-      }).format(new Date(iso));
+      }).format(new Date(asUtcIso(iso)));
     const phone = m.phoneNumber.trim();
     const email = m.email.trim();
     const handled = m.status === SupportMessageStatus.Handled;

@@ -41,8 +41,17 @@
       @if (selection().length) {
         <span class="bulk__actions odl-bulk-in" animate.leave="odl-leave-fade" role="status">
           <span class="bulk__count">{{ 'COMMON.SELECTED' | translate: { count: selection().length } }}</span>
-          <app-button variant="secondary" size="sm" iconClass="pi pi-eye-slash" (clicked)="askHide(selection())">{{ 'REVIEWS.HIDE.ACTION' | translate }}</app-button>
-          <app-button variant="secondary" size="sm" iconClass="pi pi-eye" [disabled]="saving()" (clicked)="show(selection())">{{ 'REVIEWS.SHOW' | translate }}</app-button>
+          <!-- Reports are handled in bulk on their own tab only. -->
+          @if (tab() === 'reported' && reportedSelection().length) {
+            <app-button variant="secondary" size="sm" iconClass="pi pi-check" (clicked)="askKeep(reportedSelection())">{{ 'REVIEWS.REPORTS.KEEP' | translate }}</app-button>
+          }
+          <!-- Each tab offers what fits its reviews; the All tab offers both, for the whole selection. -->
+          @if (tab() !== 'hidden') {
+            <app-button variant="secondary" size="sm" iconClass="pi pi-eye-slash" (clicked)="askHide(selection())">{{ 'REVIEWS.HIDE.ACTION' | translate }}</app-button>
+          }
+          @if (tab() === 'all' || tab() === 'hidden') {
+            <app-button variant="secondary" size="sm" iconClass="pi pi-eye" [disabled]="saving()" (clicked)="show(selection())">{{ 'REVIEWS.SHOW' | translate }}</app-button>
+          }
           <app-button variant="ghost" size="sm" (clicked)="selection.set([])">{{ 'COMMON.CLEAR_SELECTION' | translate }}</app-button>
         </span>
       }
@@ -57,6 +66,30 @@
         @for (n of [1, 2, 3]; track n) {
           <div class="odl-card sk-card"><app-skeleton width="40%" height="18px" /><app-skeleton height="14px" /><app-skeleton width="70%" height="14px" /></div>
         }
+      </div>
+    } @else if (!cards().length && tab() === 'reported' && !isFiltered()) {
+      <div class="odl-card">
+        <app-empty-state
+          [title]="'REVIEWS.REPORTS.EMPTY_TITLE' | translate"
+          [description]="'REVIEWS.REPORTS.EMPTY_TEXT' | translate"
+          icon="pi pi-flag"
+        />
+      </div>
+    } @else if (!cards().length && tab() === 'hidden' && !isFiltered()) {
+      <div class="odl-card">
+        <app-empty-state
+          [title]="'REVIEWS.HIDDEN_EMPTY_TITLE' | translate"
+          [description]="'REVIEWS.HIDDEN_EMPTY_TEXT' | translate"
+          icon="pi pi-eye-slash"
+        />
+      </div>
+    } @else if (!cards().length && tab() === 'visible' && !isFiltered()) {
+      <div class="odl-card">
+        <app-empty-state
+          [title]="'REVIEWS.VISIBLE_EMPTY_TITLE' | translate"
+          [description]="'REVIEWS.VISIBLE_EMPTY_TEXT' | translate"
+          icon="pi pi-star"
+        />
       </div>
     } @else if (!cards().length) {
       <div class="odl-card">
@@ -118,6 +151,9 @@
                   }
                 </span>
                 <span class="review__badges">
+                @if (card.openReportsCount > 0) {
+                  <app-status-badge variant="danger">{{ 'REVIEWS.REPORTS.OPEN_COUNT' | translate: { count: card.openReportsCount } }}</app-status-badge>
+                }
                   @if (card.isLowRating) {
                     <app-status-badge variant="warning">{{ 'REVIEWS.LOW_RATING' | translate }}</app-status-badge>
                   }
@@ -141,6 +177,36 @@
                 </ul>
               }
 
+              @if (card.reports.length) {
+                <details class="reports" [open]="tab() === 'reported'">
+                  <summary class="reports__summary">
+                    <i class="pi pi-flag" aria-hidden="true"></i>
+                    {{ 'REVIEWS.REPORTS.TITLE' | translate: { count: card.reports.length } }}
+                  </summary>
+                  <ul class="reports__list">
+                    @for (report of card.reports; track report.id) {
+                      <li class="report">
+                        <div class="report__head">
+                          @if (customerLink(report); as link) {
+                            <a class="report__name" [routerLink]="link">{{ report.customerName }}</a>
+                          } @else {
+                            <span class="report__name">{{ report.customerName }}</span>
+                          }
+                          <app-status-badge variant="neutral" [dot]="false">{{ report.reason }}</app-status-badge>
+                          <span class="report__date">{{ report.date }}</span>
+                        </div>
+                        @if (report.note) {
+                          <p class="report__note" dir="auto">{{ report.note }}</p>
+                        }
+                        @if (report.resolvedText) {
+                          <span class="report__closed">{{ report.resolvedText }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                </details>
+              }
+
               @if (card.hiddenText) {
                 <div class="review__hidden" role="note">
                   <i class="pi pi-eye-slash" aria-hidden="true"></i>
@@ -158,6 +224,9 @@
                   @if (card.isHidden) {
                     <app-button variant="secondary" size="sm" iconClass="pi pi-eye" [disabled]="saving()" (clicked)="show([card.id])">{{ 'REVIEWS.SHOW' | translate }}</app-button>
                   } @else {
+                    @if (card.openReportsCount > 0) {
+                      <app-button variant="secondary" size="sm" iconClass="pi pi-check" (clicked)="askKeep([card.id])">{{ 'REVIEWS.REPORTS.KEEP' | translate }}</app-button>
+                    }
                     <app-button variant="secondary" size="sm" iconClass="pi pi-eye-slash" (clicked)="askHide([card.id])">{{ 'REVIEWS.HIDE.ACTION' | translate }}</app-button>
                   }
                 </footer>
@@ -184,4 +253,16 @@
   [busy]="saving()"
   (confirm)="confirmHide($event)"
   (cancel)="hideTargets.set([])"
+/>
+
+<app-confirm-modal
+  [isOpen]="keepTargets().length > 0"
+  variant="primary"
+  [title]="keepTitle()"
+  [message]="(keepTargets().length > 1 ? 'REVIEWS.REPORTS.KEEP_MESSAGE_MANY' : 'REVIEWS.REPORTS.KEEP_MESSAGE_ONE') | translate"
+  [confirmLabel]="'REVIEWS.REPORTS.KEEP' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [busy]="saving()"
+  (confirm)="confirmKeep()"
+  (cancel)="keepTargets.set([])"
 />

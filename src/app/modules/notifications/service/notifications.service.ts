@@ -55,6 +55,7 @@ export class NotificationsService {
     this.started = true;
     this.hub.connect(branchId ?? null);
     this.hub.notificationCreated$.subscribe((event) => this.onLiveAlert(event));
+    this.hub.reconnected$.subscribe(() => this.catchUp());
   }
 
   /** Re-selects the branch for the live feed and reloads the badge/list for it. */
@@ -126,6 +127,12 @@ export class NotificationsService {
   // Live alerts
   // ----------------------------------------------------------
 
+  /** Fetches what may have arrived while the feed was down. */
+  private catchUp(): void {
+    this.refreshUnreadCount();
+    if (this._loaded()) this.load();
+  }
+
   private onLiveAlert(event: {
     type: NotificationType;
     titleAr: string;
@@ -135,8 +142,7 @@ export class NotificationsService {
     bookingId: number | null;
     supportMessageId: number | null;
   }): void {
-    this.refreshUnreadCount();
-    if (this._loaded()) this.load();
+    this.catchUp();
 
     const ar = this.language.currentLang() === "ar";
     const title = ar ? event.titleAr : event.titleEn;

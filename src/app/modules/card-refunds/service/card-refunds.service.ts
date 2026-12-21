@@ -37,7 +37,6 @@ export class CardRefundsService {
   private readonly _hasError = signal(false);
   private readonly _pendingIds = signal<ReadonlySet<number>>(new Set());
 
-  private branchesLoaded = false;
   private inFlight?: Subscription;
   private requestId = 0;
 
@@ -64,18 +63,13 @@ export class CardRefundsService {
     this._rows.set([]);
     this._meta.set(null);
 
-    if (this.branchesLoaded) {
-      this.load();
-      return;
-    }
-
+    // Asked on every visit: BranchesService caches the answer until a branch is added, edited or deleted.
     this._branchesLoading.set(true);
     this.branchesService
       .loadOptions()
       .pipe(finalize(() => this._branchesLoading.set(false)))
       .subscribe((options) => {
         this._branches.set([...options].sort((a, b) => a.id - b.id));
-        this.branchesLoaded = true;
         this.load();
       });
   }

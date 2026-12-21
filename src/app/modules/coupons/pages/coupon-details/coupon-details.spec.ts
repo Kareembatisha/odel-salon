@@ -161,6 +161,13 @@ describe("CouponDetailsPage", () => {
 
     button("COUPONS.STOP")!.click();
     await settle();
+    expect(toggled).toEqual([]);
+    (
+      Array.from(document.querySelectorAll("app-confirm-modal button")).find((b) =>
+        b.textContent?.includes("COUPONS.STOP_CONFIRM.CONFIRM"),
+      ) as HTMLButtonElement
+    ).click();
+    await settle();
 
     expect(toggled).toEqual([14]);
     expect(reads).toBe(2);

@@ -286,7 +286,7 @@ describe("BranchDetails page", () => {
       expect(
         rows.map((r) => r.querySelector(".hours__day")?.textContent?.trim().split(/\s+/)[0]),
       ).toEqual(["BRANCHES.DAYS.Saturday", "BRANCHES.DAYS.Monday", "BRANCHES.DAYS.Friday"]);
-      expect(rows[0].textContent).toContain("10:00 – 22:00");
+      expect(rows[0].textContent).toContain("10:00 AM – 10:00 PM");
       expect(rows[2].classList).toContain("hours__row--closed");
       expect(rows[2].textContent).toContain("BRANCHES.FORM.DAY_OFF");
     });
@@ -295,7 +295,7 @@ describe("BranchDetails page", () => {
       await setup();
       const rows = Array.from(el().querySelectorAll(".hours__row"));
 
-      expect(rows[1].textContent).toContain("18:00 – 02:00");
+      expect(rows[1].textContent).toContain("6:00 PM – 2:00 AM");
       expect(rows[1].textContent).toContain("BRANCHES.DETAILS.OVERNIGHT");
       expect(rows[0].textContent).not.toContain("BRANCHES.DETAILS.OVERNIGHT");
     });

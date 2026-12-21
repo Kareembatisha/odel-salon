@@ -11,6 +11,7 @@ import {
   signal,
   untracked,
 } from "@angular/core";
+import { isOfferStopped } from "../../utils/offer-labels.util";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { forkJoin } from "rxjs";
 
@@ -207,8 +208,14 @@ export class OffersList implements OnInit {
 
   // ── Delete ───────────────────────────────────────────
   protected readonly pendingDelete = signal<OfferListItem | null>(null);
+  protected readonly pendingStop = signal<OfferListItem | null>(null);
   protected readonly deleteName = computed(() => {
     const offer = this.pendingDelete();
+    return offer ? pickName(offer.nameAr, offer.nameEn, this.language.currentLang()) : "";
+  });
+
+  protected readonly stopName = computed(() => {
+    const offer = this.pendingStop();
     return offer ? pickName(offer.nameAr, offer.nameEn, this.language.currentLang()) : "";
   });
 
@@ -400,6 +407,22 @@ export class OffersList implements OnInit {
   /** A refused resume (a service is no longer active…) changes nothing; the interceptor shows why. */
   protected toggle(offer: OfferListItem): void {
     if (!this.canToggle() || this.saving()) return;
+    // Stopping hides the offer from customers at once, so it asks first; resuming doesn't.
+    if (!isOfferStopped(offer)) {
+      this.pendingStop.set(offer);
+      return;
+    }
+    this.sendToggle(offer);
+  }
+
+  protected confirmStop(): void {
+    const offer = this.pendingStop();
+    if (!offer || !this.canToggle() || this.saving()) return;
+    this.pendingStop.set(null);
+    this.sendToggle(offer);
+  }
+
+  private sendToggle(offer: OfferListItem): void {
     this.offersService.toggleStatus(offer.id).subscribe((ok) => ok && this.keepFocusAfterReload());
   }
 

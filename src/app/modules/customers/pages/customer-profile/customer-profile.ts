@@ -140,7 +140,8 @@ export class CustomerProfilePage implements OnInit {
   protected readonly tab = signal<ProfileTab>("bookings");
   protected readonly tabPrefix = TAB_PREFIX;
   protected readonly panelId = "customer-panel";
-  protected readonly pointsPageSize = TABLE_PAGE_SIZE;
+  // Not a bare reference: the test build would copy the constant before it is set.
+  protected readonly pointsPageSize = Number(TABLE_PAGE_SIZE);
 
   protected readonly pointsState = signal<PointsState>("idle");
   /** A later page is loading: the rows on screen stay, the table shows its busy state. */

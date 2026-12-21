@@ -12,7 +12,7 @@ import {
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
-import { TranslateModule } from "@ngx-translate/core";
+import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { HasUnsavedChanges } from "@core/guards/unsaved-changes.guard";
 import { NotificationService } from "@core/services/notification.service";
@@ -28,6 +28,7 @@ import { AvatarComponent } from "@shared/components/avatar/avatar.component";
 import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
 import { FailedStateComponent } from "@shared/components/failed-state/failed-state.component";
 import { FloatLabelInput } from "@shared/components/float-label-input/float-label-input";
+import { labelOrFallback } from "@shared/utils/translate-label";
 import { countryOptions } from "@shared/utils/countries";
 import {
   FloatLabelSelect,
@@ -73,6 +74,7 @@ export class ProfileView implements OnInit, HasUnsavedChanges {
   private readonly profileService = inject(ProfileService);
   private readonly notify = inject(NotificationService);
   private readonly language = inject(LanguageService);
+  private readonly translate = inject(TranslateService);
 
   protected readonly profile = this.profileService.profile;
   protected readonly loading = this.profileService.loading;
@@ -80,6 +82,15 @@ export class ProfileView implements OnInit, HasUnsavedChanges {
   protected readonly hasError = this.profileService.hasError;
   protected readonly changingPassword = this.auth.loading;
   protected readonly permissions = this.auth.permissions;
+
+  /** "User.View" → "Users: View", with the names the role page uses. */
+  protected permissionLabel(permission: string): string {
+    const [module, action] = permission.split(".");
+    const name = labelOrFallback(this.translate, `PERMISSIONS.MODULES.${module}`, module);
+    return action
+      ? `${name}: ${labelOrFallback(this.translate, `PERMISSIONS.ACTIONS.${action}`, action)}`
+      : name;
+  }
 
   // ── Photo ────────────────────────────────────────────
   protected readonly pendingImage = signal<File | null>(null);

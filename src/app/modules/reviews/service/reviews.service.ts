@@ -16,7 +16,7 @@ const BARBER_OPTIONS_LIMIT = 100;
 /**
  * ReviewsService — state of the Reviews screen: the tab (with the counts of every tab), the
  * filters (branch, barber, stars, low ratings only, search), the reviews of the current page
- * (server-side filtering / paging) and the hide / show mutations.
+ * (server-side filtering / paging) and the hide / show / dismiss mutations.
  *
  * No branch is required: no `branchId` = every branch. The barber filter only exists while a
  * branch is picked (it lists that branch's barbers) and is dropped when the branch changes.
@@ -56,7 +56,7 @@ export class ReviewsService {
   readonly barbers = this._barbers.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly hasError = this._hasError.asReadonly();
-  /** A mutation (hide / show) is in flight. */
+  /** A mutation (hide / show / dismiss) is in flight. */
   readonly saving = computed(() => this.pendingMutations() > 0);
   /** The tab counts. */
   readonly summary = computed(() => readReviewsSummary(this._meta()));
@@ -116,6 +116,12 @@ export class ReviewsService {
       )
       .subscribe((res) => {
         if (!res) return;
+        // Handling the last review of the last page leaves it empty: step back to a page that has rows.
+        if (!res.data?.length && this._page() > 1) {
+          this._page.set(Math.max(1, Math.min(res.meta?.totalPages ?? 1, this._page() - 1)));
+          this.load();
+          return;
+        }
         this._reviews.set(res.data ?? []);
         this._meta.set(res.meta);
       });
@@ -188,6 +194,13 @@ export class ReviewsService {
   /** Show hidden reviews again → `true` on success; reloads the list. */
   show(ids: number[]): Observable<boolean> {
     return this.mutate(this.repository.showReviews({ ids }), "REVIEWS.SHOWN").pipe(
+      tap((ok) => ok && this.load()),
+    );
+  }
+
+  /** Keep reviews published and close their reports → `true` on success; reloads the list. */
+  dismissReports(ids: number[]): Observable<boolean> {
+    return this.mutate(this.repository.dismissReports({ ids }), "REVIEWS.REPORTS.DISMISSED").pipe(
       tap((ok) => ok && this.load()),
     );
   }

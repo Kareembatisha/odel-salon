@@ -177,6 +177,14 @@ describe("OffersList", () => {
   const selectedTab = () => tabs().find((t) => t.getAttribute("aria-selected") === "true")!;
   const filters = () =>
     Array.from(el().querySelectorAll<HTMLSelectElement>("app-filter-select select"));
+  const confirmStop = async () => {
+    const yes = Array.from(document.querySelectorAll("app-confirm-modal button")).find((b) =>
+      b.textContent?.includes("OFFERS.STOP_CONFIRM.CONFIRM"),
+    );
+    (yes as HTMLButtonElement).click();
+    await settle();
+  };
+
   const stopButton = (card: HTMLElement) =>
     Array.from(card.querySelectorAll<HTMLButtonElement>(".offer__footer button")).find((b) =>
       /OFFERS\.(STOP|RESUME)/.test(b.textContent ?? ""),
@@ -486,6 +494,7 @@ describe("OffersList", () => {
 
       button.click();
       await settle();
+      await confirmStop();
       repo.resolve(response([])); // the reload no longer has the stopped offer
       await settle();
       await new Promise((r) => setTimeout(r, 20));
@@ -502,6 +511,7 @@ describe("OffersList", () => {
 
       button.click();
       await settle();
+      await confirmStop();
       repo.resolve(response([offer(1), offer(2)]));
       await settle();
       await new Promise((r) => setTimeout(r, 20));
@@ -551,6 +561,15 @@ describe("OffersList", () => {
   });
 
   describe("stop / resume", () => {
+    it("asks before stopping, and does nothing until confirmed", async () => {
+      await setupWithRows(ALL_PERMS);
+
+      stopButton(cards()[0])!.click();
+      await settle();
+
+      expect(repo.toggled).toEqual([]);
+    });
+
     it("stops a running offer and reloads the branch (the counts change)", async () => {
       await setupWithRows(ALL_PERMS);
       const before = repo.calls.length;
@@ -558,6 +577,7 @@ describe("OffersList", () => {
 
       stopButton(cards()[0])!.click();
       await settle();
+      await confirmStop();
 
       expect(repo.toggled).toEqual([1]);
       expect(repo.calls.length).toBe(before + 1);
@@ -581,6 +601,7 @@ describe("OffersList", () => {
       await setupWithRows(ALL_PERMS);
       stopButton(cards()[0])!.click();
       await settle();
+      await confirmStop();
 
       expect(cards()).toHaveLength(2);
       expect(el().querySelectorAll(".sk-card")).toHaveLength(0);
@@ -593,6 +614,7 @@ describe("OffersList", () => {
 
       stopButton(cards()[0])!.click();
       await settle();
+      await confirmStop();
       stopButton(cards()[1])!.click();
       await settle();
 

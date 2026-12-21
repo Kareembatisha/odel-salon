@@ -62,7 +62,7 @@ export class ServicePicker {
     const active = this.options().map((s): PickerItem => ({
       id: s.id,
       name: name(s),
-      meta: `${formatDuration(s.durationMinutes, units)} · ${regular} ${formatPrice(s.regularPrice, lang, currency)} · ${vip} ${formatPrice(s.vipPrice, lang, currency)}`,
+      meta: `${formatDuration(s.durationMinutes, units, lang)} · ${regular} ${formatPrice(s.regularPrice, lang, currency)} · ${vip} ${formatPrice(s.vipPrice, lang, currency)}`,
       unavailable: false,
     }));
 

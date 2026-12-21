@@ -306,7 +306,7 @@ describe("ChairsService", () => {
       service.remove([1, 2]).subscribe();
 
       expect(repo.remove).toHaveBeenCalledWith({ ids: [1, 2] });
-      expect(success).toHaveBeenCalledWith("CHAIRS.DELETED");
+      expect(success).toHaveBeenCalledWith("CHAIRS.DELETED_MANY");
       expect(repo.calls.length).toBe(before + 1);
     });
 

@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { localDigits } from "@core/i18n/localized-digits.parser";
 import { ActivatedRoute } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -69,6 +70,7 @@ const FILTERS: readonly AttendanceFilter[] = ["all", "present", "absent"];
   styleUrl: "./barbers-attendance.scss",
 })
 export class BarbersAttendance implements OnInit {
+  protected readonly digits = localDigits;
   private readonly route = inject(ActivatedRoute);
   private readonly attendance = inject(BarberAttendanceService);
   private readonly auth = inject(AuthService);

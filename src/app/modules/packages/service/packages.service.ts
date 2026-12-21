@@ -135,11 +135,7 @@ export class PackagesService {
     // Cards of another filter / search must not show under the reset widgets: the skeleton does.
     if (wasElsewhere) this._packages.set([]);
 
-    if (this.branchesLoaded) {
-      this.ensureBranchAndLoad();
-      return;
-    }
-
+    // Asked on every visit: BranchesService caches the answer until a branch is added, edited or deleted.
     this._branchesLoading.set(true);
     this.branchesService
       .loadOptions()
@@ -264,7 +260,10 @@ export class PackagesService {
   remove(ids: number[]): Observable<boolean> {
     const payload: DeletePackagesRequest = { ids };
 
-    return this.mutate(this.repository.deletePackages(payload), "PACKAGES.DELETED").pipe(
+    return this.mutate(
+      this.repository.deletePackages(payload),
+      ids.length === 1 ? "PACKAGES.DELETED" : "PACKAGES.DELETED_MANY",
+    ).pipe(
       map((res) => res !== null),
       tap((ok) => ok && this.reloadAfterRemoval(ids.length)),
     );

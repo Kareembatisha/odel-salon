@@ -53,8 +53,6 @@ export class PaymentReviewsService {
   private readonly _pendingIds = signal<ReadonlySet<number>>(new Set());
   private readonly _updatedAt = signal<Date | null>(null);
 
-  private branchesLoaded = false;
-
   /** In-flight list request — a newer one cancels it. Paired with {@link requestId}. */
   private inFlight?: Subscription;
   private requestId = 0;
@@ -106,17 +104,13 @@ export class PaymentReviewsService {
   /**
    * Called every time the page opens. The service outlives the page but the widgets start on
    * *To review*, page 1, so the tab and paging are RESET; only the selected branch is kept between
-   * visits. Then it loads the branch options once, keeps (or picks) the branch, and loads.
+   * visits. Then it loads the branch options, keeps (or picks) the branch, and loads.
    */
   initialize(branchId?: number): void {
     this.resetTab();
     this.presetBranchId = branchId;
 
-    if (this.branchesLoaded) {
-      this.ensureBranchAndLoad();
-      return;
-    }
-
+    // Asked on every visit: BranchesService caches the answer until a branch is added, edited or deleted.
     this._branchesLoading.set(true);
     this.branchesService
       .loadOptions()
@@ -124,7 +118,6 @@ export class PaymentReviewsService {
       .subscribe((options) => {
         // The Branches API lists newest first; the selector reads oldest first.
         this._branches.set([...options].sort((a, b) => a.id - b.id));
-        this.branchesLoaded = true;
         this.ensureBranchAndLoad();
       });
   }

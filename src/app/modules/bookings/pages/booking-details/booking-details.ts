@@ -5,7 +5,9 @@ import {
   computed,
   inject,
   signal,
+  DestroyRef,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -133,7 +135,10 @@ export class BookingDetailsPage implements OnInit {
   private readonly language = inject(LanguageService);
   private readonly breadcrumbs = inject(BreadcrumbService);
 
-  protected readonly id = Number(this.route.snapshot.paramMap.get("id"));
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Follows the URL: Angular keeps this page when it moves to another booking. */
+  protected id = NaN;
 
   protected readonly booking = signal<BookingDetails | null>(null);
   protected readonly state = signal<ViewState>("loading");
@@ -200,18 +205,43 @@ export class BookingDetailsPage implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!Number.isInteger(this.id) || this.id <= 0) {
-      this.router.navigate([LIST_ROUTE]);
-      return;
-    }
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.id = Number(params.get("id"));
+      this.reset();
 
-    this.load();
+      if (!Number.isInteger(this.id) || this.id <= 0) {
+        this.router.navigate([LIST_ROUTE]);
+        return;
+      }
+
+      this.load();
+    });
+  }
+
+  /** Nothing of the previous booking stays: no data, and no dialog that could act on the new one. */
+  private reset(): void {
+    this.booking.set(null);
+    for (const open of [
+      this.confirmOpen,
+      this.startOpen,
+      this.noShowOpen,
+      this.cancelOpen,
+      this.refundOpen,
+      this.markCardRefundedOpen,
+      this.retryCardRefundOpen,
+      this.reassignOpen,
+      this.proofOpen,
+    ]) {
+      open.set(false);
+    }
+    this.reassignLoading.set(false);
+    this.reassignOptions.set([]);
   }
 
   /** First read (or a retry): shows the skeleton. */
   protected load(): void {
     this.state.set("loading");
-    this.details.getBooking(this.id).subscribe((result) => this.apply(result, true));
+    this.read(true);
   }
 
   protected askStart(): void {
@@ -338,6 +368,7 @@ export class BookingDetailsPage implements OnInit {
     this.reassignLoading.set(true);
     this.reassignOpen.set(true);
     this.details.loadReassignOptions(booking).subscribe((barbers) => {
+      if (booking.id !== this.id) return;
       this.reassignOptions.set(barbers.map((b) => ({ id: b.id, label: b.fullName })));
       this.reassignLoading.set(false);
     });
@@ -376,7 +407,15 @@ export class BookingDetailsPage implements OnInit {
   // ── Helpers ──────────────────────────────────────────
   /** Re-read the booking after an action: what the page showed is now out of date. */
   private refresh(): void {
-    this.details.getBooking(this.id).subscribe((result) => this.apply(result, false));
+    this.read(false);
+  }
+
+  /** An answer that arrives after the page moved to another booking is ignored. */
+  private read(initial: boolean): void {
+    const id = this.id;
+    this.details.getBooking(id).subscribe((result) => {
+      if (id === this.id) this.apply(result, initial);
+    });
   }
 
   /**
@@ -444,7 +483,7 @@ export class BookingDetailsPage implements OnInit {
       number: b.bookingNumber,
       date: formatBookingDate(b.startAt, lang),
       schedule: `${day} · ${timeRange}`,
-      duration: formatDuration(b.durationMinutes, units),
+      duration: formatDuration(b.durationMinutes, units, lang),
       statusLabel: t(bookingStatusKey(b.status, b.isInProgress)),
       statusVariant: bookingStatusVariant(b.status, b.isInProgress),
       typeLabel: t(bookingTypeKey(b.type)),
@@ -480,7 +519,7 @@ export class BookingDetailsPage implements OnInit {
         return {
           name,
           otherName: otherName === name ? null : otherName,
-          duration: formatDuration(i.durationMinutes, units),
+          duration: formatDuration(i.durationMinutes, units, lang),
           price: price(i.price),
         };
       }),

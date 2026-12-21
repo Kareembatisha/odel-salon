@@ -141,12 +141,13 @@
   &__item-title {
     font-size: v.$text-sm;
     font-weight: v.$fw-semibold;
-    @include p.truncate;
+    overflow-wrap: anywhere;
   }
+  // The whole message is readable here: opening a notification marks it read and leaves the page.
   &__item-text {
     font-size: v.$text-xs;
     color: v.$text-muted;
-    @include p.truncate;
+    overflow-wrap: anywhere;
   }
   &__item-time {
     font-size: 11px;

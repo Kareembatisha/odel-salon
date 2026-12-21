@@ -88,6 +88,25 @@ describe("ServicesService", () => {
     service = TestBed.inject(ServicesService);
   });
 
+  it("shows a branch added since the last visit", () => {
+    let options = BRANCHES.slice(0, 1);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SERVICE_REPOSITORY, useValue: repo },
+        { provide: BranchesService, useValue: { loadOptions: () => of(options) } },
+        { provide: NotificationService, useValue: { success: vi.fn(), warning: vi.fn() } },
+      ],
+    });
+    const held = TestBed.inject(ServicesService);
+    held.initialize();
+
+    options = BRANCHES;
+    held.initialize();
+
+    expect(held.branches()).toEqual(BRANCHES);
+  });
+
   it("counts as loading while the branch options are on their way, so a page never shows its empty state first", () => {
     const branches = new Subject<typeof BRANCHES>();
     TestBed.resetTestingModule();

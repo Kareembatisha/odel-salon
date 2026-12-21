@@ -1,4 +1,5 @@
 import { isValidDate } from "./salon-date.util";
+import { asUtcIso } from "./utc-iso.util";
 import { BookingStartParts } from "../model/salon-date.model";
 
 /**
@@ -101,7 +102,7 @@ export function formatBookingTime(startAt: string, lang: string): string {
  * "Nov 20, 2026, 5:30 PM". An unreadable value is returned unchanged.
  */
 export function formatCairoDateTime(iso: string, lang: string): string {
-  const date = new Date(iso);
+  const date = new Date(asUtcIso(iso));
   if (Number.isNaN(date.getTime())) return iso;
   return new Intl.DateTimeFormat(locale(lang), {
     timeZone: CAIRO_TIME_ZONE,
@@ -116,7 +117,7 @@ export function formatCairoDateTime(iso: string, lang: string): string {
 
 /** A UTC instant as a Cairo date: "Mar 4, 2026". An unreadable value is returned unchanged. */
 export function formatCairoDate(iso: string, lang: string): string {
-  const date = new Date(iso);
+  const date = new Date(asUtcIso(iso));
   if (Number.isNaN(date.getTime())) return iso;
   return new Intl.DateTimeFormat(locale(lang), {
     timeZone: CAIRO_TIME_ZONE,

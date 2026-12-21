@@ -147,3 +147,15 @@
   (confirm)="confirmDelete()"
   (cancel)="pendingDelete.set([])"
 />
+
+<app-confirm-modal
+  [isOpen]="pendingStop() !== null"
+  variant="primary"
+  [title]="'COUPONS.STOP_CONFIRM.TITLE' | translate"
+  [message]="'COUPONS.STOP_CONFIRM.MESSAGE' | translate: { code: pendingStop()?.code ?? '' }"
+  [confirmLabel]="'COUPONS.STOP_CONFIRM.CONFIRM' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [busy]="saving()"
+  (confirm)="confirmStop()"
+  (cancel)="pendingStop.set(null)"
+/>

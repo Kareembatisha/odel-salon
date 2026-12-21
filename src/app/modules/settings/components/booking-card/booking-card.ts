@@ -9,6 +9,7 @@ import {
 } from "@shared/components/segmented/segmented.component";
 import { BOOKING_WINDOW_OPTIONS, SettingsDraft } from "../../model/settings.model";
 import { SettingsService } from "../../service/settings.service";
+import { localDigits } from "@core/i18n/localized-digits.parser";
 import { slotTimesExample } from "../../utils/settings-examples.util";
 import { SettingsNumberFieldComponent } from "../settings-number-field/settings-number-field";
 
@@ -60,8 +61,10 @@ export class SettingsBookingCard {
   });
 
   protected readonly slotHint = computed(() => {
-    this.language.currentLang();
-    const times = slotTimesExample(this.draft()?.slotMinutes ?? NaN).join(", ");
+    const arabic = this.language.currentLang() === "ar";
+    const times = slotTimesExample(this.draft()?.slotMinutes ?? NaN)
+      .map((time) => time.replace(/\d/g, (digit) => localDigits(Number(digit))))
+      .join(arabic ? "، " : ", ");
     return times ? this.translate.instant("SETTINGS.BOOKING.SLOT_HINT", { times }) : "";
   });
 

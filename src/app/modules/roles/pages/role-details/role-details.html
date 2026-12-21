@@ -39,7 +39,7 @@
                 (change)="toggleModule(m)" />
               <h2 [id]="'mod-' + m.module">{{ moduleLabel(m.module) }}</h2>
             </label>
-            <span class="mod__count u-num">{{ moduleCount(m) }}/{{ m.permissions.length }}</span>
+            <span class="mod__count u-num">{{ digits(moduleCount(m)) }}/{{ digits(m.permissions.length) }}</span>
           </header>
 
           <ul class="mod__list">

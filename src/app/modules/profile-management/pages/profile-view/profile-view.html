@@ -43,7 +43,7 @@
           <h2 class="card-title">{{ 'PROFILE.YOUR_ACCESS' | translate }}</h2>
           <p class="access__count">{{ 'PROFILE.PERMISSIONS_COUNT' | translate: { count: permissions().length } }}</p>
           <ul class="access__list" tabindex="0" [attr.aria-label]="'PROFILE.YOUR_ACCESS' | translate">
-            @for (p of permissions(); track p) { <li class="u-num">{{ p }}</li> }
+            @for (p of permissions(); track p) { <li>{{ permissionLabel(p) }}</li> }
           </ul>
         </section>
       </aside>

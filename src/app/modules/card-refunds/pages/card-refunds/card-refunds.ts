@@ -18,7 +18,7 @@ import {
 import { PageHeaderComponent } from "@shared/components/page-header/page-header.component";
 import { formatCairoDateTime } from "@shared/utils/booking-dates.util";
 import { localizedName } from "@shared/utils/localized-name.util";
-import { formatPrice } from "@shared/utils/price.util";
+import { formatCount, formatPrice } from "@shared/utils/price.util";
 
 import { CardRefundRow } from "../../model/card-refund-view.model";
 import { FailedCardRefund } from "../../model/card-refund.model";
@@ -104,7 +104,9 @@ export class CardRefundsPage implements OnInit {
   protected readonly totalOwedCasesText = computed(() => {
     const c = this.counters();
     if (!c) return "";
-    return this.translate.instant("CARD_REFUNDS.TOTAL_OWED_CASES", { count: c.count });
+    return this.translate.instant("CARD_REFUNDS.TOTAL_OWED_CASES", {
+      count: formatCount(c.count, this.language.currentLang()),
+    });
   });
 
   protected readonly announcement = computed(() => {

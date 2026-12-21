@@ -166,11 +166,7 @@ export class ServicesService {
     // Rows of another filter / search must not show under the reset widgets: the skeleton does.
     if (wasElsewhere) this._services.set([]);
 
-    if (this.branchesLoaded) {
-      this.ensureBranchAndLoad();
-      return;
-    }
-
+    // Asked on every visit: BranchesService caches the answer until a branch is added, edited or deleted.
     this._branchesLoading.set(true);
     this.branchesService
       .loadOptions()
@@ -396,7 +392,10 @@ export class ServicesService {
   remove(ids: number[]): Observable<boolean> {
     const payload: DeleteServicesRequest = { ids };
 
-    return this.mutate(this.repository.deleteServices(payload), "SERVICES.DELETED").pipe(
+    return this.mutate(
+      this.repository.deleteServices(payload),
+      ids.length === 1 ? "SERVICES.DELETED" : "SERVICES.DELETED_MANY",
+    ).pipe(
       map((res) => res !== null),
       tap((ok) => ok && this.reloadAfterRemoval(ids.length)),
     );

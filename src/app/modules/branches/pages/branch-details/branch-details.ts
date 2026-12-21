@@ -6,6 +6,8 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { formatBookingTime } from "@shared/utils/booking-dates.util";
+import { asUtcIso } from "@shared/utils/utc-iso.util";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -114,10 +116,11 @@ export class BranchDetails implements OnInit {
     this.isArabic();
     const state = this.openState();
     const t = (key: string, params?: object): string => this.translate.instant(key, params);
-    if (state.status === "open") return t("BRANCHES.DETAILS.OPEN_UNTIL", { time: state.time });
+    if (state.status === "open")
+      return t("BRANCHES.DETAILS.OPEN_UNTIL", { time: this.time(state.time) });
     if (state.status === "dayOff") return t("BRANCHES.DETAILS.DAY_OFF_TODAY");
     return state.time
-      ? t("BRANCHES.DETAILS.CLOSED_OPENS", { time: state.time })
+      ? t("BRANCHES.DETAILS.CLOSED_OPENS", { time: this.time(state.time) })
       : t("BRANCHES.DETAILS.CLOSED_NOW");
   });
   protected readonly openVariant = computed<StatusBadgeVariant>(() =>
@@ -162,7 +165,7 @@ export class BranchDetails implements OnInit {
 
     const todayHour = this.hours().find((h) => h.dayOfWeek === this.today());
     const todayValue = todayHour?.isOpen
-      ? `${shortTime(todayHour.openTime)} – ${shortTime(todayHour.closeTime)}`
+      ? `${this.time(todayHour.openTime)} – ${this.time(todayHour.closeTime)}`
       : t("BRANCHES.FORM.DAY_OFF");
 
     const closedDays = this.hours().filter((h) => !h.isOpen);
@@ -174,15 +177,14 @@ export class BranchDetails implements OnInit {
     return [
       {
         label: t("BRANCHES.DETAILS.TODAY"),
-        // Times stay left-to-right inside an RTL page.
-        value: todayHour?.isOpen ? `\u2066${todayValue}\u2069` : todayValue,
+        value: todayValue,
         hint: this.openLabel(),
         hintIcon: this.openState().status === "open" ? "pi pi-circle-fill" : "pi pi-clock",
         strong: true,
       },
       {
         label: t("BRANCHES.DETAILS.OPEN_DAYS"),
-        value: t("BRANCHES.DETAILS.OPEN_DAYS_VALUE", { count: openDays }),
+        value: t("BRANCHES.DETAILS.OPEN_DAYS_VALUE", { count: openDays, total: 7 }),
         hint: closedDays.length
           ? t("BRANCHES.DETAILS.DAYS_OFF", {
               days: closedDays
@@ -279,7 +281,8 @@ export class BranchDetails implements OnInit {
 
   // ── Template helpers ───────────────────────────────────
   protected time(value: string | null): string {
-    return shortTime(value);
+    const lang = this.isArabic() ? "ar" : "en";
+    return formatBookingTime(`2000-01-01T${shortTime(value)}`, lang);
   }
 
   protected overnight = closesNextDay;
@@ -290,7 +293,7 @@ export class BranchDetails implements OnInit {
     return new Intl.DateTimeFormat(this.isArabic() ? "ar-EG" : "en-GB", {
       dateStyle: "medium",
       timeStyle: "short",
-    }).format(new Date(iso));
+    }).format(new Date(asUtcIso(iso)));
   }
 
   // ── Actions ────────────────────────────────────────────

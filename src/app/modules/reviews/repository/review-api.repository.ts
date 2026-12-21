@@ -5,6 +5,7 @@ import { Observable } from "rxjs";
 import { environment } from "@env/environment";
 import { ApiResponse } from "@shared/model/api_response.model";
 import {
+  DismissReviewReportsRequest,
   HideReviewsRequest,
   ReviewListItem,
   ReviewsQuery,
@@ -37,5 +38,9 @@ export class ReviewApiRepository implements IReviewRepository {
 
   showReviews(payload: ShowReviewsRequest): Observable<ApiResponse<null>> {
     return this.http.patch<ApiResponse<null>>(`${this.url}/show`, payload);
+  }
+
+  dismissReports(payload: DismissReviewReportsRequest): Observable<ApiResponse<null>> {
+    return this.http.patch<ApiResponse<null>>(`${this.url}/reports/dismiss`, payload);
   }
 }

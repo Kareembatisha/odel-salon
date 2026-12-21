@@ -1,4 +1,4 @@
-import { Injectable, NgZone, OnDestroy, inject } from "@angular/core";
+import { Injectable, NgZone, OnDestroy, effect, inject, untracked } from "@angular/core";
 import * as signalR from "@microsoft/signalr";
 import { Subject, firstValueFrom } from "rxjs";
 
@@ -12,6 +12,14 @@ const ACCESS_TOKEN_KEY = "odl_access_token";
 const HUB_PATH = "/hubs/notifications";
 /** Treat a token as expired slightly before its real `exp` to cover request latency. */
 const EXPIRY_SKEW_MS = 5_000;
+/** Waits before the first retries; after these, one every {@link RETRY_EVERY_MS}, forever. */
+const FIRST_RETRIES_MS = [0, 2_000, 10_000];
+const RETRY_EVERY_MS = 30_000;
+
+/** The wait before retry number `previousRetries + 1`. */
+function retryDelay(previousRetries: number): number {
+  return FIRST_RETRIES_MS[previousRetries] ?? RETRY_EVERY_MS;
+}
 
 /** Decodes a JWT's `exp` claim without verifying the signature — good enough to decide whether
  * it is worth sending as-is or worth refreshing first; the server is the real authority. */
@@ -32,6 +40,10 @@ function isTokenExpired(token: string): boolean {
  * reconnect (the server forgets the branch on disconnect), and `NotificationCreated` relayed on
  * {@link notificationCreated$}.
  *
+ * It never gives up: a dropped connection and a failed first start are both retried until they
+ * succeed (the SignalR default stops after four tries, about 40 seconds, and the alerts then stay
+ * silent until the page is reloaded). Signing out closes the connection; signing back in reopens it.
+ *
  * `accessTokenFactory` proactively refreshes an expired access token itself (via
  * {@link AuthService.refreshToken}) instead of just reading whatever is in `localStorage` —
  * without this, a negotiate call made right after the token expired kept failing with 401 in a
@@ -44,18 +56,40 @@ export class NotificationHubApiService implements INotificationHub, OnDestroy {
 
   private connection: signalR.HubConnection | null = null;
   private selectedBranchId: number | null = null;
+  /** `connect` was asked for and `disconnect` hasn't been — survives a sign-out. */
+  private wanted = false;
+  private retryTimer?: ReturnType<typeof setTimeout>;
 
   private readonly _notificationCreated$ = new Subject<NotificationCreatedEvent>();
   readonly notificationCreated$ = this._notificationCreated$.asObservable();
+  private readonly _reconnected$ = new Subject<void>();
+  readonly reconnected$ = this._reconnected$.asObservable();
+
+  constructor() {
+    effect(() => {
+      const signedIn = this.authService.isAuthenticated();
+      untracked(() => {
+        if (!signedIn) this.close();
+        else if (this.wanted) this.open();
+      });
+    });
+  }
 
   connect(branchId: number | null): void {
     this.selectedBranchId = branchId;
+    this.wanted = true;
+    this.open();
+  }
+
+  private open(): void {
     if (this.connection) return;
 
     const hubUrl = `${environment.apiUrl.replace(/\/api\/v1\/?$/, "")}${HUB_PATH}`;
     const connection = new signalR.HubConnectionBuilder()
       .withUrl(hubUrl, { accessTokenFactory: () => this.getValidAccessToken() })
-      .withAutomaticReconnect()
+      .withAutomaticReconnect({
+        nextRetryDelayInMilliseconds: (context) => retryDelay(context.previousRetryCount),
+      })
       .build();
 
     connection.on("NotificationCreated", (event: NotificationCreatedEvent) => {
@@ -65,10 +99,28 @@ export class NotificationHubApiService implements INotificationHub, OnDestroy {
     // The server forgets the branch selection on disconnect — re-select after every reconnect.
     connection.onreconnected(() => {
       void connection.invoke("SelectBranch", this.selectedBranchId);
+      this.zone.run(() => this._reconnected$.next());
     });
 
     this.connection = connection;
-    void connection.start().then(() => connection.invoke("SelectBranch", this.selectedBranchId));
+    this.start(connection, 0);
+  }
+
+  /** Automatic reconnect only covers a connection that once worked, so the first start retries here. */
+  private start(connection: signalR.HubConnection, failures: number): void {
+    connection.start().then(
+      () => {
+        void connection.invoke("SelectBranch", this.selectedBranchId);
+        if (failures > 0) this.zone.run(() => this._reconnected$.next());
+      },
+      () => {
+        if (this.connection !== connection) return; // closed while it was starting
+        this.retryTimer = setTimeout(
+          () => this.start(connection, failures + 1),
+          retryDelay(failures),
+        );
+      },
+    );
   }
 
   selectBranch(branchId: number | null): void {
@@ -79,6 +131,12 @@ export class NotificationHubApiService implements INotificationHub, OnDestroy {
   }
 
   disconnect(): void {
+    this.wanted = false;
+    this.close();
+  }
+
+  private close(): void {
+    clearTimeout(this.retryTimer);
     void this.connection?.stop();
     this.connection = null;
   }

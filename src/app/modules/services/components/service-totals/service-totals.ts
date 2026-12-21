@@ -37,10 +37,14 @@ export class ServiceTotals {
       regular: formatPrice(t.regular, lang, currency),
       vip: formatPrice(t.vip, lang, currency),
       home: this.showHome() ? formatPrice(t.home, lang, currency) : null,
-      duration: formatDuration(t.durationMinutes, {
-        h: this.translate.instant("SERVICES.UNITS.H"),
-        min: this.translate.instant("SERVICES.UNITS.MIN"),
-      }),
+      duration: formatDuration(
+        t.durationMinutes,
+        {
+          h: this.translate.instant("SERVICES.UNITS.H"),
+          min: this.translate.instant("SERVICES.UNITS.MIN"),
+        },
+        lang,
+      ),
     };
   });
 }

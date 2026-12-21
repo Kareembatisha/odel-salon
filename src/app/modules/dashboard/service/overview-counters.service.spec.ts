@@ -1,7 +1,9 @@
+import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { of, throwError } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AuthService } from "@modules/auth/service/auth.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { OverviewCounters } from "../model/overview.model";
 import { DASHBOARD_REPOSITORY } from "../repository/dashboard.repository";
@@ -19,9 +21,12 @@ const ok = (data: OverviewCounters): ApiResponse<OverviewCounters> => ({
 describe("OverviewCountersService", () => {
   let getCounters: ReturnType<typeof vi.fn>;
   let service: OverviewCountersService;
+  const signedIn = signal(true);
+  const auth = { provide: AuthService, useValue: { isAuthenticated: signedIn } };
 
   beforeEach(() => {
     localStorage.clear();
+    signedIn.set(true);
     vi.useFakeTimers();
     getCounters = vi.fn(() =>
       of(
@@ -34,7 +39,7 @@ describe("OverviewCountersService", () => {
       ),
     );
     TestBed.configureTestingModule({
-      providers: [{ provide: DASHBOARD_REPOSITORY, useValue: { getCounters } }],
+      providers: [{ provide: DASHBOARD_REPOSITORY, useValue: { getCounters } }, auth],
     });
     service = TestBed.inject(OverviewCountersService);
   });
@@ -85,6 +90,30 @@ describe("OverviewCountersService", () => {
     expect(service.counters()?.todayBookingsCount).toBe(42);
   });
 
+  it("stops on sign-out, forgets the numbers and the branch, and starts afresh", () => {
+    service.start();
+    service.setBranch(7);
+    vi.advanceTimersByTime(0);
+    TestBed.tick();
+
+    signedIn.set(false);
+    TestBed.tick();
+    getCounters.mockClear();
+    vi.advanceTimersByTime(180_000);
+
+    expect(getCounters).not.toHaveBeenCalled();
+    expect(service.counters()).toBeNull();
+    expect(localStorage.getItem("odl.overview.lastBranchId")).toBeNull();
+
+    signedIn.set(true);
+    TestBed.tick();
+    service.start();
+    vi.advanceTimersByTime(0);
+
+    expect(getCounters).toHaveBeenCalledTimes(1);
+    expect(getCounters).toHaveBeenCalledWith(undefined);
+  });
+
   it("does not re-read when told the branch it is already following", () => {
     service.start();
     vi.advanceTimersByTime(0);
@@ -101,7 +130,7 @@ describe("OverviewCountersService", () => {
     // instead of reusing the one `beforeEach` already created before the key was set.
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [{ provide: DASHBOARD_REPOSITORY, useValue: { getCounters } }],
+      providers: [{ provide: DASHBOARD_REPOSITORY, useValue: { getCounters } }, auth],
     });
     const fresh = TestBed.inject(OverviewCountersService);
 

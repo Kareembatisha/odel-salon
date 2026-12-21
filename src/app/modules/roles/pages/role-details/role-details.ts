@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { localDigits } from "@core/i18n/localized-digits.parser";
 import { ActivatedRoute, Router } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -57,6 +58,7 @@ import { ModuleState } from "../../model/role-view.model";
   styleUrl: "./role-details.scss",
 })
 export class RoleDetails implements OnInit, HasUnsavedChanges {
+  protected readonly digits = localDigits;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly roles = inject(RolesService);

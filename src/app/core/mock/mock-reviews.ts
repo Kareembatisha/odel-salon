@@ -1,4 +1,5 @@
-import type { MockBooking, MockReview } from "./mock-db";
+import { ReviewReportReason } from "@modules/reviews/model/review.model";
+import type { MockBooking, MockReview, MockReviewReport } from "./mock-db";
 
 /**
  * The mock's reviews: ten reviews of the seed bookings (the customer, barber, branch and booked
@@ -34,6 +35,21 @@ const SEED: ReadonlyArray<
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 
+/**
+ * `bookingId` → its reports: [reason, note, hours after the review, closed]. Two reviews wait for
+ * staff (two reports and one); the hidden 405 keeps a report that hiding it closed.
+ */
+const REPORTS: Readonly<
+  Record<number, ReadonlyArray<readonly [ReviewReportReason, string | null, number, boolean?]>>
+> = {
+  402: [
+    [ReviewReportReason.Offensive, "Unfair words about the barber", 17],
+    [ReviewReportReason.Other, null, 5],
+  ],
+  405: [[ReviewReportReason.Offensive, "Insulting language", 0.5, true]],
+  409: [[ReviewReportReason.Spam, null, 3]],
+};
+
 /** Who hid the seed's hidden reviews. */
 export const SEED_MODERATOR = "Mona Samir";
 
@@ -45,6 +61,22 @@ export function buildReviewSeed(
     ([bookingId, barberRating, branchRating, comment, daysAgo, hideNote], index) => {
       const createdAt = new Date(now.getTime() - daysAgo * DAY_MS);
 
+      const hiddenAt = hideNote ? new Date(createdAt.getTime() + HOUR_MS).toISOString() : null;
+      // Reporters are other customers than the one who wrote the review; newest first.
+      const author = bookings.find((b) => b.id === bookingId)?.customerId;
+      const reporters = [...new Set(bookings.map((b) => b.customerId))].filter((c) => c !== author);
+      const reports: MockReviewReport[] = (REPORTS[bookingId] ?? []).map(
+        ([reason, note, hoursAfter, closed], i) => ({
+          id: bookingId * 10 + i,
+          customerId: reporters[i % reporters.length],
+          reason,
+          note,
+          createdAt: new Date(createdAt.getTime() + hoursAfter * HOUR_MS).toISOString(),
+          resolvedAt: closed ? hiddenAt : null,
+          resolvedByName: closed ? SEED_MODERATOR : null,
+        }),
+      );
+
       return {
         id: 50 - index,
         bookingId,
@@ -52,9 +84,10 @@ export function buildReviewSeed(
         branchRating,
         comment,
         createdAt: createdAt.toISOString(),
-        hiddenAt: hideNote ? new Date(createdAt.getTime() + HOUR_MS).toISOString() : null,
+        hiddenAt,
         hiddenByName: hideNote ? SEED_MODERATOR : null,
         hideNote: hideNote ?? null,
+        reports,
       };
     },
   );

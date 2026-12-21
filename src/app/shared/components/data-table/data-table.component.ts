@@ -15,6 +15,7 @@ import {
   signal,
   untracked,
 } from "@angular/core";
+import { localDigits } from "@core/i18n/localized-digits.parser";
 import { NgTemplateOutlet } from "@angular/common";
 import { TranslateModule } from "@ngx-translate/core";
 
@@ -83,8 +84,15 @@ export class DataTableCardDirective<T> {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DataTableComponent<T extends { id: string | number }> {
+  /** A number in the digits of the current language. */
+  protected digits(value: number): string {
+    return localDigits(value);
+  }
+
   data = input<T[]>([]);
   totalRecords = input<number>(0);
+  /** False for a short fixed list that has nothing to page. */
+  footer = input<boolean>(true);
   page = input<number>(1);
   pageSize = input<number>(10);
   loading = input<boolean>(false);

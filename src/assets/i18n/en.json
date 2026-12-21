@@ -236,6 +236,7 @@
     },
     "ACTIONS": {
       "View": "View",
+      "ToggleStatus": "Turn on / off",
       "Create": "Create",
       "Edit": "Edit",
       "Delete": "Delete",
@@ -256,7 +257,7 @@
       "USERS": "Users",
       "PERMISSIONS": "Permissions"
     },
-    "USERS_COUNT": "{{count}} users",
+    "USERS_COUNT": "Users: {{count}}",
     "PERMISSIONS_COUNT": "{{count}} permissions",
     "EDIT_PERMISSIONS": "Edit permissions",
     "RENAME": "Rename",
@@ -286,7 +287,7 @@
     "DETAILS": {
       "BREADCRUMB": "Role",
       "BACK": "All roles",
-      "SUBTITLE": "{{users}} users have this role.",
+      "SUBTITLE": "Users with this role: {{users}}.",
       "ENABLED_OF": "{{enabled}} of {{total}} permissions enabled",
       "SELECT_MODULE": "Select all in",
       "READ_ONLY": "You can view this role but not change it.",
@@ -464,6 +465,7 @@
     "UPDATED": "Branch updated.",
     "STATUS_UPDATED": "Branch visibility updated.",
     "DELETED": "Branch deleted.",
+    "DELETED_MANY": "Branches deleted.",
     "BACK": "Back to branches",
     "VIEW_DETAILS": "View branch details",
     "DELETE": {
@@ -489,7 +491,7 @@
       "SUMMARY": "Branch summary",
       "TODAY": "Today",
       "OPEN_DAYS": "Open days",
-      "OPEN_DAYS_VALUE": "{{count}} of 7 days",
+      "OPEN_DAYS_VALUE": "{{count}} of {{total}} days",
       "DAYS_OFF": "Day off: {{days}}",
       "OPEN_EVERY_DAY": "Open every day",
       "ONLINE_PAYMENT": "Online payment",
@@ -508,8 +510,8 @@
     "ERRORS": {
       "NOT_FOUND": "Branch not found.",
       "IDS_REQUIRED": "Select at least one branch.",
-      "DELETE_BLOCKED_CHAIRS": "“{{name}}” can’t be deleted because it has {{count}} chair(s). Delete the chairs first or hide the branch instead.",
-      "DELETE_BLOCKED_BARBERS": "“{{name}}” can’t be deleted because it has {{count}} barber(s). Delete the barbers first or hide the branch instead.",
+      "DELETE_BLOCKED_CHAIRS": "“{{name}}” can’t be deleted because it still has chairs ({{count}}). Delete the chairs first or hide the branch instead.",
+      "DELETE_BLOCKED_BARBERS": "“{{name}}” can’t be deleted because it still has barbers ({{count}}). Delete the barbers first or hide the branch instead.",
       "SHOW_NEEDS_CHAIR": "Add an active chair of this type before showing the branch.",
       "SHOW_NEEDS_BARBER": "The branch needs at least one active barber before it can be shown."
     }
@@ -535,7 +537,7 @@
       "LAST_ACTIVE": "{{name}} is the last active barber in a visible branch. Hide the branch first.",
       "ATTENDANCE_REQUIRED": "Send at least one barber.",
       "ATTENDANCE_DUPLICATE": "Each barber can appear only once.",
-      "ATTENDANCE_HAS_BOOKINGS": "{{name}} has {{count}} upcoming booking(s). Reassign them to another barber first."
+      "ATTENDANCE_HAS_BOOKINGS": "{{name}} still has upcoming bookings ({{count}}). Reassign them to another barber first."
     },
     "TITLE": "Barbers",
     "SUBTITLE": "The team that works in each branch, and who is available to book.",
@@ -651,6 +653,7 @@
     "UPDATED": "Chair updated.",
     "STATUS_UPDATED": "Chair status updated.",
     "DELETED": "Chair deleted.",
+    "DELETED_MANY": "Chairs deleted.",
     "TYPE": {
       "REGULAR": "Regular",
       "VIP": "VIP"
@@ -719,6 +722,7 @@
     "UPDATED": "Service updated.",
     "STATUS_UPDATED": "Service status updated.",
     "DELETED": "Service deleted.",
+    "DELETED_MANY": "Services deleted.",
     "PRICES_COPIED": "Prices copied.",
     "PRICES_ADJUSTED": "Prices updated.",
     "ERRORS": {
@@ -862,20 +866,20 @@
       "PERCENTAGE_INVALID": "From -90 to 500, other than 0",
       "SCOPE": "Apply to",
       "SCOPE_ALL": "All services priced in this branch",
-      "SCOPE_SELECTED": "Only the {{count}} selected service(s)",
+      "SCOPE_SELECTED": "Only the selected services ({{count}})",
       "PREVIEW": "Preview",
-      "PREVIEW_HINT": "Enter a percentage to preview the new prices of {{count}} service(s).",
-      "WILL_CHANGE": "{{count}} service(s) will change. Prices are rounded to the nearest pound; durations don’t change.",
+      "PREVIEW_HINT": "Enter a percentage to preview the new prices. Services: {{count}}.",
+      "WILL_CHANGE": "Services that will change: {{count}}. Prices are rounded to the nearest pound; durations don’t change.",
       "AND_MORE": "…and {{count}} more",
       "NO_PRICED": "No priced services here to change.",
-      "OVER_LIMIT": "{{count}} service(s) would go above 100,000 EGP. Use a smaller percentage or select fewer services.",
+      "OVER_LIMIT": "Services that would go above 100,000 EGP: {{count}}. Use a smaller percentage or select fewer services.",
       "APPLY": "Apply",
       "SOURCE_BRANCH": "Copy from",
       "TARGET_BRANCH": "Copy to",
       "COPY": "Copy prices",
-      "COPY_COUNT": "{{count}} service(s) will be copied to {{branch}}.",
+      "COPY_COUNT": "Services to copy to {{branch}}: {{count}}.",
       "COPY_WARNING": "Duration, prices, home availability and status of those services will overwrite what the target branch has. Its other services stay as they are.",
-      "STATUS_FOR": "Applies to {{count}} selected service(s).",
+      "STATUS_FOR": "Applies to the selected services ({{count}}).",
       "NEW_STATE": "New status",
       "ACTIVATE": "Activate",
       "DEACTIVATE": "Deactivate",
@@ -943,6 +947,7 @@
     "UPDATED": "Package updated.",
     "STATUS_UPDATED": "Package status updated.",
     "DELETED": "Package deleted.",
+    "DELETED_MANY": "Packages deleted.",
     "ERRORS": {
       "NOT_FOUND": "This package no longer exists.",
       "BRANCH_NOT_FOUND": "This branch no longer exists.",
@@ -983,6 +988,11 @@
     }
   },
   "OFFERS": {
+    "STOP_CONFIRM": {
+      "TITLE": "Stop this offer?",
+      "MESSAGE": "“{{name}}” disappears from the app right away. You can resume it later.",
+      "CONFIRM": "Stop offer"
+    },
     "TITLE": "Offers",
     "SUBTITLE": "Time-limited discounts on a bundle of a branch’s services.",
     "SEARCH": "Search by offer name…",
@@ -1022,7 +1032,8 @@
     "UPDATED": "Offer updated.",
     "STOPPED": "Offer stopped. It is now hidden from the app.",
     "RESUMED": "Offer resumed.",
-    "DELETED": "Offers deleted.",
+    "DELETED": "Offer deleted.",
+    "DELETED_MANY": "Offers deleted.",
     "NO_END": "No end",
     "NO_LIMIT": "No limit",
     "STATUS": {
@@ -1496,7 +1507,7 @@
     "ALL_BRANCHES": "All branches",
     "TOTAL_OWED": "{{count}} failed · {{amount}} owed",
     "TOTAL_OWED_LABEL": "Total pending amount",
-    "TOTAL_OWED_CASES": "{{count}} cases",
+    "TOTAL_OWED_CASES": "Cases: {{count}}",
     "EMPTY_TITLE": "No failed card refunds",
     "EMPTY_TEXT": "Every card refund went through. New failures will appear here.",
     "NO_RESULTS_TITLE": "No failed card refunds in this branch",
@@ -1803,6 +1814,11 @@
     }
   },
   "COUPONS": {
+    "STOP_CONFIRM": {
+      "TITLE": "Stop this coupon?",
+      "MESSAGE": "Customers can’t use {{code}} from now on. You can resume it later.",
+      "CONFIRM": "Stop coupon"
+    },
     "TITLE": "Coupons",
     "SUBTITLE": "Discount codes customers type when they book.",
     "NEW": "New coupon",
@@ -1852,7 +1868,7 @@
     "RESUME_LABEL": "Resume coupon {{code}}",
     "EDIT_LABEL": "Edit coupon {{code}}",
     "DELETE_LABEL": "Delete coupon {{code}}",
-    "DELETE_USED_LABEL": "{{code}} can’t be deleted: it was used in {{count}} booking(s). Stop it instead",
+    "DELETE_USED_LABEL": "{{code}} can’t be deleted: it was used in bookings ({{count}}). Stop it instead",
     "DELETE": {
       "TITLE_ONE": "Delete this coupon?",
       "TITLE_MANY": "Delete these coupons?",
@@ -1863,7 +1879,8 @@
     "UPDATED": "Coupon updated.",
     "STOPPED": "Coupon stopped. Customers can’t use it any more.",
     "RESUMED": "Coupon resumed.",
-    "DELETED": "Coupons deleted.",
+    "DELETED": "Coupon deleted.",
+    "DELETED_MANY": "Coupons deleted.",
     "FORM": {
       "CREATE_TITLE": "New coupon",
       "CREATE_SUBTITLE": "Set the code, the discount and when and where it works.",
@@ -1939,8 +1956,8 @@
       "BETWEEN": "From {{from}} to {{to}}.",
       "FROM": "From {{from}}, no end date.",
       "FIRST_BOOKING": "Only for a customer’s first booking.",
-      "PER_CUSTOMER": "{{count}} use(s) per customer.",
-      "USAGE_LIMIT": "{{count}} uses in total.",
+      "PER_CUSTOMER": "Uses per customer: {{count}}.",
+      "USAGE_LIMIT": "Total uses: {{count}}.",
       "ALL_BRANCHES": "All branches.",
       "BRANCHES": "{{count}} branch(es).",
       "TYPES": "For: {{types}}."
@@ -1983,8 +2000,8 @@
       "BRANCH_NOT_FOUND": "Resource not found.",
       "TYPES_REQUIRED": "Choose at least one booking type.",
       "CODE_LOCKED": "The code can’t be changed after it has been used.",
-      "LIMIT_BELOW_USED": "The usage limit can’t be lower than the {{count}} time(s) it was already used.",
-      "DELETE_USED": "{{code}} can’t be deleted because it was used in {{count}} booking(s). Stop it instead."
+      "LIMIT_BELOW_USED": "The usage limit can’t be lower than the number of times it was already used ({{count}}).",
+      "DELETE_USED": "{{code}} can’t be deleted because it was used in bookings ({{count}}). Stop it instead."
     },
     "DATE_HINT": {
       "STARTS": "Starts {{date}}",
@@ -2000,11 +2017,16 @@
     "EMPTY_TEXT": "Reviews appear here as customers rate their bookings.",
     "NO_RESULTS_TITLE": "No matching reviews",
     "NO_RESULTS_TEXT": "Try other filters or another tab.",
+    "HIDDEN_EMPTY_TITLE": "No hidden reviews",
+    "HIDDEN_EMPTY_TEXT": "Reviews you hide appear here.",
+    "VISIBLE_EMPTY_TITLE": "No visible reviews",
+    "VISIBLE_EMPTY_TEXT": "Published reviews appear here.",
     "TABS": {
       "LABEL": "Review visibility",
       "ALL": "All",
       "VISIBLE": "Visible",
-      "HIDDEN": "Hidden"
+      "HIDDEN": "Hidden",
+      "REPORTED": "Reported"
     },
     "FILTER": {
       "BRANCH": "Branch",
@@ -2014,6 +2036,8 @@
       "STARS_LABEL": "Barber stars",
       "ANY_STARS": "Any stars",
       "STARS": "{{count}} stars",
+      "STARS_ONE": "1 star",
+      "STARS_TWO": "2 stars",
       "LOW_ONLY": "Low ratings only",
       "CLEAR": "Clear filters"
     },
@@ -2032,7 +2056,7 @@
       "ACTION": "Hide",
       "TITLE_ONE": "Hide this review?",
       "TITLE_MANY": "Hide {{count}} reviews?",
-      "HINT": "They leave the averages and counts in the app and the reports. The customer still sees their own review and is not told.",
+      "HINT": "A hidden review is left out of the averages and counts in the app and the reports. The customer still sees their own review and is not told.",
       "NOTE_LABEL": "Internal note (optional)",
       "NOTE_PLACEHOLDER": "Why it is hidden. Only staff see this.",
       "CONFIRM": "Hide"
@@ -2041,6 +2065,24 @@
       "NOT_FOUND": "Review not found.",
       "IDS_REQUIRED": "Choose at least one review.",
       "NOTE_TOO_LONG": "Use at most 500 characters."
+    },
+    "REPORTS": {
+      "TITLE": "Reports ({{count}})",
+      "OPEN_COUNT": "Open reports: {{count}}",
+      "REASON": {
+        "OFFENSIVE": "Offensive",
+        "SPAM": "Spam",
+        "OTHER": "Other"
+      },
+      "CLOSED_BY": "Closed by {{name}} · {{date}}",
+      "KEEP": "Keep review",
+      "KEEP_TITLE_ONE": "Keep this review?",
+      "KEEP_TITLE_MANY": "Keep {{count}} reviews?",
+      "KEEP_MESSAGE_ONE": "The review stays published and its open reports are closed. It comes back here only if someone reports it again.",
+      "KEEP_MESSAGE_MANY": "The reviews stay published and their open reports are closed. A review comes back here only if someone reports it again.",
+      "DISMISSED": "Review kept. Its reports are closed.",
+      "EMPTY_TITLE": "No reports to handle",
+      "EMPTY_TEXT": "Reviews that customers report appear here."
     }
   },
   "REPORTS": {
@@ -2116,7 +2158,7 @@
       "TITLE": "Peak hours",
       "CAPTION": "Bookings by weekday and hour",
       "DAY": "Day",
-      "CELL": "{{day}}, {{hour}}: {{count}} bookings",
+      "CELL": "{{day}}, {{hour}}: bookings: {{count}}",
       "LESS": "Fewer",
       "MORE": "More",
       "BUSIEST_DAY": "Busiest day: {{day}}",

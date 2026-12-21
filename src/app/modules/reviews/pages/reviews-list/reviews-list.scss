@@ -60,7 +60,7 @@
 
   &--busy {
     opacity: 0.6;
-    transition: opacity 0.15s;
+    transition: opacity v.$dur-fast;
   }
 }
 .sk-card {
@@ -162,10 +162,70 @@
 
   &__actions {
     display: flex;
+    flex-wrap: wrap;
+    gap: v.$space-2;
     justify-content: flex-end;
     margin-top: auto;
     padding-top: v.$space-3;
     border-top: 1px solid v.$border;
+  }
+}
+
+// Customer reports of the review, newest first.
+.reports {
+  border: 1px solid v.$border;
+  border-radius: v.$radius-md;
+  background: v.$surface;
+  font-size: v.$text-sm;
+
+  &__summary {
+    display: flex;
+    align-items: center;
+    gap: v.$space-2;
+    padding: v.$space-3;
+    color: v.$text;
+    font-weight: v.$fw-semibold;
+    cursor: pointer;
+  }
+  &__list {
+    margin: 0;
+    padding: 0 v.$space-3;
+    list-style: none;
+  }
+}
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+  padding-block: v.$space-3;
+  border-top: 1px solid v.$border;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-2;
+  }
+  &__name {
+    color: v.$text;
+    font-weight: v.$fw-semibold;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  a.report__name:hover {
+    color: v.$primary-text;
+    text-decoration: underline;
+  }
+  &__date,
+  &__closed {
+    color: v.$text-secondary;
+    font-size: v.$text-xs;
+  }
+  &__note {
+    margin: 0;
+    color: v.$text-secondary;
+    overflow-wrap: anywhere;
+    text-align: start;
   }
 }
 

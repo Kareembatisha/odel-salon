@@ -54,8 +54,6 @@ export class BarberAttendanceService {
   private readonly _pendingIds = signal<ReadonlySet<number>>(new Set());
   private readonly pendingMutations = signal(0);
 
-  private branchesLoaded = false;
-
   /** In-flight sheet request — a newer one cancels it so a slow, stale response can't win. */
   private inFlight?: Subscription;
   private requestId = 0;
@@ -84,16 +82,12 @@ export class BarberAttendanceService {
   // ----------------------------------------------------------
 
   /**
-   * Called when the page opens: loads the branch options once, keeps the selected branch when it
+   * Called when the page opens: loads the branch options, keeps the selected branch when it
    * still exists (otherwise picks the oldest), then loads its sheet.
    */
   initialize(branchId?: number): void {
     this.presetBranchId = branchId;
-    if (this.branchesLoaded) {
-      this.ensureBranchAndLoad();
-      return;
-    }
-
+    // Asked on every visit: BranchesService caches the answer until a branch is added, edited or deleted.
     this._branchesLoading.set(true);
     this.branchesService
       .loadOptions()
@@ -101,7 +95,6 @@ export class BarberAttendanceService {
       .subscribe((options) => {
         // The Branches API lists newest first; the selector reads oldest first.
         this._branches.set([...options].sort((a, b) => a.id - b.id));
-        this.branchesLoaded = true;
         this.ensureBranchAndLoad();
       });
   }

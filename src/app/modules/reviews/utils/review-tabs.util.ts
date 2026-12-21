@@ -2,12 +2,13 @@ import { PaginationMeta } from "@shared/model/api_response.model";
 import { ReviewTab, ReviewsSummary } from "../model/review.model";
 import { ReviewTabKey } from "../model/review-view.model";
 
-export const REVIEW_TABS: readonly ReviewTabKey[] = ["all", "visible", "hidden"];
+export const REVIEW_TABS: readonly ReviewTabKey[] = ["all", "visible", "hidden", "reported"];
 
 const TAB_VALUES: Record<ReviewTabKey, ReviewTab> = {
   all: ReviewTab.All,
   visible: ReviewTab.Visible,
   hidden: ReviewTab.Hidden,
+  reported: ReviewTab.Reported,
 };
 
 export function reviewTabValue(tab: ReviewTabKey): ReviewTab {
@@ -19,12 +20,14 @@ export const TAB_COUNT_KEY: Record<ReviewTabKey, keyof ReviewsSummary> = {
   all: "allCount",
   visible: "visibleCount",
   hidden: "hiddenCount",
+  reported: "reportedCount",
 };
 
 export const EMPTY_REVIEWS_SUMMARY: ReviewsSummary = {
   allCount: 0,
   visibleCount: 0,
   hiddenCount: 0,
+  reportedCount: 0,
 };
 
 /**
@@ -43,6 +46,7 @@ export function readReviewsSummary(meta: PaginationMeta | null | undefined): Rev
     allCount: count("allCount"),
     visibleCount: count("visibleCount"),
     hiddenCount: count("hiddenCount"),
+    reportedCount: count("reportedCount"),
   };
 }
 
