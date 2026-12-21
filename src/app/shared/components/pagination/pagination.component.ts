@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
 import { TranslateModule } from "@ngx-translate/core";
+import { localDigits } from "@core/i18n/localized-digits.parser";
 
 /**
  * Pagination — range text + page buttons for lists that aren't a table (e.g. card grids).
@@ -15,9 +16,9 @@ import { TranslateModule } from "@ngx-translate/core";
       <footer class="pg">
         <span class="pg__range u-num">
           {{ 'COMMON.TABLE.SHOWING' | translate }}
-          <strong>{{ rangeStart() }}–{{ rangeEnd() }}</strong>
+          <strong>{{ digits(rangeStart()) }}–{{ digits(rangeEnd()) }}</strong>
           {{ 'COMMON.TABLE.OF' | translate }}
-          <strong>{{ totalRecords() }}</strong>
+          <strong>{{ digits(totalRecords()) }}</strong>
         </span>
 
         <nav class="pg__pager" [attr.aria-label]="'COMMON.TABLE.PAGINATION' | translate">
@@ -27,7 +28,7 @@ import { TranslateModule } from "@ngx-translate/core";
           </button>
           @for (p of visiblePages(); track p) {
             <button type="button" class="pg__page u-num" [class.pg__page--active]="p === page()"
-              [attr.aria-current]="p === page() ? 'page' : null" (click)="goTo(p)">{{ p }}</button>
+              [attr.aria-current]="p === page() ? 'page' : null" (click)="goTo(p)">{{ digits(p) }}</button>
           }
           <button type="button" class="pg__page pg__page--arrow" [disabled]="page() === totalPages()"
             [attr.aria-label]="'COMMON.NEXT' | translate" (click)="goTo(page() + 1)">
@@ -41,6 +42,11 @@ import { TranslateModule } from "@ngx-translate/core";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PaginationComponent {
+  /** A number in the digits of the current language. */
+  protected digits(value: number): string {
+    return localDigits(value);
+  }
+
   page = input<number>(1);
   pageSize = input<number>(10);
   totalRecords = input<number>(0);

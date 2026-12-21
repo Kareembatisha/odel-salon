@@ -152,7 +152,8 @@
           "options": {
             "runner": "vitest",
             "buildTarget": "odel-salon-admin:build",
-            "tsConfig": "tsconfig.spec.json"
+            "tsConfig": "tsconfig.spec.json",
+            "setupFiles": ["src/test-setup.ts"]
           }
         }
       }

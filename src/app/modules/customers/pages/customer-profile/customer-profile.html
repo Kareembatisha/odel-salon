@@ -80,6 +80,7 @@
                 [totalRecords]="view()!.bookings.length"
                 [page]="1"
                 [pageSize]="view()!.bookings.length"
+                [footer]="false"
                 [caption]="'CUSTOMERS.PROFILE.BOOKINGS' | translate"
                 [clickable]="true"
                 (rowClick)="openBooking($event)"

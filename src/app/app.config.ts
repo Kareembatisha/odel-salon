@@ -8,7 +8,7 @@ import { provideRouter } from "@angular/router";
 import { provideAnimationsAsync } from "@angular/platform-browser/animations/async";
 import { provideHttpClient, withInterceptors, HttpClient } from "@angular/common/http";
 import { providePrimeNG } from "primeng/config";
-import { TranslateModule, TranslateLoader } from "@ngx-translate/core";
+import { TranslateModule, TranslateParser, TranslateLoader } from "@ngx-translate/core";
 import { TranslateHttpLoader } from "@ngx-translate/http-loader";
 
 import { routes } from "./app.routes";
@@ -18,6 +18,7 @@ import { errorInterceptor } from "./core/interceptors/error.interceptor";
 import { langInterceptor } from "./core/interceptors/lang.interceptor";
 import { GlobalErrorHandler } from "./core/services/global-error-handler";
 import { DATA_PROVIDERS } from "./app.providers";
+import { LocalizedDigitsParser } from "./core/i18n/localized-digits.parser";
 
 export function httpLoaderFactory(http: HttpClient) {
   return new TranslateHttpLoader(http, "./assets/i18n/", ".json");
@@ -59,6 +60,7 @@ export const appConfig: ApplicationConfig = {
     importProvidersFrom(
       TranslateModule.forRoot({
         fallbackLang: "en",
+        parser: { provide: TranslateParser, useClass: LocalizedDigitsParser },
         loader: {
           provide: TranslateLoader,
           useFactory: httpLoaderFactory,

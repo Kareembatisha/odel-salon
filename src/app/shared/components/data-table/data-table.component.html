@@ -98,13 +98,13 @@
     </app-empty-state>
   }
 
-  @if (totalRecords() > 0) {
+  @if (footer() && totalRecords() > 0) {
     <footer class="dt__footer">
       <span class="dt__range u-num">
         {{ 'COMMON.TABLE.SHOWING' | translate }}
-        <strong>{{ rangeStart() }}–{{ rangeEnd() }}</strong>
+        <strong>{{ digits(rangeStart()) }}–{{ digits(rangeEnd()) }}</strong>
         {{ 'COMMON.TABLE.OF' | translate }}
-        <strong>{{ totalRecords() }}</strong>
+        <strong>{{ digits(totalRecords()) }}</strong>
       </span>
 
       <nav class="dt__pager" [attr.aria-label]="'COMMON.TABLE.PAGINATION' | translate">
@@ -114,7 +114,7 @@
         </button>
         @for (p of visiblePages(); track p) {
           <button type="button" class="dt__page u-num" [class.dt__page--active]="p === page()"
-            [attr.aria-current]="p === page() ? 'page' : null" (click)="goTo(p)">{{ p }}</button>
+            [attr.aria-current]="p === page() ? 'page' : null" (click)="goTo(p)">{{ digits(p) }}</button>
         }
         <button type="button" class="dt__page dt__page--arrow" [disabled]="page() === totalPages()"
           [attr.aria-label]="'COMMON.NEXT' | translate" (click)="goTo(page() + 1)">

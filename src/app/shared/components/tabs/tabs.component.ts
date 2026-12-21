@@ -6,6 +6,7 @@ import {
   input,
   output,
 } from "@angular/core";
+import { localDigits } from "@core/i18n/localized-digits.parser";
 
 import { SlideIndicatorDirective } from "@shared/directives/slide-indicator.directive";
 
@@ -42,6 +43,11 @@ export interface TabItem {
   styleUrl: "./tabs.component.scss",
 })
 export class TabsComponent {
+  /** A number in the digits of the current language. */
+  protected digits(value: number): string {
+    return localDigits(value);
+  }
+
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly tabs = input.required<TabItem[]>();

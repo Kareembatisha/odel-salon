@@ -17,7 +17,7 @@
         <span class="sr-only">, {{ tab.hint }}</span>
       }
       @if (tab.count != null) {
-        <span class="tabs__count">{{ tab.count }}</span>
+        <span class="tabs__count">{{ digits(tab.count) }}</span>
       }
     </button>
   }
