@@ -70,7 +70,7 @@ describe("NotificationBell", () => {
         { provide: NOTIFICATION_REPOSITORY, useValue: repository },
         {
           provide: NOTIFICATION_HUB,
-          useValue: { connect: vi.fn(), selectBranch: vi.fn(), notificationCreated$: new Subject() },
+          useValue: { connect: vi.fn(), selectBranch: vi.fn(), notificationCreated$: new Subject(), reconnected$: new Subject() },
         },
       ],
     });

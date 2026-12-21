@@ -71,6 +71,7 @@
     min-height: 0;
     position: relative; // the active-item marker is positioned against this box
     overflow-y: auto;
+    scrollbar-color: v.$sidebar-border transparent; // the page's light thumb glares on the dark rail
     padding: v.$space-4 v.$space-3;
     display: flex;
     flex-direction: column;

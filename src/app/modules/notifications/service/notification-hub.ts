@@ -14,6 +14,8 @@ export const NOTIFICATION_HUB = new InjectionToken<INotificationHub>("NOTIFICATI
  */
 export interface INotificationHub {
   readonly notificationCreated$: Observable<NotificationCreatedEvent>;
+  /** The feed is back after being down — whatever was sent meanwhile has to be fetched. */
+  readonly reconnected$: Observable<void>;
   /** Connects and selects `branchId` (null = every branch). Safe to call again to reconnect. */
   connect(branchId: number | null): void;
   /** Re-selects the branch — call again whenever the selected branch changes. */

@@ -1,5 +1,5 @@
 import { Injectable, NgZone, OnDestroy, inject } from "@angular/core";
-import { Subject, Subscription, timer } from "rxjs";
+import { NEVER, Subject, Subscription, timer } from "rxjs";
 
 import { MockDb } from "@core/mock/mock-db";
 import type { NotificationCreatedEvent } from "../model/notification.model";
@@ -23,6 +23,8 @@ export class NotificationHubMockService implements INotificationHub, OnDestroy {
 
   private readonly _notificationCreated$ = new Subject<NotificationCreatedEvent>();
   readonly notificationCreated$ = this._notificationCreated$.asObservable();
+  /** No network, so the mock feed never drops. */
+  readonly reconnected$ = NEVER;
 
   connect(branchId: number | null): void {
     this.selectedBranchId = branchId;
@@ -48,7 +50,9 @@ export class NotificationHubMockService implements INotificationHub, OnDestroy {
   private emitMockAlert(): void {
     const candidates = this.db.notifications.filter(
       (n) =>
-        this.selectedBranchId == null || n.branchId === null || n.branchId === this.selectedBranchId,
+        this.selectedBranchId == null ||
+        n.branchId === null ||
+        n.branchId === this.selectedBranchId,
     );
     if (candidates.length === 0) return;
     const source = candidates[Math.floor(Math.random() * candidates.length)];

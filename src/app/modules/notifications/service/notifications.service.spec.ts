@@ -50,16 +50,32 @@ function meta(additionalData: Record<string, unknown>): PaginationMeta {
 
 describe("NotificationsService", () => {
   let service: NotificationsService;
-  let repository: { getNotifications: ReturnType<typeof vi.fn>; getUnreadCount: ReturnType<typeof vi.fn>; markAsRead: ReturnType<typeof vi.fn> };
-  let hub: { connect: ReturnType<typeof vi.fn>; selectBranch: ReturnType<typeof vi.fn>; notificationCreated$: Subject<NotificationCreatedEvent> };
+  let repository: {
+    getNotifications: ReturnType<typeof vi.fn>;
+    getUnreadCount: ReturnType<typeof vi.fn>;
+    markAsRead: ReturnType<typeof vi.fn>;
+  };
+  let hub: {
+    connect: ReturnType<typeof vi.fn>;
+    selectBranch: ReturnType<typeof vi.fn>;
+    notificationCreated$: Subject<NotificationCreatedEvent>;
+    reconnected$: Subject<void>;
+  };
 
   beforeEach(() => {
     repository = {
       getNotifications: vi.fn(),
       getUnreadCount: vi.fn(),
-      markAsRead: vi.fn(() => of({ status: true, statusCode: 200, message: "", data: null, meta: null, errors: null })),
+      markAsRead: vi.fn(() =>
+        of({ status: true, statusCode: 200, message: "", data: null, meta: null, errors: null }),
+      ),
     };
-    hub = { connect: vi.fn(), selectBranch: vi.fn(), notificationCreated$: new Subject() };
+    hub = {
+      connect: vi.fn(),
+      selectBranch: vi.fn(),
+      notificationCreated$: new Subject(),
+      reconnected$: new Subject(),
+    };
 
     TestBed.configureTestingModule({
       imports: [TranslateModule.forRoot()],
@@ -72,9 +88,44 @@ describe("NotificationsService", () => {
     service = TestBed.inject(NotificationsService);
   });
 
+  it("reloads the unread count when the live feed comes back", () => {
+    repository.getUnreadCount.mockReturnValue(
+      of({
+        status: true,
+        statusCode: 200,
+        message: "",
+        data: { unreadCount: 1 },
+        meta: null,
+        errors: null,
+      }),
+    );
+    service.start(1);
+    repository.getUnreadCount.mockReturnValue(
+      of({
+        status: true,
+        statusCode: 200,
+        message: "",
+        data: { unreadCount: 5 },
+        meta: null,
+        errors: null,
+      }),
+    );
+
+    hub.reconnected$.next();
+
+    expect(service.unreadCount()).toBe(5);
+  });
+
   it("start() connects the hub and loads the unread count", () => {
     repository.getUnreadCount.mockReturnValue(
-      of({ status: true, statusCode: 200, message: "", data: { unreadCount: 3 }, meta: null, errors: null }),
+      of({
+        status: true,
+        statusCode: 200,
+        message: "",
+        data: { unreadCount: 3 },
+        meta: null,
+        errors: null,
+      }),
     );
 
     service.start(1);
@@ -142,10 +193,24 @@ describe("NotificationsService", () => {
   it("a live NotificationCreated push refreshes the unread count", () => {
     repository.getUnreadCount
       .mockReturnValueOnce(
-        of({ status: true, statusCode: 200, message: "", data: { unreadCount: 0 }, meta: null, errors: null }),
+        of({
+          status: true,
+          statusCode: 200,
+          message: "",
+          data: { unreadCount: 0 },
+          meta: null,
+          errors: null,
+        }),
       )
       .mockReturnValueOnce(
-        of({ status: true, statusCode: 200, message: "", data: { unreadCount: 1 }, meta: null, errors: null }),
+        of({
+          status: true,
+          statusCode: 200,
+          message: "",
+          data: { unreadCount: 1 },
+          meta: null,
+          errors: null,
+        }),
       );
     service.start();
 
