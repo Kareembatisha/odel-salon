@@ -1,5 +1,4 @@
 import { StatusBadgeVariant } from "@shared/components/status-badge/status-badge.component";
-import { isBookingStarted } from "@shared/utils/booking-dates.util";
 import {
   BookingItemName,
   BookingStatus,
@@ -16,35 +15,30 @@ import {
  */
 
 const STATUS_KEYS: Record<BookingStatus, string> = {
-  [BookingStatus.PendingReview]: "BOOKINGS.STATUS.PENDING_REVIEW",
   [BookingStatus.Confirmed]: "BOOKINGS.STATUS.CONFIRMED",
-  [BookingStatus.Rejected]: "BOOKINGS.STATUS.REJECTED",
-  [BookingStatus.Expired]: "BOOKINGS.STATUS.EXPIRED",
   [BookingStatus.Completed]: "BOOKINGS.STATUS.COMPLETED",
   [BookingStatus.NoShow]: "BOOKINGS.STATUS.NO_SHOW",
   [BookingStatus.Cancelled]: "BOOKINGS.STATUS.CANCELLED",
-  [BookingStatus.PaymentRejected]: "BOOKINGS.STATUS.PAYMENT_REJECTED",
+  [BookingStatus.AwaitingPayment]: "BOOKINGS.STATUS.AWAITING_PAYMENT",
+  [BookingStatus.PaymentExpired]: "BOOKINGS.STATUS.PAYMENT_EXPIRED",
 };
 
 const STATUS_VARIANTS: Record<BookingStatus, StatusBadgeVariant> = {
-  [BookingStatus.PendingReview]: "warning",
   [BookingStatus.Confirmed]: "success",
-  [BookingStatus.Rejected]: "danger",
-  [BookingStatus.Expired]: "neutral",
   [BookingStatus.Completed]: "neutral",
   [BookingStatus.NoShow]: "danger",
   [BookingStatus.Cancelled]: "danger",
-  [BookingStatus.PaymentRejected]: "warning",
+  [BookingStatus.AwaitingPayment]: "warning",
+  [BookingStatus.PaymentExpired]: "neutral",
 };
 
-/** Every booking status, in lifecycle order (filter options, tests). */
+/**
+ * The statuses GET /bookings can return, in lifecycle order (filter options, tests).
+ * AwaitingPayment / PaymentExpired never reach the bookings list, so they are not offered.
+ */
 export const BOOKING_STATUSES: readonly BookingStatus[] = [
-  BookingStatus.PendingReview,
-  BookingStatus.PaymentRejected,
   BookingStatus.Confirmed,
   BookingStatus.Completed,
-  BookingStatus.Rejected,
-  BookingStatus.Expired,
   BookingStatus.NoShow,
   BookingStatus.Cancelled,
 ];
@@ -90,20 +84,25 @@ export function bookingTypeVariant(type: BookingType): StatusBadgeVariant {
 }
 
 const METHOD_KEYS: Record<PaymentMethod, string> = {
-  [PaymentMethod.InstaPay]: "BOOKINGS.PAYMENT_METHOD.INSTAPAY",
-  [PaymentMethod.MobileWallet]: "BOOKINGS.PAYMENT_METHOD.WALLET",
-  [PaymentMethod.Points]: "BOOKINGS.PAYMENT_METHOD.POINTS",
   [PaymentMethod.Card]: "BOOKINGS.PAYMENT_METHOD.CARD",
+  [PaymentMethod.Wallet]: "BOOKINGS.PAYMENT_METHOD.WALLET",
+  [PaymentMethod.Points]: "BOOKINGS.PAYMENT_METHOD.POINTS",
 };
+
+/** Every payment method, for the bookings list's payment filter. */
+export const PAYMENT_METHODS: readonly PaymentMethod[] = [
+  PaymentMethod.Card,
+  PaymentMethod.Wallet,
+  PaymentMethod.Points,
+];
 
 const METHOD_ICONS: Record<PaymentMethod, string> = {
-  [PaymentMethod.InstaPay]: "pi pi-at",
-  [PaymentMethod.MobileWallet]: "pi pi-mobile",
-  [PaymentMethod.Points]: "pi pi-star",
   [PaymentMethod.Card]: "pi pi-credit-card",
+  [PaymentMethod.Wallet]: "pi pi-mobile",
+  [PaymentMethod.Points]: "pi pi-star",
 };
 
-/** Paid fully with points: nothing was transferred and there is no screenshot. */
+/** Paid fully with points: nothing was paid online. */
 export function isPointsPayment(method: PaymentMethod): boolean {
   return method === PaymentMethod.Points;
 }
@@ -112,7 +111,7 @@ export function paymentMethodKey(method: PaymentMethod): string {
   return METHOD_KEYS[method] ?? "BOOKINGS.PAYMENT_METHOD.UNKNOWN";
 }
 
-/** Same icons as the branch payment-methods form (`pi-at` InstaPay, `pi-mobile` wallet). */
+/** The icon of a payment method (`pi-credit-card` card, `pi-mobile` wallet, `pi-star` points). */
 export function paymentMethodIcon(method: PaymentMethod): string {
   return METHOD_ICONS[method] ?? "pi pi-wallet";
 }
@@ -178,22 +177,4 @@ export function bookingItemsLabel(items: BookingItemName[], lang: string): strin
     .map((i) => localizedItemName(i, lang))
     .filter(Boolean)
     .join(lang === "ar" ? "، " : ", ");
-}
-
-/**
- * Whether a reject can offer "ask for a new proof" instead of only "reject for good" — mirrors
- * `BookingActions.canRequestNewProof`, for the payment-reviews QUEUE which doesn't get that flag
- * from the list endpoint. Always false once already forced final: paid fully with points, 2 proofs
- * already resubmitted, or the start time has passed.
- */
-export function canOfferNewProofChoice(
-  method: PaymentMethod,
-  proofResubmitCount: number,
-  startAt: string,
-  now: Date = new Date(),
-): boolean {
-  if (isPointsPayment(method)) return false;
-  if (proofResubmitCount >= 2) return false;
-  if (isBookingStarted(startAt, now)) return false;
-  return true;
 }

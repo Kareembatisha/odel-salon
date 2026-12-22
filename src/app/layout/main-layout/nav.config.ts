@@ -9,11 +9,7 @@ export interface NavItem {
   icon: string;
   route?: string;
   /** The sidebar badge this item carries (a field of `GET /overview/counters`). */
-  counter?:
-    | "todayBookingsCount"
-    | "paymentReviewsCount"
-    | "lowRatingsCount"
-    | "cardRefundIssuesCount";
+  counter?: "todayBookingsCount" | "lowRatingsCount" | "cardRefundIssuesCount";
   /**
    * The permission that already guards this item's route (see modules/main.routes.ts).
    * The sidebar hides items the user can't open; the route guard stays the real boundary.
@@ -58,14 +54,6 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: "pi pi-calendar",
         route: "/main/bookings",
         counter: "todayBookingsCount",
-        permission: PERMISSIONS.Booking.View,
-      },
-      {
-        id: "payment-reviews",
-        labelKey: "LAYOUT.NAV.PAYMENT_REVIEWS",
-        icon: "pi pi-credit-card",
-        route: "/main/bookings/payment-reviews",
-        counter: "paymentReviewsCount",
         permission: PERMISSIONS.Booking.View,
       },
       {

@@ -162,7 +162,7 @@ describe("CouponMockRepository", () => {
 
       expect(d.branches.map((b) => b.id)).toEqual([1]);
       expect(d.remainingCount).toBe(200 - 36);
-      expect(d.totalDiscount).toBe(1500.5 + db.bookings.find((b) => b.id === 411)!.couponDiscount);
+      expect(d.totalDiscount).toBe(1500.5 + db.bookings.find((b) => b.id === 409)!.couponDiscount);
       expect(d.createdAt).toBeTruthy();
     });
 
@@ -173,8 +173,8 @@ describe("CouponMockRepository", () => {
       expect(d.remainingCount).toBeNull();
     });
 
-    it("does not count a rejected, cancelled or expired booking", async () => {
-      db.bookings.find((b) => b.id === 411)!.status = BookingStatus.Rejected;
+    it("does not count a cancelled booking", async () => {
+      db.bookings.find((b) => b.id === 409)!.status = BookingStatus.Cancelled;
 
       const d = await details(1);
       expect(d.usedCount).toBe(35);

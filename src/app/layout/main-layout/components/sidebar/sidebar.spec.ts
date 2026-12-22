@@ -100,7 +100,7 @@ describe("Sidebar", () => {
 
     it("puts each counter on its own item", () => {
       expect(item("todayBookingsCount").id).toBe("bookings");
-      expect(item("paymentReviewsCount").id).toBe("payment-reviews");
+      expect(item("cardRefundIssuesCount").id).toBe("card-refunds");
       expect(item("lowRatingsCount").id).toBe("reviews");
     });
 
@@ -118,16 +118,16 @@ describe("Sidebar", () => {
       const sidebar = create();
       expect(sidebar.badge(item("todayBookingsCount"))).toBeNull(); // not loaded yet
 
-      counters.set({ todayBookingsCount: 42, paymentReviewsCount: 0, cardRefundIssuesCount: 0, lowRatingsCount: 120 });
+      counters.set({ todayBookingsCount: 42, cardRefundIssuesCount: 0, lowRatingsCount: 120 });
       expect(sidebar.badge(item("todayBookingsCount"))).toBe("42");
-      expect(sidebar.badge(item("paymentReviewsCount"))).toBeNull();
+      expect(sidebar.badge(item("cardRefundIssuesCount"))).toBeNull();
       expect(sidebar.badge(item("lowRatingsCount"))).toBe("99+");
     });
 
     it("writes the badge with the language's digits", () => {
       const sidebar = create();
       TestBed.inject(LanguageService).setLang("ar");
-      counters.set({ todayBookingsCount: 42, paymentReviewsCount: 0, cardRefundIssuesCount: 0, lowRatingsCount: 120 });
+      counters.set({ todayBookingsCount: 42, cardRefundIssuesCount: 0, lowRatingsCount: 120 });
 
       expect(sidebar.badge(item("todayBookingsCount"))).toBe("٤٢");
       expect(sidebar.badge(item("lowRatingsCount"))).toBe("٩٩+");
@@ -146,7 +146,7 @@ describe("Sidebar", () => {
       ["/main/barbers/attendance", "barber-attendance"],
       ["/main/bookings", "bookings"],
       ["/main/bookings/482", "bookings"],
-      ["/main/bookings/payment-reviews", "payment-reviews"],
+      ["/main/bookings/card-refunds", "card-refunds"],
     ])("%s highlights %s", (url, id) => {
       router.url = url;
       expect(create().activeItemId()).toBe(id);

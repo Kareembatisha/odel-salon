@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { PaymentReviewTab } from "../../payment-reviews/model/payment-review.model";
 import {
   BookingStatus,
   BookingTab,
@@ -17,35 +16,26 @@ describe("booking enums match the API contract", () => {
     ]);
   });
 
-  it("status: 0 PendingReview … 6 Cancelled", () => {
+  it("status: 1 Confirmed, 4 Completed, 5 NoShow, 6 Cancelled, 7 AwaitingPayment, 8 PaymentExpired", () => {
     expect([
-      BookingStatus.PendingReview,
       BookingStatus.Confirmed,
-      BookingStatus.Rejected,
-      BookingStatus.Expired,
       BookingStatus.Completed,
       BookingStatus.NoShow,
       BookingStatus.Cancelled,
-    ]).toEqual([0, 1, 2, 3, 4, 5, 6]);
+      BookingStatus.AwaitingPayment,
+      BookingStatus.PaymentExpired,
+    ]).toEqual([1, 4, 5, 6, 7, 8]);
   });
 
   it("type: 0 Regular, 1 VIP, 2 Home", () => {
     expect([BookingType.Regular, BookingType.Vip, BookingType.Home]).toEqual([0, 1, 2]);
   });
 
-  it("payment method: 0 InstaPay, 1 Mobile wallet", () => {
-    expect([PaymentMethod.InstaPay, PaymentMethod.MobileWallet]).toEqual([0, 1]);
+  it("payment method: 0 Card, 1 Wallet, 2 Points", () => {
+    expect([PaymentMethod.Card, PaymentMethod.Wallet, PaymentMethod.Points]).toEqual([0, 1, 2]);
   });
 
   it("refund status: 0 Waiting, 1 Sent", () => {
     expect([RefundStatus.Waiting, RefundStatus.Sent]).toEqual([0, 1]);
-  });
-
-  it("payment review tab: 0 ToReview, 1 ApprovedToday, 2 RejectedToday", () => {
-    expect([
-      PaymentReviewTab.ToReview,
-      PaymentReviewTab.ApprovedToday,
-      PaymentReviewTab.RejectedToday,
-    ]).toEqual([0, 1, 2]);
   });
 });

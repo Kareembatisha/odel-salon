@@ -23,17 +23,14 @@ describe("permission catalog", () => {
 
   it("has the booking permissions of the Admin Bookings contract", () => {
     expect(PERMISSIONS.Booking.View).toBe("Booking.View");
-    expect(PERMISSIONS.Booking.Review).toBe("Booking.Review");
     expect(PERMISSIONS.Booking.Manage).toBe("Booking.Manage");
-    expect(ALL_PERMISSIONS).toEqual(
-      expect.arrayContaining(["Booking.View", "Booking.Review", "Booking.Manage"]),
-    );
+    expect(ALL_PERMISSIONS).toEqual(expect.arrayContaining(["Booking.View", "Booking.Manage"]));
   });
 
   it("lists View first in the Booking module of the role matrix", () => {
     const booking = PERMISSION_MODULES.find((m) => m.module === "Booking");
     expect(booking?.actions[0]).toBe("View");
-    expect(booking?.actions).toEqual(expect.arrayContaining(["Review", "Manage"]));
+    expect(booking?.actions).toEqual(expect.arrayContaining(["Manage"]));
   });
 
   it("matches the backend-approved permission list (no Session/Availability/Points/Booking.Cancel/Report.Export)", () => {

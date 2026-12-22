@@ -486,12 +486,6 @@ ul {
     text-align: end;
   }
 }
-.receipt {
-  display: block;
-  width: 100%;
-  border: 1px solid v.$border;
-  border-radius: v.$radius-md;
-}
 .failure {
   color: v.$danger-text;
   font-size: v.$text-sm;
@@ -515,4 +509,9 @@ ul {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+// The booking reference to search for in Paymob stays on one line.
+.ref {
+  white-space: nowrap;
 }

@@ -19,7 +19,7 @@ export interface ISettingsRepository {
   /**
    * PUT /settings (`Setting.Edit`) — the whole page every time. `cancelReasons` is the full list:
    * existing ones keep their `id`, new ones send `null`, left-out ones are deleted. 400 with errors
-   * keyed by field name (`minimumNoticeMinutes`, `walletsEnabled`, `cancelReasons[0].nameAr` …).
+   * keyed by field name (`minimumNoticeMinutes`, `walletEnabled`, `cancelReasons[0].nameAr` …).
    */
   updateSettings(payload: UpdateSettingsPayload): Observable<ApiResponse<null>>;
 

@@ -2,13 +2,17 @@ import { Injectable, inject } from "@angular/core";
 import { TranslateService } from "@ngx-translate/core";
 import { Observable } from "rxjs";
 
-import { settleCardRefund } from "@core/mock/mock-bookings";
+import { bookingTotal, isManualRefundOnly, settleCardRefund } from "@core/mock/mock-bookings";
 import { MockBooking, MockDb } from "@core/mock/mock-db";
 import { mockFail, mockReply, mockReplyWithMeta } from "@core/mock/mock-responses";
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { BookingCardPayment, CardPaymentStatus } from "../../bookings/model/booking.model";
-import { CardRefundKind, FailedCardRefund, FailedCardRefundsQuery } from "../model/card-refund.model";
+import {
+  CardRefundKind,
+  FailedCardRefund,
+  FailedCardRefundsQuery,
+} from "../model/card-refund.model";
 import { ICardRefundRepository } from "./card-refund.repository";
 
 /** Largest page the API serves. */
@@ -28,9 +32,7 @@ export class CardRefundMockRepository implements ICardRefundRepository {
   private readonly notify = inject(NotificationService);
   private readonly translate = inject(TranslateService);
 
-  getFailedCardRefunds(
-    query: FailedCardRefundsQuery,
-  ): Observable<ApiResponse<FailedCardRefund[]>> {
+  getFailedCardRefunds(query: FailedCardRefundsQuery): Observable<ApiResponse<FailedCardRefund[]>> {
     this.db.settleBookings(new Date());
 
     const matches = this.db.bookings.filter(
@@ -44,7 +46,10 @@ export class CardRefundMockRepository implements ICardRefundRepository {
     const totalPages = Math.max(1, Math.ceil(matches.length / pageSize));
     const pageNumber = Math.max(1, query.pageNumber);
     const start = (pageNumber - 1) * pageSize;
-    const amount = matches.reduce((sum, b) => sum + (b.cardPayment?.refundAmount ?? 0), 0);
+    const amount = matches.reduce(
+      (sum, b) => sum + (b.cardPayment?.refundAmount ?? bookingTotal(b)),
+      0,
+    );
 
     return mockReplyWithMeta(
       matches.slice(start, start + pageSize).map((b) => this.toFailedCardRefundRow(b)),
@@ -60,8 +65,13 @@ export class CardRefundMockRepository implements ICardRefundRepository {
     );
   }
 
-  /** Sends the refund to Paymob again — the mock always succeeds. */
+  /** Sends the refund to Paymob again — the mock always succeeds (a manual-only wallet answers 409). */
   retryCardRefund(paymentId: number): Observable<ApiResponse<null>> {
+    const booking = this.db.bookings.find((b) => b.cardPayment?.paymentId === paymentId);
+    // a wallet that can only be refunded from the Paymob dashboard has no retry
+    if (booking && isManualRefundOnly(booking)) {
+      return this.fail("BOOKINGS.ERRORS.MANUAL_REFUND_ONLY", 409);
+    }
     return this.resolveCardRefund(paymentId);
   }
 
@@ -88,7 +98,9 @@ export class CardRefundMockRepository implements ICardRefundRepository {
     return mockFail(this.notify, this.translate.instant(key), status);
   }
 
-  private toFailedCardRefundRow(b: MockBooking & { cardPayment: BookingCardPayment }): FailedCardRefund {
+  private toFailedCardRefundRow(
+    b: MockBooking & { cardPayment: BookingCardPayment },
+  ): FailedCardRefund {
     const card = b.cardPayment;
     const customer = this.db.customers.find((c) => c.id === b.customerId);
     const branch = this.db.branches.find((x) => x.id === b.branchId);
@@ -102,11 +114,13 @@ export class CardRefundMockRepository implements ICardRefundRepository {
       canOpenBooking: true,
       branch: { id: b.branchId, nameAr: branch?.nameAr ?? "", nameEn: branch?.nameEn ?? "" },
       customer: { fullName: customer?.fullName ?? "", phoneNumber: customer?.phoneNumber ?? "" },
+      paymentMethod: b.paymentMethod,
+      manualRefundOnly: isManualRefundOnly(b),
       reference: card.reference,
       transactionId: card.transactionId,
       cardBrand: card.cardBrand,
       cardLast4: card.cardLast4,
-      amount: card.refundAmount,
+      amount: card.refundAmount ?? bookingTotal(b),
       failureMessage: card.failureMessage ?? "",
       paidAt: card.paidAt,
       failedAt: b.cardRefundFailedAt ?? card.paidAt,

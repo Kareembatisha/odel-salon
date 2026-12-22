@@ -22,7 +22,7 @@ const REFRESH_MS = 60_000;
 const LAST_BRANCH_KEY = "odl.overview.lastBranchId";
 
 /**
- * The sidebar badges (`GET /overview/counters`): today's bookings, payment reviews waiting and
+ * The sidebar badges (`GET /overview/counters`): today's bookings, failed refunds and
  * low ratings. Its own small request — never the full overview — read once when the sidebar
  * starts it, then every minute. Follows the branch the Overview page picked; before that (or
  * when none is picked) it asks for all branches. A failed read leaves the last numbers in place.

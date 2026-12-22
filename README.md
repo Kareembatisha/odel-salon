@@ -31,7 +31,7 @@ npm test
 |---|---|---|
 | `admin@odel.com` | SuperAdmin | everything |
 | `manager@odel.com` | BranchManager | operations only — sidebar hides the rest, direct URLs land on *No access* |
-| `receptionist@odel.com` | Receptionist | view-only: sees Bookings and Payment reviews, but no *End session*, Approve or Reject |
+| `receptionist@odel.com` | Receptionist | view-only: sees Bookings, but no *End session* or other actions |
 
 `npm start` runs on the mock data. To point it at a real API, set `apiUrl` and `useMock: false` in `src/environments/environment.ts`.
 
@@ -72,7 +72,6 @@ src/
       packages/           cards per branch + summary · create/edit drawer (service picker, "Before discount") · status switch
       offers/             status tabs + cards per branch · create/edit drawer (banner, dates, service picker, "Before discount") · stop / resume
       bookings/           period tabs + filters + table · details page · "End session"
-      payment-reviews/    review queue (screenshot + amount due) · approve / reject with a reason · proof viewer
       profile-management/ profile + change password
       design-system/      living reference page (dev only)
       no-access/ not-found/
@@ -214,7 +213,7 @@ Only sections that exist are routed and shown in the sidebar. When a new feature
 | Packages | `/main/packages` | `Package.View` (+ `Create` / `Edit` for the drawer and the status switch, `Delete` for delete) |
 | Offers | `/main/offers` | `Offer.View` (+ `Create` for "Add offer", `Edit` for the edit drawer and Stop / Resume, `Delete` for delete) |
 | Bookings | `/main/bookings` | `Booking.View` |
-| Payment reviews | `/main/bookings/payment-reviews` | `Booking.View` (approve / reject need `Booking.Review`) |
+| Failed refunds | `/main/bookings/card-refunds` | `Booking.View` (retry / mark refunded need `Booking.Manage`) |
 | Booking details | `/main/bookings/:id` | `Booking.View` ("End session", "Mark as missed", "Cancel booking" and "Change barber" need `Booking.Manage`) |
 | Customers | `/main/customers` | `Customer.View` |
 | Customer profile | `/main/customers/:id` | `Customer.View` |
@@ -271,7 +270,7 @@ Implements `API Contract — Barber Attendance` (`GET` / `PUT /barbers/attendanc
 - **Bookings lock.** A present barber with upcoming bookings can't be marked absent (the API answers `409`), so that switch is disabled and the row says why, with the booking count. If the sheet was stale and the server answers `409` / `404` anyway, the server's message is shown and the sheet reloads.
 - **Day change.** When the tab regains focus, the sheet reloads if the Cairo day changed while the page was open.
 - **States.** Loading skeleton, no branches, no active barbers in the branch, failed load with retry (rows stay on screen when only a *reload* fails).
-- **Mock backend.** Same rules as the API: `400` empty list / repeated id, `404` unknown barber or branch, `409` absent-with-bookings, all-or-nothing, a mark counts only on today's date. The upcoming-bookings count is derived from the mock bookings (pending / confirmed, not over yet), so approving, rejecting or ending a booking changes it. Seed: the first barber (5 upcoming) starts **present**, so the lock shows on first open; the second barber of the first branch has none and toggles freely. The mock `BranchManager` role has `Barber.Attendance`.
+- **Mock backend.** Same rules as the API: `400` empty list / repeated id, `404` unknown barber or branch, `409` absent-with-bookings, all-or-nothing, a mark counts only on today's date. The upcoming-bookings count is derived from the mock bookings (confirmed, not over yet), so cancelling or ending a booking changes it. Seed: the first barber (5 upcoming) starts **present**, so the lock shows on first open; the second barber of the first branch has none and toggles freely. The mock `BranchManager` role has `Barber.Attendance`.
 - **Code.** `BarberAttendanceService` (signals, stale-response guard, in-flight counter) → `pages/barbers-attendance/`; `utils/barber-attendance-date.util.ts` formats the date.
 
 ## Services (Menu & services)
@@ -333,64 +332,34 @@ An offer discounts a bundle of **at least ONE service of ONE branch** for a peri
 
 ## Bookings
 
-Implements `API Contract — Admin Bookings` (Get Bookings, Get Booking By Id, Complete Booking) and its additions — `Admin Booking Cancellation` (Cancel Booking) and `Admin Booking Actions` (Mark No-Show, Mark Booking Refunded, Reassign Booking Barber) — in `modules/bookings/`, built as `model → repository (interface + api + mock) → service (signals) → pages`. Payment reviews share its enums and building blocks (next section).
+Implements `API Contract — Admin Bookings` and the Paymob wallet update of it (`OdelSalon_Paymob_Wallet_Admin_API_Contract`) in `modules/bookings/`, built as `model → repository (interface + api + mock) → service (signals) → pages`. Customers pay by **card or mobile wallet through Paymob**, or with points; a paid booking is **Confirmed at once** — there is no payment review.
 
 The pages show ONE branch (the first, oldest, by default — there is no "all branches" view), because the counters belong to one branch. Like Offers and Packages, **opening a page again starts it clean**: the tab, search, filters and page are reset and the widgets are empty; only the selected branch is kept.
 
-- **List** (`/main/bookings`) — period tabs *All / Today / Upcoming / Past* (the *Today* tab carries the branch's count), a **Refund waiting N** chip (a one-click shortcut for the refund filter; N is the branch's refunds still owed), search (booking number as `#OD-000482`, `OD-000482` or `482`; customer name; phone), barber, type and status selects, an inclusive **From / To** date range, *Clear filters*, 20 per page. Today and Upcoming are ordered soonest first, All and Past newest first. The counters come from `meta.additionalData` and ignore the other filters, so they stay put while you filter; they are hidden until the first response (no misleading zeros).
-- **Row** — number (a real link) with a VIP / Home badge, date and time, customer with a call link, services, barber, amount and method, status (**Started** when `isInProgress`) and, for Cancelled / Expired / Missed bookings, the refund line (*Refund waiting · EGP 96*) and the missed-booking fee (*EGP 24 fee*). On narrow screens the same data is a card.
-- **Status** — `0` Waiting for branch, `1` Confirmed, `2` Rejected, `3` Expired, `4` Completed, `5` Missed, `6` Cancelled. Type `0` Regular, `1` VIP, `2` Home. Payment `0` InstaPay, `1` Mobile wallet. Refund `0` Waiting, `1` Sent. Every badge has text; colour is never the only signal.
-- **Details** (`/main/bookings/:id`) — header (number, long date, time, status, type, duration), **Appointment** (barber with rating or *No reviews yet*, chair, branch, home address for Home), **Services & payment** (each service with duration and price, subtotal, method, total), **Refund** (status, amount, fee — only when the booking has one) and **Customer** (name, call link, completed visits, missed bookings).
+- **List** (`/main/bookings`) — period tabs *All / Today / Upcoming / Past* (the *Today* tab carries the branch's count), search (booking number as `#OD-000482`, `OD-000482` or `482`; customer name; phone), barber, type, status and **payment method** selects (the last one sends `paymentMethods`), an inclusive **From / To** date range, *Clear filters*, 20 per page. Today and Upcoming are ordered soonest first, All and Past newest first. The counters come from `meta.additionalData` and ignore the other filters; they are hidden until the first response. The old `/main/bookings/payment-reviews` address redirects here.
+- **Row** — number (a real link) with a VIP / Home badge, date and time, customer with a call link, services, barber, amount and method, status (**Started** when `isInProgress`) and, for Cancelled / Missed bookings, the refund line and the missed-booking fee. On narrow screens the same data is a card.
+- **Status** — `1` Confirmed, `4` Completed, `5` Missed, `6` Cancelled (`7` Awaiting payment and `8` Payment expired only appear on failed-refund rows). Type `0` Regular, `1` VIP, `2` Home. Payment `0` Card, `1` Wallet, `2` Points. Refund `0` Waiting, `1` Sent. Every badge has text; colour is never the only signal.
+- **Details** (`/main/bookings/:id`) — header, **Appointment** (barber, chair, branch, home address for Home), **Services & payment**, a **Card / Wallet payment** section (the brand or wallet type as the server sends it, last 4 digits, status, refund), **Refund** (only when the booking has one) and **Customer**.
 - **End session** — `PATCH /bookings/{id}/complete`, gated by `Booking.Manage` and shown only while the server says `actions.canComplete`. It asks for confirmation, then the booking is **re-read** so the status and the allowed actions are the server's — after a failure too (`409` "hasn't started yet" / "not allowed for the current status", `404`): what the page showed was out of date. A Confirmed booking that hasn't started says *You can end the session once it starts.* A missing booking (`404`) gets its own message, not a retry. Confirmed bookings left open are completed automatically 2 hours after they end (the backend's rule).
 - **Dates** — `startAt` is salon-local (Cairo) time WITHOUT an offset. It is never passed to `new Date()`: `utils/booking-dates.util.ts` splits and formats it as a pure calendar value, so the browser's time zone can't move the day or the hour.
 - **Mark as missed** — `PATCH /bookings/{id}/no-show`, next to *End session* (the same rule: a Confirmed booking that has started, so it shows whenever `actions.canComplete` is true). It asks for confirmation; the booking becomes **Missed** and the price minus the no-show fee (`AppSetting.NoShowFeePercent`; the mock uses 20%) is owed.
-- **Cancel booking** — `PATCH /bookings/{id}/cancel`, `Booking.Manage`, shown while `actions.canCancel` (pending / confirmed and not ended; an in-progress booking can be cancelled too). A dialog (the same one Reject uses) asks for the **reason**: required, max 500 characters, **the customer sees it as written**. The booking becomes Cancelled, its barber / chair time is freed and a **full refund** is owed. Use Reject instead when the transfer itself is invalid (no refund).
+- **Cancel booking** — `PATCH /bookings/{id}/cancel`, `Booking.Manage`, shown while `actions.canCancel` (Confirmed and not ended; an in-progress booking can be cancelled too). The reason is required (max 500 characters, the customer sees it). Paymob refunds the card or wallet automatically.
 - **Change barber** — `PUT /bookings/{id}/barber`, `Booking.Manage`, shown while `actions.canReassign` (pending / confirmed and not ended). The dialog lists the **active barbers of the booking's branch** (`branch.id` of the details; the booking's own barber, `barber.id`, is left out); whether one is free at that time is only known to the server, so the `409` "isn't available" is the check (there is no endpoint that lists the available barbers). Chair, time and price stay.
 - **The customer is not notified automatically** (no notifications module): the cancel and change-barber dialogs say so, and the customer card keeps its call link — call them.
 - **Cancellation card** (Cancelled bookings only) — who cancelled (*The customer* / *The branch · Mona Ibrahim*), when (`cancelledAt` is UTC, shown in Cairo time) and why (the reason the staff wrote, or the one the customer picked: change of plans / booked by mistake / wants another time / other; blank when the customer gave none).
 - **One customer's bookings** — `/main/bookings?customerId=1203` (the *All bookings (N)* link of the customer profile) lists that customer's bookings in **every branch**: the branch and barber filters give way to a chip (*Showing bookings of …* with *Show all*), no `branchId` is sent and the counters narrow to the customer. The other tabs and filters still combine with it.
 - **Customer profile link** — the customer card links to `/main/customers/:id` for users with `Customer.View`.
-- **Refund sent** — `PATCH /bookings/{id}/refund`, `Booking.Manage`, a button in the **refund card** while `actions.canMarkRefunded` (a Cancelled / Expired / Missed booking whose refund is still Waiting). The branch returns the money to the customer **outside the app** (cash or the same payment method); this only RECORDS it, so it asks first (the amount and the customer are named) — it **can't be undone** (a second try answers `409` "already marked as paid"). The booking's status doesn't change: `refund.status` becomes Sent, the booking leaves the *Refund waiting* filter and the counters are re-read from the server. Only the details page has it: the list response carries no `canMarkRefunded`, so the *Refund waiting* chip is how you reach those bookings.
+- **Failed refunds** — when Paymob can't send a refund, the booking and the *Failed refunds* page offer **Retry via Paymob** (`actions.canRetryCardRefund`) and **Mark as refunded manually** (`actions.canMarkCardRefunded`). Some wallets can only be refunded from the Paymob dashboard (`manualRefundOnly`): there is no retry, and the page says which reference to search for.
 - The status filter sends ONE status from the UI (the service and the query builder accept a list — the key is repeated, `?statuses=1&statuses=4`).
-- **Accessibility** — tabs ↔ panel (`aria-controls` / `aria-labelledby`), a polite live region (*Showing 9 of 9 bookings*), table caption, `aria-pressed` on the chip, booking numbers, phones and dates stay left-to-right inside RTL.
-- **Permissions** — `Booking.View` opens the list and the details; `Booking.Manage` shows *End session*, *Mark as missed*, *Cancel booking*, *Change barber* and *Refund sent*. The mock `BranchManager` has `Booking.View`, `Booking.Review` and `Booking.Manage`; sign in as `receptionist@odel.com` to try a user who can look but not act (`View` / `Cancel` only). `Booking.Cancel` is in the catalog but the contracts don't use it (cancelling needs `Booking.Manage`).
+- **Accessibility** — tabs ↔ panel (`aria-controls` / `aria-labelledby`), a polite live region (*Showing 9 of 9 bookings*), table caption, booking numbers, phones and dates stay left-to-right inside RTL.
+- **Permissions** — `Booking.View` opens the list and the details; `Booking.Manage` shows *End session*, *Mark as missed*, *Cancel booking*, *Change barber* and the refund actions. The mock `BranchManager` has both; sign in as `receptionist@odel.com` to try a user who can look but not act. `Booking.Cancel` is in the catalog but the contracts don't use it.
 
 **Salon rules that look like bugs but are intended**
 
 - If the salon doesn't end a session itself, the backend completes it 2 hours after it, so the customer's points arrive then.
 - A booking just after midnight counts as the previous day ("last visit" and reports).
 
-## Payment reviews
-
-Implements the review half of the same contract (Get Payment Reviews, Approve Booking, Reject Booking) in `modules/payment-reviews/`.
-
-- **Queue** (`/main/bookings/payment-reviews`) — tabs *To review / Approved today / Rejected today*, each with the branch's count; *Review time 30 min* (from `reviewTargetMinutes`, hidden when the server doesn't send it). To review is ordered by start time (an unreviewed booking **expires at its start time**); the reviewed tabs, latest review first.
-- **Card** — `#id` (this list has no booking number), the payment status, the waiting time with a *Late* badge, the screenshot, the **amount due** and the booking details — see *The review card* below.
-- **Approve** (`Booking.Review`) — asks for confirmation that repeats the amount due and the method, then `PATCH /bookings/{id}/approve`: PendingReview → Confirmed. `409` when the booking isn't PendingReview or its start time passed.
-- **Reject** (`Booking.Review`) — a dialog asks for the **reason**: required (blank counts as empty), max 500 characters (typing and pasting, with a live counter), shown to the customer, and it starts empty every time. `PATCH /bookings/{id}/reject` frees the barber's and chair's time.
-- **Stays fresh** — the queue is time-critical, so it reloads **quietly** (rows stay, no skeleton, a failed background reload is ignored): every 60 seconds while the tab is visible, when the tab regains focus, and from the *Refresh* button, which shows *Updated 12:05 PM* in salon time. After approve / reject it reloads either way — a `409` / `404` means someone else got there first. Only the booking being saved is locked, so other cards stay usable.
-- **Proof viewer** — Escape, the backdrop or the close button close it; focus is trapped inside and restored; *Open original* shows only for real web addresses.
-- **Read-only without `Booking.Review`** — the queue and the screenshots stay visible, the Approve / Reject buttons don't.
-- **Mock backend** — `core/mock/mock-bookings.ts` seeds **9 bookings, ONE per status**, all in the first branch (Zamalek; the other branches have none), with dates relative to *now* in Cairo, so every state is easy to find, review and test: **401** waiting for a review (39 min — late), **402** Confirmed (VIP, approved today, starts in 2 h), **403** Confirmed and *Started*, **404** Rejected today (its screenshot shows LESS than the total), **405** Expired (full refund owed), **406** Completed, **407** Missed (refund owed minus the fee), **408** Cancelled by the customer (refund sent), **409** Cancelled by the branch (refund owed). The open ones (401-403) belong to the first and third barbers, so the second one can leave freely. There is no Home booking in the seed (the first branch doesn't take Home); tests make one when they need it. Screenshots are generated receipt images (`data:` URLs — offline, no files). The mock applies the backend's time rules before every call (unreviewed → **Expired** at the start time with a full refund owed; open Confirmed → **Completed** 2 h after the end) and the contract's errors (`400` empty / over-long reason or `dateTo < dateFrom`, `404`, `409`). **Bookings, payment reviews and the barbers' attendance share one database**: rejecting a waiting booking or ending a session frees a present barber.
-
-### The review card (redesign)
-
-A **balanced two-column card** built only from the existing tokens and shared components (works in light / dark and LTR / RTL):
-
-- **Header** — the booking id (`#489`) with its VIP / Home badge, the **payment status badge** (*Waiting for branch* on To review; Confirmed / Rejected on the reviewed tabs), the **waiting time** and the **Late** badge (only when the proof has waited past the review target).
-- **Body** — left: the payment proof (a button, always showing a *Zoom* chip, opens the large viewer); right: the **amount due** as the most prominent figure (display face, tinted band), then a plain two-column grid — customer, phone, payment method, services, date, start time — with no boxes around the facts. Below 480px the proof moves on top and the details follow.
-- **Footer** — under a subtle divider: **Reject** (danger) and **Approve** (primary), both `fullWidth` in equal grid cells so their size and alignment match.
-- The footer is shown only when the user may review **and** the cards on screen are the *To review* ones.
-
-### Actions never flash on the wrong cards
-
-The selected tab changes the instant it is clicked, but the cards change only when their response arrives. The buttons used to follow the selected tab, so clicking *To review* from another tab put Reject / Approve on that tab's cards until the response landed. The fix is in the state, not in CSS:
-
-- the service keeps **`itemsTab`** — the tab the cards on screen were loaded for (set from the response, `null` while none are);
-- **clicking another tab clears the cards** (and `itemsTab`) at once, so the skeleton shows instead of another tab's cards; the badges stay (they belong to the branch);
-- the page's `canAct` is `canReview && tab === ToReview && itemsTab === ToReview`;
-- a *quiet* reload (the one after an approve / reject) is only quiet while the cards on screen belong to the tab it reloads — after a tab click it is a normal load, so it can't leave an empty state behind.
-
+- **Mock backend** — `core/mock/mock-bookings.ts` seeds 11 bookings in the first branch (Zamalek), dated relative to *now* in Cairo: Confirmed (card, VIP wallet, one *Started*, points, card with coupon and points), Completed, Missed, and Cancelled ones including a **failed card refund** (411) and a **failed, manual-only wallet refund** (407). Open Confirmed bookings complete 2 h after they end. Bookings and the barbers' attendance share one database.
 
 ## Customers
 
@@ -408,10 +377,10 @@ One anatomy for a details page, built from small shared components (`shared/comp
 
 1. **`app-details-hero`** — back link, the title (the page's `h1`) with its badges, a one-line summary and the actions. **One primary action** (the next thing to do) plus an **`app-action-menu`** ("More actions": Mark as missed, Change barber, then the destructive *Cancel booking*, separated and red). The menu is a WAI-ARIA menu button: Enter / Space / Arrow Down open it, arrows / Home / End move, Escape closes and returns the focus, Tab or a click outside closes.
 2. **`app-key-facts`** — the few figures the page is read for, as a flat tinted strip (no borders).
-3. **`app-status-stepper`** (*Waiting → Confirmed → Started → Completed*, drawn from the status only — the API has no per-stage times) **or `app-status-banner`** when the record ended another way (cancelled / rejected / expired / missed): who, why, what is owed.
+3. **`app-status-stepper`** (*Confirmed → Started → Completed*, drawn from the status only — the API has no per-stage times) **or `app-status-banner`** when the record ended another way (cancelled / missed): who, why, what is owed.
 4. **Body** — the main content (a services table, the latest-bookings table) with the secondary facts beside it (`app-details-section` cards, `app-info-list` rows).
 
-**Booking details** (the layout of the agreed mockup) — **header**: the booking number, status and type badges (Regular, VIP or Home), the date and time range, one sentence about the state and what can be done, and a single **Actions** menu (End session, Mark as missed, Change barber, then the destructive *Cancel booking*; a booking waiting for its review also gets *Review payment*, a link to the queue) — only what the server's `actions.*` flags allow. **Appointment overview**: four tiles — date & time, duration, barber (the rating only when there is one), total. **Progress**: *Payment review* (its own group) then *Confirmed → In progress → Completed* (the group *Appointment*); `Confirmed` with `isInProgress` is *In progress*; a booking that ended another way (rejected, expired, cancelled, missed) shows the status banner instead of a stepper. **Body** (about 2/3 + 1/3): *Services & payment* — the services table is the ONLY scrolling part (`max-height` 320px, sticky column heads, a focusable named region), the payment summary (subtotal, method, total — the API's values, nothing recalculated) stays under it; then, only when they apply, the *Cancellation* card (when, who, reason / note) and the *Refund information* card (amount, fee, status, and the *Refund sent* button — the money is returned outside the app); beside it the *Customer* card (Call, View profile) and the *Appointment location* card (branch + chair, or the home address). **Not in the contract, so not built:** `pointsUsed`, `pointsDiscount`, `homeAddressNotes`, `homeLocation` (the booking contracts only have `payment.{method, totalPrice, subtotal}` and `homeAddress`).
+**Booking details** — **header**: the booking number, status and type badges, date and time, and the actions the server's `actions.*` flags allow. **Progress**: *Confirmed → In progress → Completed*; a cancelled or missed booking shows the status banner instead. **Body**: *Services & payment* (the services table is the only scrolling part), the *Card / Wallet payment* section, the *Customer* card (Call, View profile) and the appointment location.
 
 **Customer profile** — hero with *Call* and *All bookings (N)*, the figures (visits, missed, all bookings), the latest bookings as a table (cards on a phone) and the contact rows.
 
@@ -435,9 +404,8 @@ One strategy for every list page: **skeleton → data / empty / error**, never *
 
 ## Notes and assumptions
 
-- Branch payment methods: `instaPayAccount` (max 100 characters, trimmed) and `walletNumber` (Egyptian mobile in international format) are optional on the branch form; an empty field is sent as an explicit `null` because the API removes a value that is not sent. The branch **list** does not return them.
 - Attendance: responses are assumed to match the contract PDF; the localized "has upcoming bookings" message is built from the sheet (`BARBERS.ERRORS.ATTENDANCE_HAS_BOOKINGS`) instead of the server's English text. The page has no success toast on purpose (one line in `BarberAttendanceService.setPresent` if you want one).
-- Bookings: `homeAddress` is read as free text (the contract only shows `null`); the booking details carry `branch.id`, `barber.id`, `chair.id` and `actions.canReassign` (the *Change barber* dialog needs them); the payment-review list carries no `bookingNumber`, so cards show `#<id>`; page size is the contract's default 20 (max 100). `meta.additionalData` counters are the selected branch's only. The mock treats a booking whose start time passed while unreviewed as Expired — the contract says the backend does this at the start time.
+- Bookings: `homeAddress` is read as free text (the contract only shows `null`); the booking details carry `branch.id`, `barber.id`, `chair.id` and `actions.canReassign` (the *Change barber* dialog needs them); page size is the contract's default 20 (max 100). `meta.additionalData` counters are the selected branch's only.
 - The AlSalam README says Angular 22 / PrimeNG 19; its `package.json` and lockfile say Angular 21 / PrimeNG 21. The latter were followed.
 - The reference had no `fileReplacements`, so production builds silently used the dev environment. Fixed here.
 - Build-time font inlining is off (it needs network access to Google Fonts and breaks offline CI); fonts load from the `<link>` in `index.html`.

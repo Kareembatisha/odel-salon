@@ -137,26 +137,7 @@ export class BranchDetails implements OnInit {
     ];
   });
 
-  /** The two payment accounts customers pay to (`null` value = the method is off). */
-  protected readonly payments = computed(() => {
-    const b = this.branch();
-    return [
-      {
-        key: "BRANCHES.FORM.INSTAPAY_ACCOUNT",
-        short: "BRANCHES.DETAILS.INSTAPAY",
-        icon: "pi pi-at",
-        value: b?.instaPayAccount ?? null,
-      },
-      {
-        key: "BRANCHES.FORM.WALLET_NUMBER",
-        short: "BRANCHES.DETAILS.WALLET",
-        icon: "pi pi-mobile",
-        value: b?.walletNumber ?? null,
-      },
-    ];
-  });
-
-  /** The four figures under the hero. */
+  /** The three figures under the hero. */
   protected readonly facts = computed<KeyFact[]>(() => {
     this.isArabic();
     const b = this.branch();
@@ -172,7 +153,6 @@ export class BranchDetails implements OnInit {
     const openDays = this.hours().length - closedDays.length;
 
     const types = this.bookingTypes().filter((x) => x.on);
-    const methods = this.payments().filter((x) => x.value);
 
     return [
       {
@@ -199,12 +179,6 @@ export class BranchDetails implements OnInit {
           ? types.map((x) => t(x.key)).join(" · ")
           : t("BRANCHES.DETAILS.NO_BOOKING_TYPES"),
         tone: types.length ? "default" : "danger",
-      },
-      {
-        label: t("BRANCHES.DETAILS.ONLINE_PAYMENT"),
-        value: methods.length
-          ? methods.map((x) => t(x.short)).join(" · ")
-          : t("BRANCHES.DETAILS.PAYMENT_OFF"),
       },
     ];
   });

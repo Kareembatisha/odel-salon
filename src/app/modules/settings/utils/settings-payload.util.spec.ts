@@ -44,10 +44,8 @@ describe("settings payload", () => {
         "cancelReasons",
         "noShowAlertEnabled",
         "noShowAlertThreshold",
-        "instaPayEnabled",
         "cardEnabled",
-        "walletsEnabled",
-        "paymentReviewMinutes",
+        "walletEnabled",
       ].sort(),
     );
   });

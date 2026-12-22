@@ -18,7 +18,7 @@ import { NotificationsService } from "./notifications.service";
 function item(id: number, over: Partial<NotificationItem> = {}): NotificationItem {
   return {
     id,
-    type: NotificationType.PaymentReviewNeeded,
+    type: NotificationType.NewBooking,
     title: `Title ${id}`,
     body: `Body ${id}`,
     branchId: 1,
@@ -216,7 +216,7 @@ describe("NotificationsService", () => {
 
     hub.notificationCreated$.next({
       id: 99,
-      type: NotificationType.NewPaymentProof,
+      type: NotificationType.CardRefundFailed,
       titleAr: "ع",
       titleEn: "New payment proof",
       bodyAr: "ب",

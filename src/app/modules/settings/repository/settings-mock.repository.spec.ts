@@ -179,20 +179,6 @@ describe("SettingsMockRepository", () => {
         );
       });
 
-      it("both payment methods off → error on walletsEnabled", async () => {
-        const e = await failure(
-          repo.updateSettings(
-            await draft((d) => {
-              d.instaPayEnabled = false;
-              d.walletsEnabled = false;
-              d.cardEnabled = false;
-            }),
-          ),
-        );
-
-        expect(Object.keys(e.error.errors)).toEqual(["walletsEnabled"]);
-      });
-
       it("a window other than 1 day", async () => {
         const e = await failure(repo.updateSettings(await draft((d) => (d.bookingWindowDays = 7))));
 

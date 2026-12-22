@@ -4,7 +4,11 @@ import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { Subject, of } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { NotificationItem, NotificationState, NotificationType } from "../../model/notification.model";
+import {
+  NotificationItem,
+  NotificationState,
+  NotificationType,
+} from "../../model/notification.model";
 import { NOTIFICATION_REPOSITORY } from "../../repository/notification.repository";
 import { NOTIFICATION_HUB } from "../../service/notification-hub";
 import { NotificationBell } from "./notification-bell";
@@ -12,7 +16,7 @@ import { NotificationBell } from "./notification-bell";
 function item(id: number, isRead = false): NotificationItem {
   return {
     id,
-    type: NotificationType.PaymentReviewNeeded,
+    type: NotificationType.NewBooking,
     title: `Title ${id}`,
     body: `Body ${id}`,
     branchId: 1,
@@ -31,7 +35,11 @@ function item(id: number, isRead = false): NotificationItem {
 
 describe("NotificationBell", () => {
   let fixture: ComponentFixture<NotificationBell>;
-  let repository: { getNotifications: ReturnType<typeof vi.fn>; getUnreadCount: ReturnType<typeof vi.fn>; markAsRead: ReturnType<typeof vi.fn> };
+  let repository: {
+    getNotifications: ReturnType<typeof vi.fn>;
+    getUnreadCount: ReturnType<typeof vi.fn>;
+    markAsRead: ReturnType<typeof vi.fn>;
+  };
 
   const el = () => fixture.nativeElement as HTMLElement;
   const bellButton = () => el().querySelector<HTMLButtonElement>(".bell__btn")!;
@@ -58,9 +66,18 @@ describe("NotificationBell", () => {
         }),
       ),
       getUnreadCount: vi.fn(() =>
-        of({ status: true, statusCode: 200, message: "", data: { unreadCount: 1 }, meta: null, errors: null }),
+        of({
+          status: true,
+          statusCode: 200,
+          message: "",
+          data: { unreadCount: 1 },
+          meta: null,
+          errors: null,
+        }),
       ),
-      markAsRead: vi.fn(() => of({ status: true, statusCode: 200, message: "", data: null, meta: null, errors: null })),
+      markAsRead: vi.fn(() =>
+        of({ status: true, statusCode: 200, message: "", data: null, meta: null, errors: null }),
+      ),
     };
 
     TestBed.configureTestingModule({
@@ -70,7 +87,12 @@ describe("NotificationBell", () => {
         { provide: NOTIFICATION_REPOSITORY, useValue: repository },
         {
           provide: NOTIFICATION_HUB,
-          useValue: { connect: vi.fn(), selectBranch: vi.fn(), notificationCreated$: new Subject(), reconnected$: new Subject() },
+          useValue: {
+            connect: vi.fn(),
+            selectBranch: vi.fn(),
+            notificationCreated$: new Subject(),
+            reconnected$: new Subject(),
+          },
         },
       ],
     });

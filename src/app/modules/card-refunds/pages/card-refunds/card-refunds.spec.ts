@@ -9,7 +9,12 @@ import { LanguageService } from "@core/services/language.service";
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse, PaginationMeta } from "@shared/model/api_response.model";
 import { BranchesService } from "../../../branches/service/branches.service";
-import { CardRefundKind, FailedCardRefund, FailedCardRefundsQuery } from "../../model/card-refund.model";
+import { PaymentMethod } from "../../../bookings/model/booking.model";
+import {
+  CardRefundKind,
+  FailedCardRefund,
+  FailedCardRefundsQuery,
+} from "../../model/card-refund.model";
 import { CARD_REFUND_REPOSITORY } from "../../repository/card-refund.repository";
 import { CardRefundsPage } from "./card-refunds";
 
@@ -25,6 +30,8 @@ function row(paymentId: number, over: Partial<FailedCardRefund> = {}): FailedCar
     canOpenBooking: true,
     branch: { id: 1, nameAr: "الزمالك", nameEn: "Zamalek" },
     customer: { fullName: `Customer ${paymentId}`, phoneNumber: "+201001234567" },
+    paymentMethod: PaymentMethod.Card,
+    manualRefundOnly: false,
     reference: `ref-${paymentId}`,
     transactionId: 280_000_000 + paymentId,
     cardBrand: "Visa",
@@ -106,7 +113,8 @@ describe("CardRefundsPage", () => {
   const branchSelect = () =>
     el().querySelector<HTMLSelectElement>('app-filter-select select[aria-label="Branch"]')!;
   const skeletonRows = () => el().querySelectorAll(".dt__row--skeleton");
-  const dataRows = () => Array.from(el().querySelectorAll<HTMLElement>(".dt__row:not(.dt__row--skeleton)"));
+  const dataRows = () =>
+    Array.from(el().querySelectorAll<HTMLElement>(".dt__row:not(.dt__row--skeleton)"));
   const retryButtons = () =>
     Array.from(el().querySelectorAll<HTMLButtonElement>(".row-actions button")).filter((b) =>
       plain(b.textContent).includes("Retry via Paymob"),

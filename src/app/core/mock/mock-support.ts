@@ -64,7 +64,7 @@ const MESSAGES: Array<{ text: string; hoursAgo: number; handledHoursAfter: numbe
     handledHoursAfter: 3,
   },
   {
-    text: "The app crashes when I try to pay with InstaPay on my phone.",
+    text: "The app crashes when I try to pay with my wallet on my phone.",
     hoursAgo: 310,
     handledHoursAfter: 8,
   },

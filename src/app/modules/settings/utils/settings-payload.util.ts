@@ -7,8 +7,7 @@ import {
 
 /** The editable copy of the settings (read-only fields dropped, reasons copied). */
 export function toDraft(data: SettingsData): SettingsDraft {
-  const { cancellationCutoffMinutes, cardGatewayConfigured, updatedAt, cancelReasons, ...editable } =
-    data;
+  const { cancellationCutoffMinutes, updatedAt, cancelReasons, ...editable } = data;
   return { ...editable, cancelReasons: cancelReasons.map((r) => ({ ...r })) };
 }
 

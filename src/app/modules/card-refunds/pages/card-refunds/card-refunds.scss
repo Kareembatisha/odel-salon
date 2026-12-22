@@ -77,6 +77,11 @@
   font-size: v.$text-sm;
 }
 
+// A wallet that can only be refunded from the Paymob dashboard: text in place of "Retry".
+.manual {
+  white-space: normal;
+}
+
 .number {
   color: inherit;
   font-weight: v.$fw-semibold;
@@ -151,4 +156,9 @@ a.number:focus-visible {
 }
 .card__failure {
   color: v.$danger-text;
+}
+
+// The booking reference to search for in Paymob stays on one line.
+.ref {
+  white-space: nowrap;
 }

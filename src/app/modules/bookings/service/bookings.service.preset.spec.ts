@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { BARBER_REPOSITORY } from "../../barbers/repository/barber.repository";
 import { BranchesService } from "../../branches/service/branches.service";
-import { BookingStatus, BookingTab, BookingType, RefundStatus } from "../model/booking.model";
+import { BookingStatus, BookingTab, BookingType } from "../model/booking.model";
 import { BOOKING_REPOSITORY } from "../repository/booking.repository";
 import { BookingsService } from "./bookings.service";
 
@@ -43,7 +43,6 @@ describe("BookingsService — presets from a link", () => {
       tab: BookingTab.Today,
       statuses: [BookingStatus.Completed],
       type: BookingType.Home,
-      refundStatus: RefundStatus.Waiting,
     });
 
     expect(getBookings).toHaveBeenLastCalledWith(
@@ -52,7 +51,6 @@ describe("BookingsService — presets from a link", () => {
         tab: BookingTab.Today,
         statuses: [BookingStatus.Completed],
         type: BookingType.Home,
-        refundStatus: RefundStatus.Waiting,
         pageNumber: 1,
       }),
     );

@@ -40,14 +40,14 @@
       [page]="meta()?.currentPage ?? 1"
       [pageSize]="meta()?.pageSize ?? 20"
       [loading]="busy()"
-      minWidth="1300px"
+      minWidth="900px"
       [caption]="'CARD_REFUNDS.TITLE' | translate"
       [emptyTitle]="'CARD_REFUNDS.EMPTY_TITLE' | translate"
       [emptyDescription]="'CARD_REFUNDS.EMPTY_TEXT' | translate"
       emptyIcon="pi pi-credit-card"
       (pageChange)="onPage($event)"
     >
-      <ng-template odlCol="booking" [label]="'CARD_REFUNDS.COL.BOOKING' | translate" width="140px" let-row>
+      <ng-template odlCol="booking" [label]="'CARD_REFUNDS.COL.BOOKING' | translate" width="120px" let-row>
         @if (row.canOpenBooking) {
           <a
             class="number"
@@ -59,18 +59,18 @@
         }
       </ng-template>
       @if (showBranchColumn()) {
-        <ng-template odlCol="branch" [label]="'CARD_REFUNDS.COL.BRANCH' | translate" width="130px" let-row>
+        <ng-template odlCol="branch" [label]="'CARD_REFUNDS.COL.BRANCH' | translate" width="110px" let-row>
           <span class="cell-text">{{ row.branch }}</span>
         </ng-template>
       }
-      <ng-template odlCol="customer" [label]="'CARD_REFUNDS.COL.CUSTOMER' | translate" width="190px" let-row>
+      <ng-template odlCol="customer" [label]="'CARD_REFUNDS.COL.CUSTOMER' | translate" width="210px" let-row>
         <span class="stack">
           <span class="cell-text strong" [attr.title]="row.customerName">{{ row.customerName }}</span>
           <a class="phone muted" dir="ltr" [attr.href]="'tel:' + row.customerPhone">{{ row.customerPhone }}</a>
-          <span class="muted" dir="ltr">{{ row.cardLabel }}</span>
+          <span class="muted"><i [class]="row.methodIcon" aria-hidden="true"></i> {{ row.methodLabel }} · <bdi dir="ltr">{{ row.cardLabel }}</bdi></span>
         </span>
       </ng-template>
-      <ng-template odlCol="amount" [label]="'CARD_REFUNDS.COL.AMOUNT' | translate" width="130px" let-row>
+      <ng-template odlCol="amount" [label]="'CARD_REFUNDS.COL.AMOUNT' | translate" width="110px" let-row>
         <span class="amount-cell">
           <span class="strong u-num">{{ row.amount }}</span>
           <i
@@ -80,7 +80,7 @@
           ></i>
         </span>
       </ng-template>
-      <ng-template odlCol="dates" [label]="'CARD_REFUNDS.COL.FAILED_AT' | translate" width="170px" let-row>
+      <ng-template odlCol="dates" [label]="'CARD_REFUNDS.COL.FAILED_AT' | translate" width="180px" let-row>
         <span class="stack">
           <span class="cell-text u-num">{{ row.failedAt }}</span>
           <span class="muted u-num">{{ 'CARD_REFUNDS.COL.PAID_AT' | translate }}: {{ row.paidAt }}</span>
@@ -88,16 +88,21 @@
       </ng-template>
       <ng-template odlCol="actions" label="" width="230px" let-row>
         <div class="row-actions">
-          <app-button
-            variant="secondary"
-            size="sm"
-            iconClass="pi pi-refresh"
-            [loading]="isPending(row)"
-            [disabled]="isPending(row)"
-            (clicked)="askRetry(row)"
-          >
-            {{ 'CARD_REFUNDS.RETRY' | translate }}
-          </app-button>
+          @if (row.manualRefundOnly) {
+            @let manual = ('CARD_REFUNDS.MANUAL_ONLY' | translate: { reference: '|' }).split('|');
+            <span class="muted manual">{{ manual[0] }}<bdi class="ref">{{ row.reference }}</bdi>{{ manual[1] }}</span>
+          } @else {
+            <app-button
+              variant="secondary"
+              size="sm"
+              iconClass="pi pi-refresh"
+              [loading]="isPending(row)"
+              [disabled]="isPending(row)"
+              (clicked)="askRetry(row)"
+            >
+              {{ 'CARD_REFUNDS.RETRY' | translate }}
+            </app-button>
+          }
           <app-button
             variant="ghost"
             size="sm"
@@ -129,22 +134,27 @@
 
         <div class="card__meta">
           <span><i class="pi pi-building" aria-hidden="true"></i>{{ row.branch }}</span>
-          <span dir="ltr"><i class="pi pi-credit-card" aria-hidden="true"></i>{{ row.cardLabel }}</span>
-          <span class="card__failure"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ row.failureMessage }}</span>
+          <span dir="ltr"><i [class]="row.methodIcon" aria-hidden="true"></i>{{ row.methodLabel }} · {{ row.cardLabel }}</span>
+          <span class="card__failure"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i><bdi>{{ row.failureMessage }}</bdi></span>
         </div>
 
         <div class="row-actions">
-          <app-button
-            variant="secondary"
-            size="sm"
-            iconClass="pi pi-refresh"
-            [fullWidth]="true"
-            [loading]="isPending(row)"
-            [disabled]="isPending(row)"
-            (clicked)="askRetry(row)"
-          >
-            {{ 'CARD_REFUNDS.RETRY' | translate }}
-          </app-button>
+          @if (row.manualRefundOnly) {
+            @let manual = ('CARD_REFUNDS.MANUAL_ONLY' | translate: { reference: '|' }).split('|');
+            <span class="muted manual">{{ manual[0] }}<bdi class="ref">{{ row.reference }}</bdi>{{ manual[1] }}</span>
+          } @else {
+            <app-button
+              variant="secondary"
+              size="sm"
+              iconClass="pi pi-refresh"
+              [fullWidth]="true"
+              [loading]="isPending(row)"
+              [disabled]="isPending(row)"
+              (clicked)="askRetry(row)"
+            >
+              {{ 'CARD_REFUNDS.RETRY' | translate }}
+            </app-button>
+          }
           <app-button
             variant="ghost"
             size="sm"

@@ -1,6 +1,6 @@
 import { BranchListItem } from "../../branches/model/branch.model";
 
-/** One row of the "Failed card refunds" list, formatted once per response and language. */
+/** One row of the "Failed refunds" list, formatted once per response and language. */
 export interface CardRefundRow {
   /** The row's identity for `app-data-table` — same value as `paymentId`. */
   id: number;
@@ -12,8 +12,15 @@ export interface CardRefundRow {
   branch: string;
   customerName: string;
   customerPhone: string;
-  /** "Visa •••• 4242". */
+  /** "Card" / "Wallet". */
+  methodLabel: string;
+  methodIcon: string;
+  /** "Visa •••• 4242", or the wallet type as the server sends it. */
   cardLabel: string;
+  /** Only the Paymob dashboard can refund it: no "Retry refund", show where to search instead. */
+  manualRefundOnly: boolean;
+  /** What to search for in the Paymob dashboard. */
+  reference: string;
   amount: string;
   failureMessage: string;
   paidAt: string;

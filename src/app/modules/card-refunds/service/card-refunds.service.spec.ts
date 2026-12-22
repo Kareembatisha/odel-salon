@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse, PaginationMeta } from "@shared/model/api_response.model";
 import { BranchesService } from "../../branches/service/branches.service";
-import { CardRefundKind, FailedCardRefund, FailedCardRefundsQuery } from "../model/card-refund.model";
+import { PaymentMethod } from "../../bookings/model/booking.model";
+import {
+  CardRefundKind,
+  FailedCardRefund,
+  FailedCardRefundsQuery,
+} from "../model/card-refund.model";
 import { CARD_REFUND_REPOSITORY } from "../repository/card-refund.repository";
 import { CARD_REFUNDS_PAGE_SIZE, CardRefundsService } from "./card-refunds.service";
 
@@ -19,6 +24,8 @@ function row(paymentId: number, over: Partial<FailedCardRefund> = {}): FailedCar
     canOpenBooking: true,
     branch: { id: 1, nameAr: "الزمالك", nameEn: "Zamalek" },
     customer: { fullName: `Customer ${paymentId}`, phoneNumber: "+201001234567" },
+    paymentMethod: PaymentMethod.Card,
+    manualRefundOnly: false,
     reference: `ref-${paymentId}`,
     transactionId: 280_000_000 + paymentId,
     cardBrand: "Visa",

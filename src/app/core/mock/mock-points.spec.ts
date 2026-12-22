@@ -22,8 +22,8 @@ describe("mock points ledger", () => {
   });
 
   describe("the seed", () => {
-    it("pays 411 partly with a coupon and points: the transfer is what is left of both", () => {
-      const b = booking(411);
+    it("pays 409 partly with a coupon and points: the transfer is what is left of both", () => {
+      const b = booking(409);
 
       expect(b.couponCode).toBe("SUMMER20");
       expect(b.couponDiscount).toBeGreaterThan(0);
@@ -35,8 +35,8 @@ describe("mock points ledger", () => {
       expect(b.paymentMethod).not.toBe(PaymentMethod.Points);
     });
 
-    it("pays 410 and 412 fully with points: nothing transferred", () => {
-      for (const id of [410, 412]) {
+    it("pays 408 and 410 fully with points: nothing transferred", () => {
+      for (const id of [408, 410]) {
         const b = booking(id);
         expect(b.paymentMethod).toBe(PaymentMethod.Points);
         expect(bookingTotal(b)).toBe(0);
@@ -55,15 +55,15 @@ describe("mock points ledger", () => {
 
   describe("history", () => {
     it("gives the customer's opening points, a Redeemed row per use, and Returned for a cancelled one", () => {
-      const customerId = booking(412).customerId; // 412: paid with points, then cancelled
+      const customerId = booking(410).customerId; // 410: paid with points, then cancelled
       const rows = historyOf(customerId);
-      const of412 = rows.filter((r) => r.bookingId === 412);
+      const of410 = rows.filter((r) => r.bookingId === 410);
 
-      expect(of412.map((r) => r.type).sort()).toEqual([
+      expect(of410.map((r) => r.type).sort()).toEqual([
         PointsEntryType.Redeemed,
         PointsEntryType.Returned,
       ]);
-      expect(of412.reduce((t, r) => t + r.points, 0)).toBe(0); // the points came back
+      expect(of410.reduce((t, r) => t + r.points, 0)).toBe(0); // the points came back
       expect(rows.some((r) => r.type === PointsEntryType.Earned && r.bookingId === null)).toBe(
         true,
       );
@@ -80,7 +80,7 @@ describe("mock points ledger", () => {
     });
 
     it("keeps the points of a missed booking and earns on a completed one", () => {
-      const b = booking(411);
+      const b = booking(409);
       const customerId = b.customerId;
       const used = historyOf(customerId).reduce((t, r) => t + r.points, 0);
 
@@ -89,13 +89,13 @@ describe("mock points ledger", () => {
 
       b.status = BookingStatus.Completed;
       const earned = historyOf(customerId).find(
-        (r) => r.type === PointsEntryType.Earned && r.bookingId === 411,
+        (r) => r.type === PointsEntryType.Earned && r.bookingId === 409,
       );
       expect(earned!.points).toBeGreaterThan(0);
     });
 
     it("balance is what the history adds up to", () => {
-      const rows = historyOf(booking(411).customerId);
+      const rows = historyOf(booking(409).customerId);
 
       expect(pointsBalanceOf(rows)).toBe(
         Math.max(

@@ -13,16 +13,12 @@ import {
   canNoShowBooking,
   canStartBooking,
   customerStats,
-  fullRefundOf,
   isBookingInProgress,
-  isOpenBooking,
-  isRefundWaiting,
+  isManualRefundOnly,
   isUpcomingBooking,
   noShowRefund,
-  paymentProofUrl,
   settleCardRefund,
 } from "@core/mock/mock-bookings";
-import { canOfferNewProofChoice } from "../utils/booking-labels.util";
 import {
   mockFail,
   mockInvalid,
@@ -61,12 +57,12 @@ const RATINGS: Array<number | null> = [4.9, 4.7, null, 4.5, 4.8, 4.6];
 /**
  * In-memory implementation of {@link IBookingRepository}.
  *
- * Reads from and writes to the shared {@link MockDb} (the same bookings the payment-review queue and
- * the barbers' attendance use) and enforces the contract's rules: tabs and filters, ordering, the
- * "Today" / "Waiting" counters of the selected branch (or customer), 404 for a missing booking, and
- * for the actions their 400 / 409 answers: "End session" and "Missed" only after the start time of a
- * Confirmed booking, "Cancel" and "Reassign barber" only while a pending / confirmed booking hasn't
- * ended. The time-driven changes (expiry, auto-completion) are applied before every call.
+ * Reads from and writes to the shared {@link MockDb} (the same bookings the barbers' attendance
+ * uses) and enforces the contract's rules: tabs and filters, ordering, the "Today" counter of the
+ * selected branch (or customer), 404 for a missing booking, and for the actions their 400 / 409
+ * answers: "End session" and "Missed" only after the start time of a Confirmed booking, "Cancel" and
+ * "Reassign barber" only while a Confirmed booking hasn't ended. The time-driven change
+ * (auto-completion) is applied before every call.
  */
 @Injectable({ providedIn: "root" })
 export class BookingMockRepository implements IBookingRepository {
@@ -105,7 +101,6 @@ export class BookingMockRepository implements IBookingRepository {
         (!statuses.size || statuses.has(b.status)) &&
         (!q.dateFrom || day >= q.dateFrom) &&
         (!q.dateTo || day <= q.dateTo) &&
-        (q.refundStatus === undefined || b.refund?.status === q.refundStatus) &&
         (!methods.size || methods.has(b.paymentMethod)) &&
         (!term || this.matchesSearch(b, term))
       );
@@ -144,7 +139,6 @@ export class BookingMockRepository implements IBookingRepository {
         hasNextPage: pageNumber < totalPages,
         additionalData: {
           todayCount: ofBranch.filter((b) => bookingDay(b.startAt) === today).length,
-          refundWaitingCount: ofBranch.filter(isRefundWaiting).length,
         },
       },
     );
@@ -204,7 +198,7 @@ export class BookingMockRepository implements IBookingRepository {
     return mockReply(null, "Booking Updated Successfully");
   }
 
-  /** Pending / confirmed → Cancelled by the branch, with a full refund owed. */
+  /** Confirmed → Cancelled by the branch; the paid money is refunded automatically. */
   cancelBooking(id: number, reason: string): Observable<ApiResponse<null>> {
     const now = new Date();
     this.db.settleBookings(now);
@@ -216,14 +210,18 @@ export class BookingMockRepository implements IBookingRepository {
 
     const booking = this.db.bookings.find((b) => b.id === id);
     if (!booking) return this.fail("BOOKINGS.ERRORS.NOT_FOUND", 404);
-    if (!isOpenBooking(booking)) return this.fail("BOOKINGS.ERRORS.NOT_ALLOWED", 409);
+    if (booking.status !== BookingStatus.Confirmed) {
+      return this.fail("BOOKINGS.ERRORS.NOT_ALLOWED", 409);
+    }
     if (!canCancelBooking(booking, now)) return this.fail("BOOKINGS.ERRORS.ALREADY_ENDED", 409);
 
     booking.status = BookingStatus.Cancelled;
     // a booking paid fully with points has no money to give back: its points return instead
-    booking.refund = fullRefundOf(booking);
-    // a Card booking is refunded to the card right away, automatically
-    if (booking.paymentMethod === PaymentMethod.Card) settleCardRefund(booking, now);
+    const paid = bookingTotal(booking);
+    booking.refund =
+      paid > 0 ? { status: RefundStatus.Waiting, amount: paid, feeAmount: null } : null;
+    // the refund goes back automatically (always succeeds in the mock)
+    if (booking.cardPayment) settleCardRefund(booking, now);
     booking.cancellation = {
       cancelledAt: now.toISOString(),
       cancelledByBranch: true,
@@ -234,29 +232,7 @@ export class BookingMockRepository implements IBookingRepository {
     return mockReply(null, "Booking Updated Successfully");
   }
 
-  /**
-   * "Refund sent": the money was returned outside the app. Only a booking with a refund still
-   * Waiting can be marked; its status doesn't change. A booking paid fully with points has no
-   * refund at all (nothing was transferred), so it answers 409 like any booking without one.
-   */
-  markRefunded(id: number): Observable<ApiResponse<null>> {
-    this.db.settleBookings(new Date());
-
-    const booking = this.db.bookings.find((b) => b.id === id);
-    if (!booking) return this.fail("BOOKINGS.ERRORS.NOT_FOUND", 404);
-    if (booking.paymentMethod === PaymentMethod.Card) {
-      return this.fail("BOOKINGS.ERRORS.CARD_AUTO_REFUND", 409);
-    }
-    if (!booking.refund) return this.fail("BOOKINGS.ERRORS.NOT_ALLOWED", 409);
-    if (booking.refund.status === RefundStatus.Sent) {
-      return this.fail("BOOKINGS.ERRORS.REFUND_ALREADY_SENT", 409);
-    }
-
-    booking.refund.status = RefundStatus.Sent;
-    return mockReply(null, "Booking Updated Successfully");
-  }
-
-  /** Confirmed → NoShow after the start time; the price minus the no-show fee becomes owed. */
+  /** Confirmed → NoShow after the start time; the price minus the no-show fee is refunded. */
   markNoShow(id: number): Observable<ApiResponse<null>> {
     const now = new Date();
     this.db.settleBookings(now);
@@ -272,7 +248,7 @@ export class BookingMockRepository implements IBookingRepository {
 
     booking.status = BookingStatus.NoShow;
     // the fee is the one in Settings at the moment the booking is marked missed; points used are
-    // kept and nothing was transferred for a booking paid fully with points → no refund
+    // kept and nothing was paid for a booking paid fully with points → no refund
     booking.refund =
       bookingTotal(booking) > 0
         ? {
@@ -280,13 +256,13 @@ export class BookingMockRepository implements IBookingRepository {
             ...noShowRefund(bookingTotal(booking), this.db.settings.noShowFeePercent),
           }
         : null;
-    // a Card booking's refund (price minus the no-show fee) is sent to the card right away
-    if (booking.paymentMethod === PaymentMethod.Card) settleCardRefund(booking, now);
+    // the refund (price minus the no-show fee) goes back automatically
+    if (booking.cardPayment) settleCardRefund(booking, now);
     return mockReply(null, "Booking Updated Successfully");
   }
 
   /**
-   * Moves a pending / confirmed booking that hasn't ended to another barber of the same branch.
+   * Moves a Confirmed booking that hasn't ended to another barber of the same branch.
    * The new barber must be active, present today (when the booking is today) and free at that time.
    * (The real API also counts the travel time of Home bookings; the mock doesn't.)
    */
@@ -303,7 +279,9 @@ export class BookingMockRepository implements IBookingRepository {
       return mockInvalid(this.notify, "BarberId", "BOOKINGS.ERRORS.BARBER_OTHER_BRANCH");
     }
 
-    if (!isOpenBooking(booking)) return this.fail("BOOKINGS.ERRORS.NOT_ALLOWED", 409);
+    if (booking.status !== BookingStatus.Confirmed) {
+      return this.fail("BOOKINGS.ERRORS.NOT_ALLOWED", 409);
+    }
     if (!canCancelBooking(booking, now)) return this.fail("BOOKINGS.ERRORS.ALREADY_ENDED", 409);
     if (barber.id === booking.barberId) return mockReply(null, "Booking Updated Successfully");
 
@@ -335,7 +313,7 @@ export class BookingMockRepository implements IBookingRepository {
       (b) =>
         b.id !== booking.id &&
         b.barberId === barberId &&
-        isOpenBooking(b) &&
+        b.status === BookingStatus.Confirmed &&
         b.startAt < end &&
         bookingEndAt(b) > booking.startAt,
     );
@@ -346,8 +324,7 @@ export class BookingMockRepository implements IBookingRepository {
   }
 
   /**
-   * Today: any status on today's branch working day. Upcoming: pending / confirmed that haven't
-   * ended. Past: everything else.
+   * Today: any status on today's branch working day. Upcoming: Confirmed that haven't ended. Past: everything else.
    */
   private inTab(b: MockBooking, tab: BookingTab, today: string, now: Date): boolean {
     switch (tab) {
@@ -438,11 +415,6 @@ export class BookingMockRepository implements IBookingRepository {
         pointsDiscount: b.pointsDiscount,
         totalPrice: bookingTotal(b),
         card: b.cardPayment ? { ...b.cardPayment } : null,
-        proofUrl: paymentProofUrl(b, branch),
-        senderAccount: b.senderAccount,
-        senderPhone: b.senderPhone,
-        proofResubmitCount: b.proofResubmitCount,
-        newProofDeadlineAt: b.newProofDeadlineAt,
       },
       customer: {
         fullName: customer?.fullName ?? "",
@@ -452,22 +424,15 @@ export class BookingMockRepository implements IBookingRepository {
       },
       refund: b.refund ? { ...b.refund } : null,
       cancellation: b.cancellation ? { ...b.cancellation } : null,
-      rejectionReason: b.rejectionReason,
       actions: {
         canStart: canStartBooking(b, now),
         canComplete: canCompleteBooking(b, now),
         canNoShow: canNoShowBooking(b, now),
-        canMarkRefunded: isRefundWaiting(b) && b.paymentMethod !== PaymentMethod.Card,
-        canRetryCardRefund: b.cardPayment?.status === CardPaymentStatus.RefundFailed,
+        canRetryCardRefund:
+          b.cardPayment?.status === CardPaymentStatus.RefundFailed && !isManualRefundOnly(b),
         canMarkCardRefunded: b.cardPayment?.status === CardPaymentStatus.RefundFailed,
         canCancel: canCancelBooking(b, now),
         canReassign: canCancelBooking(b, now),
-        canRequestNewProof: canOfferNewProofChoice(
-          b.paymentMethod,
-          b.proofResubmitCount,
-          b.startAt,
-          now,
-        ),
       },
     };
   }

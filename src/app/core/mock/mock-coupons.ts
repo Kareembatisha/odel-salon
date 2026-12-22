@@ -34,11 +34,7 @@ export function couponDiscountFor(
 }
 
 /** Bookings that used a coupon but don't count for it (the customer got nothing in the end). */
-const NOT_COUNTED: readonly BookingStatus[] = [
-  BookingStatus.Rejected,
-  BookingStatus.Cancelled,
-  BookingStatus.Expired,
-];
+const NOT_COUNTED: readonly BookingStatus[] = [BookingStatus.Cancelled];
 
 /** `usedCount` and `totalDiscount` of a coupon, from the bookings that used it. */
 export function couponUsage(

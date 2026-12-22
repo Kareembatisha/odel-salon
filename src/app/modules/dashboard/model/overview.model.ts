@@ -10,9 +10,8 @@ export enum OverviewBookingType {
   Home = 2,
 }
 
-/** `status` of a booking that has not started yet. */
+/** `status` of a booking that has not started yet (only Confirmed ones are listed). */
 export enum OverviewBookingStatus {
-  PendingReview = 0,
   Confirmed = 1,
 }
 
@@ -96,15 +95,7 @@ export interface OverviewNext {
 }
 
 export interface OverviewNeedsAction {
-  paymentReviews: {
-    count: number;
-    lateCount: number;
-    oldestWaitingMinutes: number | null;
-    targetMinutes: number;
-  };
-  /** InstaPay / wallet refunds only — card refunds are automatic (see `cardRefundIssues`). */
-  refunds: { count: number; amount: number };
-  /** Card refunds that failed in this branch; opens the failed card refunds list. */
+  /** Card and wallet refunds that failed in this branch; opens the failed refunds list. */
   cardRefundIssues: { count: number; amount: number };
   lowRatings: { count: number; days: number };
   homeVisits: {
@@ -157,7 +148,6 @@ export interface OverviewData {
 /** `GET /overview/counters` — the sidebar badges. */
 export interface OverviewCounters {
   todayBookingsCount: number;
-  paymentReviewsCount: number;
   lowRatingsCount: number;
   cardRefundIssuesCount: number;
 }

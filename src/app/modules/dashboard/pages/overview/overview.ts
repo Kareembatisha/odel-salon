@@ -27,7 +27,6 @@ import { formatSalonDate } from "@shared/utils/salon-date.util";
 import { HoursChartComponent } from "../../components/hours-chart/hours-chart.component";
 import {
   OverviewBarberStatus,
-  OverviewBookingStatus,
   OverviewBookingType,
   OverviewChairType,
   OverviewInSession,
@@ -216,20 +215,6 @@ export class Overview {
     const n = o.needsAction;
     const BOOKING = PERMISSIONS.Booking.View;
 
-    const pay: string[] = [
-      this.t("OVERVIEW.ACTION.PAYMENTS_WAITING", { count: count(n.paymentReviews.count, lang) }),
-    ];
-    if (n.paymentReviews.lateCount > 0) {
-      pay.push(this.t("OVERVIEW.METRIC.LATE", { count: count(n.paymentReviews.lateCount, lang) }));
-    }
-    if (n.paymentReviews.oldestWaitingMinutes !== null) {
-      pay.push(
-        this.t("OVERVIEW.METRIC.OLDEST", {
-          minutes: count(n.paymentReviews.oldestWaitingMinutes, lang),
-        }),
-      );
-    }
-
     const visit: string[] = [];
     if (n.homeVisits.next) {
       visit.push(
@@ -240,34 +225,6 @@ export class Overview {
     }
 
     return [
-      {
-        id: "paymentReviews",
-        icon: "pi pi-credit-card",
-        tone:
-          n.paymentReviews.lateCount > 0
-            ? "danger"
-            : n.paymentReviews.count > 0
-              ? "warning"
-              : "neutral",
-        title: this.t("OVERVIEW.METRIC.PAYMENT_REVIEWS"),
-        sub: pay.join(" · "),
-        count: n.paymentReviews.count,
-        countText: count(n.paymentReviews.count, lang),
-        link: this.link(BOOKING, "/main/bookings/payment-reviews"),
-      },
-      {
-        id: "refunds",
-        icon: "pi pi-replay",
-        tone: n.refunds.count > 0 ? "warning" : "neutral",
-        title: this.t("OVERVIEW.METRIC.REFUNDS"),
-        sub: this.t("OVERVIEW.ACTION.REFUNDS_TO_SEND", {
-          count: count(n.refunds.count, lang),
-          amount: this.moneyText(n.refunds.amount, lang, currency),
-        }),
-        count: n.refunds.count,
-        countText: count(n.refunds.count, lang),
-        link: this.link(BOOKING, "/main/bookings", { refundStatus: 0 }),
-      },
       {
         id: "cardRefundIssues",
         icon: "pi pi-credit-card",
@@ -304,10 +261,10 @@ export class Overview {
     ];
   });
 
-  /** Payment reviews, refunds and low ratings are all at 0: nothing is waiting for the team. */
+  /** Failed refunds and low ratings are both at 0: nothing is waiting for the team. */
   protected readonly allClear = computed(() => {
     const n = this.overview()?.needsAction;
-    return !!n && n.paymentReviews.count === 0 && n.refunds.count === 0 && n.lowRatings.count === 0;
+    return !!n && n.cardRefundIssues.count === 0 && n.lowRatings.count === 0;
   });
 
   // ── 2 · Right now: one row per barber ────────────────
@@ -353,7 +310,6 @@ export class Overview {
       price: this.moneyText(b.totalPrice, lang, this.t("SERVICES.CURRENCY")),
       address: b.homeAddress,
       isLate: b.isLate,
-      pending: b.status === OverviewBookingStatus.PendingReview,
       canStart: b.canStart,
       link: this.bookingLink(b.bookingId),
     };

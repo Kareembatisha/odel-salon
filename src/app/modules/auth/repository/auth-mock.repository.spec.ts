@@ -37,24 +37,21 @@ describe("AuthMockRepository demo identities", () => {
     expect(data.user.fullName).toBe("Omar Khaled");
   });
 
-  it("signs manager@ in as the BranchManager, who can review payments and end sessions", async () => {
+  it("signs manager@ in as the BranchManager, who can manage bookings and end sessions", async () => {
     const data = await signIn("manager@odel.com");
 
     expect(data.role).toBe("BranchManager");
     expect(data.permissions).toEqual(MOCK_MANAGER_PERMISSIONS);
-    expect(data.permissions).toEqual(
-      expect.arrayContaining(["Booking.View", "Booking.Review", "Booking.Manage"]),
-    );
+    expect(data.permissions).toEqual(expect.arrayContaining(["Booking.View", "Booking.Manage"]));
     expect(data.user.fullName).toBe("Layla Hassan");
   });
 
-  it("signs receptionist@ in as a view-only user: sees bookings, can't review or end sessions", async () => {
+  it("signs receptionist@ in as a view-only user: sees bookings, can't end sessions", async () => {
     const data = await signIn("receptionist@odel.com");
 
     expect(data.role).toBe("Receptionist");
     expect(data.permissions).toEqual(MOCK_RECEPTIONIST_PERMISSIONS);
     expect(data.permissions).toContain("Booking.View");
-    expect(data.permissions).not.toContain("Booking.Review");
     expect(data.permissions).not.toContain("Booking.Manage");
     expect(data.user.fullName).toBe("Nour Elsayed");
   });

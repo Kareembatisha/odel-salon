@@ -27,7 +27,7 @@ const details = (): BookingDetails => ({
   homeLocation: null,
   items: [],
   payment: {
-    method: PaymentMethod.InstaPay,
+    method: PaymentMethod.Card,
     totalPrice: 340,
     subtotal: 340,
     couponCode: null,
@@ -35,11 +35,6 @@ const details = (): BookingDetails => ({
     pointsUsed: 0,
     pointsDiscount: 0,
     card: null,
-    proofUrl: null,
-    senderAccount: null,
-    senderPhone: null,
-    proofResubmitCount: 0,
-    newProofDeadlineAt: null,
   },
   customer: {
     fullName: "Ahmed Hassan",
@@ -50,17 +45,14 @@ const details = (): BookingDetails => ({
   },
   refund: null,
   cancellation: null,
-  rejectionReason: null,
   actions: {
     canComplete: true,
     canStart: false,
     canNoShow: true,
-    canMarkRefunded: false,
     canRetryCardRefund: false,
     canMarkCardRefunded: false,
     canCancel: false,
     canReassign: false,
-    canRequestNewProof: false,
   },
 });
 
@@ -288,39 +280,6 @@ describe("BookingDetailsService", () => {
       repo.reassignBarber = () => hold;
 
       service.reassignBarber(482, 8).subscribe();
-      expect(service.saving()).toBe(true);
-
-      hold.next(envelope<null>({ data: null }));
-      hold.complete();
-      expect(service.saving()).toBe(false);
-    });
-  });
-
-  describe("markRefunded", () => {
-    const run = () =>
-      new Promise<boolean>((resolve) => service.markRefunded(482).subscribe(resolve));
-
-    it("resolves true and toasts the localized message", async () => {
-      const spy = vi.fn(() => of(envelope<null>({ data: null })));
-      repo.markRefunded = spy;
-
-      expect(await run()).toBe(true);
-      expect(spy).toHaveBeenCalledWith(482);
-      expect(success).toHaveBeenCalledWith("BOOKINGS.REFUND_MARKED");
-    });
-
-    it("resolves false, with no toast, when it was already marked or has no refund (409)", async () => {
-      repo.markRefunded = () => throwError(() => ({ status: 409 }));
-
-      expect(await run()).toBe(false);
-      expect(success).not.toHaveBeenCalled();
-    });
-
-    it("counts as 'saving' while it runs", () => {
-      const hold = new Subject<ApiResponse<null>>();
-      repo.markRefunded = () => hold;
-
-      service.markRefunded(482).subscribe();
       expect(service.saving()).toBe(true);
 
       hold.next(envelope<null>({ data: null }));

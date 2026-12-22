@@ -86,14 +86,10 @@ export interface SettingsData {
   noShowAlertEnabled: boolean;
   /** Missed bookings before the alert. 1–100. */
   noShowAlertThreshold: number;
-  instaPayEnabled: boolean;
-  walletsEnabled: boolean;
   /** Card payments (Visa / Mastercard / Meeza) via Paymob. */
   cardEnabled: boolean;
-  /** READ-ONLY (never sent): the Paymob keys are set up on the server. */
-  cardGatewayConfigured: boolean;
-  /** After this the payment shows as "late"; nothing is cancelled. Card payments never enter review. 1–1440. */
-  paymentReviewMinutes: number;
+  /** Mobile-wallet payments via Paymob. Both off = customers can only pay with points. */
+  walletEnabled: boolean;
   /** UTC ISO of the last save (the "All saved" badge); null if never saved. */
   updatedAt: string | null;
 }
@@ -101,7 +97,7 @@ export interface SettingsData {
 /** What the page edits: the settings without the read-only fields, reasons possibly new. */
 export type SettingsDraft = Omit<
   SettingsData,
-  "cancellationCutoffMinutes" | "cardGatewayConfigured" | "updatedAt" | "cancelReasons"
+  "cancellationCutoffMinutes" | "updatedAt" | "cancelReasons"
 > & { cancelReasons: CancelReasonDraft[] };
 
 /** PUT /settings — every field, every time (the whole page). */
@@ -130,7 +126,6 @@ export const SETTINGS_LIMITS = {
   pointsDiscountPercent: { min: 1, max: 100 },
   reviewRequestDelayMinutes: { min: 0, max: 1440 },
   noShowAlertThreshold: { min: 1, max: 100 },
-  paymentReviewMinutes: { min: 1, max: 1440 },
   cancelReasons: { minCount: 1, maxCount: 10, nameMaxLength: 50 },
   /** Per field of the policies (the server answers 400 above it). */
   policyMaxLength: 200_000,

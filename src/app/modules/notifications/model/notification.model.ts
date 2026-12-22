@@ -5,29 +5,23 @@
  */
 
 /**
- * The 9 kinds of notification the server sends, each gated behind a permission and each with its
+ * The 5 kinds of notification the server sends, each gated behind a permission and each with its
  * own navigation target once clicked:
  *
- * | type | name                     | permission          | opens                              |
- * |------|--------------------------|----------------------|-------------------------------------|
- * | 0    | PaymentReviewNeeded      | Booking.Review       | the booking (`bookingId`)            |
- * | 1    | NewPaymentProof          | Booking.Review       | the booking (`bookingId`)            |
- * | 2    | PaymentReviewLate        | Booking.Review       | the booking (`bookingId`)            |
- * | 3    | CardBookingConfirmed     | Booking.View         | the booking (`bookingId`)            |
- * | 4    | BookingCancelledByCustomer | Booking.View       | the booking (`bookingId`)            |
- * | 5    | BookingExpiredUnreviewed | Booking.Manage       | the booking (`bookingId`)            |
- * | 6    | CardRefundFailed         | Booking.Manage       | the booking (`cardPaymentId` is what the
- * |      |                          |                      | retry-refund / mark-refunded actions on it use) |
- * | 7    | LowRating                | Review.View          | the booking, or the Reviews page when there's no `bookingId` |
- * | 8    | NewSupportMessage        | SupportMessage.View  | the Support inbox (`supportMessageId`) |
+ * | type | name                       | permission          | opens                              |
+ * |------|----------------------------|----------------------|-------------------------------------|
+ * | 3    | NewBooking                 | Booking.View         | the booking (`bookingId`) — every confirmed booking |
+ * | 4    | BookingCancelledByCustomer | Booking.View         | the booking (`bookingId`)            |
+ * | 6    | CardRefundFailed           | Booking.Manage       | the booking (`cardPaymentId` is what the
+ * |      | ("Refund needs action")    |                      | retry-refund / mark-refunded actions on it use); card AND wallet |
+ * | 7    | LowRating                  | Review.View          | the booking, or the Reviews page when there's no `bookingId` |
+ * | 8    | NewSupportMessage          | SupportMessage.View  | the Support inbox (`supportMessageId`) |
+ *
+ * (0, 1, 2 and 5 — the old payment-review types — no longer exist.)
  */
 export enum NotificationType {
-  PaymentReviewNeeded = 0,
-  NewPaymentProof = 1,
-  PaymentReviewLate = 2,
-  CardBookingConfirmed = 3,
+  NewBooking = 3,
   BookingCancelledByCustomer = 4,
-  BookingExpiredUnreviewed = 5,
   CardRefundFailed = 6,
   LowRating = 7,
   NewSupportMessage = 8,

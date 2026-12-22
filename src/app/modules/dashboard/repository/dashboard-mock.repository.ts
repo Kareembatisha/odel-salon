@@ -104,26 +104,8 @@ export class DashboardMockRepository implements IDashboardRepository {
           canStart: true,
           homeAddress: null,
         },
-        {
-          bookingId: 1314,
-          bookingNumber: "OD-001314",
-          status: OverviewBookingStatus.PendingReview,
-          type: OverviewBookingType.Vip,
-          customerName: "Sherif Nabil",
-          barberId: 4,
-          barberName: "Karim",
-          items: [name("Full Care package", "باقة العناية الكاملة")],
-          startAt: at("20:20"),
-          totalPrice: 480,
-          pointsUsed: 400,
-          isLate: false,
-          canStart: false,
-          homeAddress: null,
-        },
       ],
       needsAction: {
-        paymentReviews: { count: 5, lateCount: 2, oldestWaitingMinutes: 39, targetMinutes: 30 },
-        refunds: { count: 3, amount: 376 },
         cardRefundIssues,
         lowRatings: { count: 2, days: 7 },
         homeVisits: {
@@ -172,7 +154,6 @@ export class DashboardMockRepository implements IDashboardRepository {
   getCounters(): Observable<ApiResponse<OverviewCounters>> {
     return mockReply<OverviewCounters>({
       todayBookingsCount: 42,
-      paymentReviewsCount: 5,
       cardRefundIssuesCount: this.cardRefundIssues().count,
       lowRatingsCount: 2,
     });

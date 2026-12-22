@@ -44,18 +44,12 @@ const TYPE_SHARE: Record<BookingType, number> = {
   [BookingType.Vip]: 0.29,
   [BookingType.Home]: 0.09,
 };
-/** In the contract's fixed order: InstaPay, MobileWallet, Card, Points. */
-const PAYMENT_METHOD_ORDER = [
-  PaymentMethod.InstaPay,
-  PaymentMethod.MobileWallet,
-  PaymentMethod.Card,
-  PaymentMethod.Points,
-];
+/** In the contract's fixed order: Card, Wallet, Points. */
+const PAYMENT_METHOD_ORDER = [PaymentMethod.Card, PaymentMethod.Wallet, PaymentMethod.Points];
 const PAYMENT_METHOD_SHARE: Record<PaymentMethod, number> = {
-  [PaymentMethod.InstaPay]: 0.45,
-  [PaymentMethod.MobileWallet]: 0.22,
-  [PaymentMethod.Card]: 0.23,
-  [PaymentMethod.Points]: 0.1,
+  [PaymentMethod.Card]: 0.55,
+  [PaymentMethod.Wallet]: 0.33,
+  [PaymentMethod.Points]: 0.12,
 };
 /** Average income of one completed booking, and the no-show fee. */
 const AVG_TICKET = 210;
@@ -209,8 +203,8 @@ function paymentMethodShares(stats: Stats): PaymentMethodShare[] {
   const diff = stats.bookings - counts.reduce((a, b) => a + b, 0);
   if (counts.length) counts[counts.indexOf(Math.max(...counts))] += diff;
 
-  const revenues = PAYMENT_METHOD_ORDER.map((m) =>
-    Math.round(stats.revenue * PAYMENT_METHOD_SHARE[m] * 100) / 100,
+  const revenues = PAYMENT_METHOD_ORDER.map(
+    (m) => Math.round(stats.revenue * PAYMENT_METHOD_SHARE[m] * 100) / 100,
   );
   const revenueDiff = Math.round((stats.revenue - revenues.reduce((a, b) => a + b, 0)) * 100) / 100;
   if (revenues.length) revenues[revenues.indexOf(Math.max(...revenues))] += revenueDiff;

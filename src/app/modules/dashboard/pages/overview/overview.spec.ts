@@ -87,7 +87,7 @@ function data(over: Partial<OverviewData> = {}): OverviewData {
       {
         bookingId: 1314,
         bookingNumber: "OD-001314",
-        status: OverviewBookingStatus.PendingReview,
+        status: OverviewBookingStatus.Confirmed,
         type: OverviewBookingType.Vip,
         customerName: "Sherif Nabil",
         barberId: 4,
@@ -102,8 +102,6 @@ function data(over: Partial<OverviewData> = {}): OverviewData {
       },
     ],
     needsAction: {
-      paymentReviews: { count: 5, lateCount: 2, oldestWaitingMinutes: 39, targetMinutes: 30 },
-      refunds: { count: 3, amount: 376 },
       cardRefundIssues: { count: 1, amount: 95 },
       lowRatings: { count: 2, days: 7 },
       homeVisits: { count: 0, next: null },
@@ -232,7 +230,7 @@ describe("Overview", () => {
 
     expect(
       Array.from(el().querySelectorAll(".chip__count")).map((c) => c.textContent?.trim()),
-    ).toEqual(["٥", "٣", "١", "٢"]);
+    ).toEqual(["١", "٢"]);
     expect(el().querySelector(".hours")?.textContent).toMatch(/[٠-٩]/);
     // No Western digit is left in a number the page formats itself (booking numbers are codes).
     const formatted =
@@ -245,22 +243,18 @@ describe("Overview", () => {
   it("puts what is waiting first, each item opening its page with the filters", async () => {
     await open();
 
-    expect(el().querySelectorAll(".attention .chip")).toHaveLength(4);
+    expect(el().querySelectorAll(".attention .chip")).toHaveLength(2);
     expect(hrefs(".attention a.chip")).toEqual([
-      "/main/bookings/payment-reviews?branchId=1",
-      "/main/bookings?branchId=1&refundStatus=0",
       "/main/bookings/card-refunds?branchId=1",
       "/main/reviews?branchId=1&lowRatingOnly=true",
     ]);
-    // Late payment reviews make that chip the red one.
+    // Failed refunds make that chip the red one.
     expect(el().querySelector(".attention .chip")?.className).toContain("chip--danger");
   });
 
   it("folds the strip into one calm line when nothing is waiting", async () => {
     current = data({
       needsAction: {
-        paymentReviews: { count: 0, lateCount: 0, oldestWaitingMinutes: null, targetMinutes: 30 },
-        refunds: { count: 0, amount: 0 },
         cardRefundIssues: { count: 0, amount: 0 },
         lowRatings: { count: 0, days: 7 },
         homeVisits: { count: 0, next: null },
@@ -311,7 +305,7 @@ describe("Overview", () => {
     expect(ready.disabled).toBe(false);
     expect(notReady.disabled).toBe(true);
     expect(text()).toContain("Ready to start");
-    expect(text()).toContain("Awaiting payment review");
+    expect(text()).toContain("Not ready");
 
     ready.click();
     expect(bookings.start).toHaveBeenCalledWith(1310);

@@ -121,13 +121,4 @@ describe("BookingApiRepository", () => {
     expect(req.request.params.has("branchId")).toBe(false);
     req.flush({});
   });
-
-  it("PATCH /bookings/{id}/refund with no body", () => {
-    repo.markRefunded(476).subscribe();
-
-    const req = http.expectOne(`${URL}/476/refund`);
-    expect(req.request.method).toBe("PATCH");
-    expect(req.request.body).toBeNull();
-    req.flush({});
-  });
 });

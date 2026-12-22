@@ -195,19 +195,9 @@ export const MAIN_ROUTES: Routes = [
     loadComponent: () =>
       import("./reviews/pages/reviews-list/reviews-list").then((m) => m.ReviewsList),
   },
-  // Declared BEFORE `bookings/:id`, or `:id` would swallow "payment-reviews".
-  {
-    path: "bookings/payment-reviews",
-    canActivate: [permissionGuard],
-    data: {
-      permission: PERMISSIONS.Booking.View,
-      breadcrumb: ["LAYOUT.NAV.BOOKINGS", "PAYMENT_REVIEWS.BREADCRUMB"],
-    },
-    loadComponent: () =>
-      import("./payment-reviews/pages/payment-reviews/payment-reviews").then(
-        (m) => m.PaymentReviewsPage,
-      ),
-  },
+  // The payment-review queue is gone (online payments confirm the booking by themselves): an old
+  // bookmark lands on the bookings list. Declared BEFORE `bookings/:id`, or `:id` would swallow it.
+  { path: "bookings/payment-reviews", redirectTo: "bookings", pathMatch: "full" },
   // Declared BEFORE `bookings/:id`, or `:id` would swallow "card-refunds".
   {
     path: "bookings/card-refunds",

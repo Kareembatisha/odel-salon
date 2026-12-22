@@ -16,7 +16,7 @@
  */
 const SPEC = {
   Overview: ["View"],
-  Booking: ["View", "Review", "Manage"],
+  Booking: ["View", "Manage"],
   Customer: ["View"],
   Branch: ["View", "Create", "Edit", "Delete"],
   Service: ["View", "Create", "Edit", "Delete"],

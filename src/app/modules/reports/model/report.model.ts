@@ -141,7 +141,7 @@ export interface BookingTypeShare {
   percent: number;
 }
 
-/** Always four, in the order InstaPay, MobileWallet, Card, Points (count/revenue 0 when none). */
+/** Always three, in the order Card, Wallet, Points (count/revenue 0 when none). */
 export interface PaymentMethodShare {
   method: PaymentMethod;
   revenue: number;

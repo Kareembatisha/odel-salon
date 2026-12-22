@@ -12,7 +12,6 @@ import {
   BookingType,
   BookingsQuery,
   PaymentMethod,
-  RefundStatus,
 } from "../model/booking.model";
 import { BOOKING_REPOSITORY } from "../repository/booking.repository";
 import { BOOKINGS_PAGE_SIZE, BookingsService } from "./bookings.service";
@@ -28,7 +27,7 @@ function item(id: number): BookingListItem {
     type: BookingType.Regular,
     status: BookingStatus.Confirmed,
     isInProgress: false,
-    payment: { method: PaymentMethod.InstaPay, totalPrice: 200 },
+    payment: { method: PaymentMethod.Card, totalPrice: 200 },
     refund: null,
   };
 }
@@ -41,7 +40,7 @@ function meta(over: Partial<PaginationMeta> = {}): PaginationMeta {
     totalCount: 0,
     hasPreviousPage: false,
     hasNextPage: false,
-    additionalData: { todayCount: 13, refundWaitingCount: 6 },
+    additionalData: { todayCount: 13 },
     ...over,
   };
 }
@@ -125,7 +124,7 @@ describe("BookingsService", () => {
 
       expect(service.bookings().map((b) => b.id)).toEqual([1, 2]);
       expect(service.totalCount()).toBe(2);
-      expect(service.counters()).toEqual({ todayCount: 13, refundWaitingCount: 6 });
+      expect(service.counters()).toEqual({ todayCount: 13 });
       expect(service.loading()).toBe(false);
       expect(service.hasError()).toBe(false);
     });
@@ -178,7 +177,7 @@ describe("BookingsService", () => {
         statuses: [BookingStatus.Cancelled],
         dateFrom: "2026-11-01",
         dateTo: "2026-11-30",
-        refundStatus: RefundStatus.Waiting,
+        paymentMethods: [PaymentMethod.Wallet],
         search: "ahmed",
       });
       service.setPage(3);
@@ -229,7 +228,7 @@ describe("BookingsService", () => {
 
       service.initialize();
 
-      expect(service.counters()).toEqual({ todayCount: 13, refundWaitingCount: 6 });
+      expect(service.counters()).toEqual({ todayCount: 13 });
     });
   });
 
@@ -245,7 +244,7 @@ describe("BookingsService", () => {
         statuses: [BookingStatus.Confirmed],
         dateFrom: "2026-11-01",
         dateTo: "2026-11-30",
-        refundStatus: RefundStatus.Waiting,
+        paymentMethods: [PaymentMethod.Wallet],
         search: "ahmed",
       });
 
@@ -259,7 +258,7 @@ describe("BookingsService", () => {
         statuses: [BookingStatus.Confirmed],
         dateFrom: "2026-11-01",
         dateTo: "2026-11-30",
-        refundStatus: RefundStatus.Waiting,
+        paymentMethods: [PaymentMethod.Wallet],
         search: "ahmed",
       });
       expect(service.tab()).toBe(BookingTab.Upcoming);
@@ -275,10 +274,10 @@ describe("BookingsService", () => {
       expect(bookings.last).toMatchObject({ search: "x", barberId: 11 });
     });
 
-    it("sends a zero-valued filter (refund Waiting = 0) — it is a value, not 'unset'", () => {
-      service.setFilters({ refundStatus: RefundStatus.Waiting });
+    it("sends a zero-valued filter (payment method Card = 0) — it is a value, not 'unset'", () => {
+      service.setFilters({ paymentMethods: [PaymentMethod.Card] });
 
-      expect(bookings.last.refundStatus).toBe(0);
+      expect(bookings.last.paymentMethods).toEqual([0]);
     });
 
     it("changes tab through setTab", () => {
@@ -316,16 +315,11 @@ describe("BookingsService", () => {
 
     it("keeps the counters while the user filters (they don't depend on the filters)", () => {
       bookings.respond = () =>
-        of(
-          ok(
-            [item(1)],
-            meta({ totalCount: 1, additionalData: { todayCount: 13, refundWaitingCount: 6 } }),
-          ),
-        );
+        of(ok([item(1)], meta({ totalCount: 1, additionalData: { todayCount: 13 } })));
 
       service.setFilters({ search: "x" });
 
-      expect(service.counters()).toEqual({ todayCount: 13, refundWaitingCount: 6 });
+      expect(service.counters()).toEqual({ todayCount: 13 });
     });
   });
 

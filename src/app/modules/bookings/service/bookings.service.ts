@@ -252,7 +252,6 @@ export class BookingsService {
       couponId,
       statuses: preset?.statuses,
       type: preset?.type,
-      refundStatus: preset?.refundStatus,
     };
   }
 
@@ -272,7 +271,7 @@ export class BookingsService {
       !!q.statuses?.length ||
       !!q.dateFrom ||
       !!q.dateTo ||
-      q.refundStatus !== undefined ||
+      !!q.paymentMethods?.length ||
       !!q.search;
 
     this._query.set(this.freshQuery(customerId, couponId, preset));

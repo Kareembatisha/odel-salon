@@ -42,10 +42,6 @@ export class BookingApiRepository implements IBookingRepository {
     return this.http.patch<ApiResponse<null>>(`${this.url}/${id}/cancel`, { reason });
   }
 
-  markRefunded(id: number): Observable<ApiResponse<null>> {
-    return this.http.patch<ApiResponse<null>>(`${this.url}/${id}/refund`, null);
-  }
-
   markNoShow(id: number): Observable<ApiResponse<null>> {
     return this.http.patch<ApiResponse<null>>(`${this.url}/${id}/no-show`, null);
   }

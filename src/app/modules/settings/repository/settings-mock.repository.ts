@@ -28,7 +28,6 @@ const MESSAGES: Record<string, (p?: Record<string, number>) => string> = {
   INVALID_OPTION: () => "Not an accepted value",
   WINDOW_ONLY_TODAY: () => "Only same-day booking (1 day) is available for now",
   NOTICE_BELOW_CUTOFF: () => "Minimum notice can't be shorter than the customer cancellation time",
-  PAYMENT_REQUIRED: () => "At least one payment method must stay enabled",
   REASONS_COUNT: (p) => `Add between ${p?.["min"]} and ${p?.["max"]} reasons`,
   REASONS_DUPLICATE: () => "Reason names must be unique",
 };
@@ -69,7 +68,6 @@ export class SettingsMockRepository implements ISettingsRepository {
       ...payload,
       // the read-only values and the discount value (ignored when there is no limit)
       cancellationCutoffMinutes: current.cancellationCutoffMinutes,
-      cardGatewayConfigured: current.cardGatewayConfigured,
       pointsDiscountLimitValue:
         payload.pointsDiscountLimit === PointsDiscountLimit.None
           ? null

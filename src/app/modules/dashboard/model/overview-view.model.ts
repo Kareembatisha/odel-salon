@@ -54,7 +54,6 @@ export interface NextVm {
   price: string;
   address: string | null;
   isLate: boolean;
-  pending: boolean;
   canStart: boolean;
   link: Link | null;
 }

@@ -4,7 +4,7 @@ import { Observable, firstValueFrom } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "../../../../assets/i18n/en.json";
-import { bookingTotal } from "@core/mock/mock-bookings";
+import { bookingTotal, isManualRefundOnly } from "@core/mock/mock-bookings";
 import { MockBooking, MockDb } from "@core/mock/mock-db";
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
@@ -13,6 +13,7 @@ import {
   BookingStatus,
   BookingTab,
   BookingType,
+  CardPaymentStatus,
   PaymentMethod,
   RefundStatus,
 } from "../model/booking.model";
@@ -75,8 +76,8 @@ describe("BookingMockRepository", () => {
       expect(res.meta).toMatchObject({
         currentPage: 1,
         pageSize: 4,
-        totalPages: 4,
-        totalCount: 16,
+        totalPages: 3,
+        totalCount: 11,
         hasPreviousPage: false,
         hasNextPage: true,
       });
@@ -85,10 +86,10 @@ describe("BookingMockRepository", () => {
     });
 
     it("serves the last page with what is left", async () => {
-      const res = await settle(repo.getBookings({ pageNumber: 4, pageSize: 4, branchId: 1 }));
+      const res = await settle(repo.getBookings({ pageNumber: 3, pageSize: 4, branchId: 1 }));
 
-      expect(res.data).toHaveLength(4);
-      expect(res.meta).toMatchObject({ currentPage: 4, hasPreviousPage: true, hasNextPage: false });
+      expect(res.data).toHaveLength(3);
+      expect(res.meta).toMatchObject({ currentPage: 3, hasPreviousPage: true, hasNextPage: false });
     });
 
     it("clamps the page size to 100 and to at least 1", async () => {
@@ -96,16 +97,13 @@ describe("BookingMockRepository", () => {
       expect((await page({ pageSize: 0 })).meta!.pageSize).toBe(1);
     });
 
-    it("gives the Today and Waiting counters of the selected branch", async () => {
+    it("gives the Today counter of the selected branch", async () => {
       const res = await page();
       const inBranch = db.bookings.filter((b) => b.branchId === 1);
 
       expect(res.meta!.additionalData).toEqual({
         todayCount: inBranch.filter((b) => b.startAt.startsWith(TODAY)).length,
-        refundWaitingCount: inBranch.filter((b) => b.refund?.status === RefundStatus.Waiting)
-          .length,
       });
-      expect(res.meta!.additionalData).toEqual({ todayCount: 11, refundWaitingCount: 4 });
     });
 
     it("does not let the other filters or the search move the counters", async () => {
@@ -123,7 +121,7 @@ describe("BookingMockRepository", () => {
 
     it("counts another branch on its own, and every branch when none is selected", async () => {
       expect((await page({ branchId: 2 })).meta!.totalCount).toBe(0); // the seed has none there
-      expect((await page({ branchId: undefined })).meta!.totalCount).toBe(16);
+      expect((await page({ branchId: undefined })).meta!.totalCount).toBe(11);
       expect((await page({ branchId: 2 })).meta!.additionalData).toMatchObject({
         todayCount: db.bookings.filter((b) => b.branchId === 2 && b.startAt.startsWith(TODAY))
           .length,
@@ -135,25 +133,17 @@ describe("BookingMockRepository", () => {
     it("Today: the branch's bookings of today, soonest first", async () => {
       const res = await page({ tab: BookingTab.Today });
 
-      expect(res.data).toHaveLength(11);
+      expect(res.data).toHaveLength(db.bookings.filter((b) => b.startAt.startsWith(TODAY)).length);
       expect(res.data!.every((b) => b.startAt.startsWith(TODAY))).toBe(true);
       const starts = res.data!.map((b) => b.startAt);
       expect(starts).toEqual([...starts].sort());
     });
 
-    it("Upcoming: pending / confirmed / payment-rejected bookings that haven't ended, soonest first", async () => {
+    it("Upcoming: Confirmed bookings that haven't ended, soonest first", async () => {
       const res = await page({ tab: BookingTab.Upcoming });
 
-      expect(res.data).toHaveLength(7); // 2 waiting + 3 confirmed + 1 in progress + 1 payment-rejected
-      expect(
-        res.data!.every((b) =>
-          [
-            BookingStatus.PendingReview,
-            BookingStatus.Confirmed,
-            BookingStatus.PaymentRejected,
-          ].includes(b.status),
-        ),
-      ).toBe(true);
+      expect(res.data).toHaveLength(5); // 3 to come + 1 in progress + 1 paid with points
+      expect(res.data!.every((b) => b.status === BookingStatus.Confirmed)).toBe(true);
       const starts = res.data!.map((b) => b.startAt);
       expect(starts).toEqual([...starts].sort());
     });
@@ -162,11 +152,11 @@ describe("BookingMockRepository", () => {
       const past = await page({ tab: BookingTab.Past });
       const upcoming = await page({ tab: BookingTab.Upcoming });
 
-      expect(past.data).toHaveLength(9);
-      expect(past.data!.length + upcoming.data!.length).toBe(16);
+      expect(past.data).toHaveLength(6);
+      expect(past.data!.length + upcoming.data!.length).toBe(11);
       const starts = past.data!.map((b) => b.startAt);
       expect(starts).toEqual([...starts].sort().reverse());
-      expect(past.data!.some((b) => b.status === BookingStatus.Rejected)).toBe(true);
+      expect(past.data!.some((b) => b.status === BookingStatus.Cancelled)).toBe(true);
     });
 
     it("treats the default tab as All", async () => {
@@ -202,10 +192,10 @@ describe("BookingMockRepository", () => {
       ).toBe(true);
     });
 
-    it("filters by status 0 (PendingReview) — zero is a real value", async () => {
-      const res = await page({ statuses: [BookingStatus.PendingReview] });
+    it("filters by one status", async () => {
+      const res = await page({ statuses: [BookingStatus.Confirmed] });
 
-      expect(res.data).toHaveLength(2);
+      expect(res.data).toHaveLength(5);
     });
 
     it("filters by an inclusive date range", async () => {
@@ -237,15 +227,20 @@ describe("BookingMockRepository", () => {
       );
     });
 
-    it("filters by refund status; 0 (Waiting) is a filter, not 'all'", async () => {
-      const waiting = await page({ refundStatus: RefundStatus.Waiting });
-      const sent = await page({ refundStatus: RefundStatus.Sent });
+    it("filters by payment method; 0 (Card) is a filter, not 'all'", async () => {
+      const count = (m: PaymentMethod) => db.bookings.filter((b) => b.paymentMethod === m).length;
+      const card = await page({ paymentMethods: [PaymentMethod.Card] });
+      const wallet = await page({ paymentMethods: [PaymentMethod.Wallet] });
+      const points = await page({ paymentMethods: [PaymentMethod.Points] });
+      const two = await page({ paymentMethods: [PaymentMethod.Card, PaymentMethod.Wallet] });
 
-      expect(waiting.data).toHaveLength(4);
-      expect(waiting.data!.every((b) => b.refund?.status === RefundStatus.Waiting)).toBe(true);
-      expect(sent.data!.length).toBeGreaterThan(0);
-      expect(sent.data!.every((b) => b.refund?.status === RefundStatus.Sent)).toBe(true);
-      expect((await page()).data!.length).toBe(16);
+      expect(card.data).toHaveLength(count(PaymentMethod.Card));
+      expect(card.data!.every((b) => b.payment.method === PaymentMethod.Card)).toBe(true);
+      expect(wallet.data).toHaveLength(count(PaymentMethod.Wallet));
+      expect(points.data).toHaveLength(count(PaymentMethod.Points));
+      expect(two.data).toHaveLength(count(PaymentMethod.Card) + count(PaymentMethod.Wallet));
+      expect(card.data!.length).toBeGreaterThan(0);
+      expect((await page()).data!.length).toBe(11);
     });
 
     it("combines filters (all of them must match)", async () => {
@@ -291,7 +286,7 @@ describe("BookingMockRepository", () => {
 
     it("returns nothing for a term that matches nothing, and ignores a blank one", async () => {
       expect((await page({ search: "zzzzzz" })).data).toEqual([]);
-      expect((await page({ search: "   " })).data).toHaveLength(16);
+      expect((await page({ search: "   " })).data).toHaveLength(11);
     });
   });
 
@@ -304,7 +299,7 @@ describe("BookingMockRepository", () => {
         id: 401,
         bookingNumber: "OD-000401",
         type: BookingType.Regular,
-        status: BookingStatus.PendingReview,
+        status: BookingStatus.Confirmed,
         isInProgress: false,
         refund: null,
       });
@@ -421,22 +416,41 @@ describe("BookingMockRepository", () => {
     it("offers 'End session' only to a booking that is Confirmed and has started", async () => {
       const started = (await settle(repo.getBookingById(403))).data!;
       const future = (await settle(repo.getBookingById(402))).data!;
-      const pending = (await settle(repo.getBookingById(401))).data!;
+      const done = (await settle(repo.getBookingById(404))).data!;
 
       expect(started.actions.canComplete).toBe(true);
       expect(future.actions.canComplete).toBe(false);
-      expect(pending.actions.canComplete).toBe(false);
+      expect(done.actions.canComplete).toBe(false);
     });
 
-    it("offers 'Refund sent' only while a refund is still owed", async () => {
-      const owed = first((b) => b.refund?.status === RefundStatus.Waiting);
-      const sent = first((b) => b.refund?.status === RefundStatus.Sent);
+    it("offers the refund actions only for a failed online refund — a manual-only wallet gets no retry", async () => {
+      const card = (await settle(repo.getBookingById(411))).data!;
+      const wallet = (await settle(repo.getBookingById(407))).data!;
+      const refunded = (await settle(repo.getBookingById(406))).data!;
 
-      expect((await settle(repo.getBookingById(owed.id))).data!.actions.canMarkRefunded).toBe(true);
-      expect((await settle(repo.getBookingById(sent.id))).data!.actions.canMarkRefunded).toBe(
-        false,
-      );
-      expect((await settle(repo.getBookingById(403))).data!.actions.canMarkRefunded).toBe(false);
+      expect(card.payment.card).toMatchObject({ status: CardPaymentStatus.RefundFailed });
+      expect(card.actions).toMatchObject({ canRetryCardRefund: true, canMarkCardRefunded: true });
+      expect(wallet.payment.card).toMatchObject({ status: CardPaymentStatus.RefundFailed });
+      expect(wallet.actions).toMatchObject({
+        canRetryCardRefund: false,
+        canMarkCardRefunded: true,
+      });
+      expect(refunded.actions).toMatchObject({
+        canRetryCardRefund: false,
+        canMarkCardRefunded: false,
+      });
+      expect(isManualRefundOnly(first((b) => b.id === 407))).toBe(true);
+    });
+
+    it("shows a wallet payment with its type and last digits in the card section", async () => {
+      const d = (await settle(repo.getBookingById(402))).data!;
+
+      expect(d.payment.method).toBe(PaymentMethod.Wallet);
+      expect(d.payment.card).toMatchObject({
+        cardBrand: "VodafoneCash",
+        status: CardPaymentStatus.Paid,
+      });
+      expect(d.payment.card!.cardLast4).toMatch(/^\d{4}$/);
     });
 
     it("answers a status:false 404 body (no toast) when the booking doesn't exist", async () => {
@@ -478,7 +492,7 @@ describe("BookingMockRepository", () => {
     });
 
     it("answers 409 when the booking isn't Confirmed", async () => {
-      for (const id of [401, 406]) {
+      for (const id of [404, 406]) {
         const error = await failure(repo.startBooking(id));
         expect(error.status).toBe(409);
         expect(error.message).toBe("This action isn’t allowed for the booking’s current status.");
@@ -531,13 +545,13 @@ describe("BookingMockRepository", () => {
     });
 
     it("answers 409 when the booking isn't Confirmed", async () => {
-      for (const id of [401, 406]) {
-        // 401 is waiting for a review, 406 is already completed
+      for (const id of [404, 406]) {
+        // 404 is already completed, 406 was cancelled
         const error = await failure(repo.completeBooking(id));
         expect(error.status).toBe(409);
         expect(error.message).toBe("This action isn’t allowed for the booking’s current status.");
       }
-      expect(first((b) => b.id === 401).status).toBe(BookingStatus.PendingReview);
+      expect(first((b) => b.id === 404).status).toBe(BookingStatus.Completed);
     });
 
     it("answers 404 for a booking that doesn't exist", async () => {
@@ -564,7 +578,7 @@ describe("BookingMockRepository", () => {
   });
 
   describe("cancelBooking (by the branch)", () => {
-    it("cancels a pending booking: Cancelled, a full refund owed, and who / why on record", async () => {
+    it("cancels a card booking: Cancelled, the full amount goes back to the card at once, and who / why is on record", async () => {
       const total = bookingTotal(first((b) => b.id === 401));
 
       const res = await settle(repo.cancelBooking(401, "  The barber is sick  "));
@@ -577,10 +591,11 @@ describe("BookingMockRepository", () => {
       const stored = first((b) => b.id === 401);
       expect(stored.status).toBe(BookingStatus.Cancelled);
       expect(stored.refund).toEqual({
-        status: RefundStatus.Waiting,
+        status: RefundStatus.Sent,
         amount: total,
         feeAmount: null,
       });
+      expect(stored.cardPayment).toMatchObject({ status: CardPaymentStatus.Refunded });
       expect(stored.cancellation).toMatchObject({
         cancelledByBranch: true,
         reason: null,
@@ -588,7 +603,15 @@ describe("BookingMockRepository", () => {
       });
       const d = (await settle(repo.getBookingById(401))).data!;
       expect(d.cancellation?.cancelledByName).toBeTruthy();
-      expect(d.actions).toMatchObject({ canCancel: false, canMarkRefunded: true });
+      expect(d.actions).toMatchObject({ canCancel: false, canMarkCardRefunded: false });
+    });
+
+    it("cancels a wallet booking the same way", async () => {
+      await settle(repo.cancelBooking(402, "Branch closed"));
+
+      const stored = first((b) => b.id === 402);
+      expect(stored.status).toBe(BookingStatus.Cancelled);
+      expect(stored.cardPayment).toMatchObject({ status: CardPaymentStatus.Refunded });
     });
 
     it("also cancels a booking that is in progress", async () => {
@@ -597,19 +620,11 @@ describe("BookingMockRepository", () => {
       expect(first((b) => b.id === 403).status).toBe(BookingStatus.Cancelled);
     });
 
-    it("adds to the refund-waiting counter", async () => {
-      const before = (await page()).meta!.additionalData!["refundWaitingCount"] as number;
-
-      await settle(repo.cancelBooking(401, "Branch closed"));
-
-      expect((await page()).meta!.additionalData!["refundWaitingCount"]).toBe(before + 1);
-    });
-
     it("answers 400 for an empty or too long reason — and changes nothing", async () => {
       for (const reason of ["", "   ", "x".repeat(501)]) {
         expect((await failure(repo.cancelBooking(401, reason))).status).toBe(400);
       }
-      expect(first((b) => b.id === 401).status).toBe(BookingStatus.PendingReview);
+      expect(first((b) => b.id === 401).status).toBe(BookingStatus.Confirmed);
     });
 
     it("accepts a reason of exactly 500 characters", async () => {
@@ -618,8 +633,8 @@ describe("BookingMockRepository", () => {
       expect(first((b) => b.id === 401).status).toBe(BookingStatus.Cancelled);
     });
 
-    it("answers 409 when the booking isn't pending or confirmed", async () => {
-      const error = await failure(repo.cancelBooking(406, "Too late")); // completed
+    it("answers 409 when the booking isn't Confirmed", async () => {
+      const error = await failure(repo.cancelBooking(404, "Too late")); // completed
 
       expect(error.status).toBe(409);
       expect(error.message).toBe("This action isn’t allowed for the booking’s current status.");
@@ -645,75 +660,6 @@ describe("BookingMockRepository", () => {
     });
   });
 
-  describe("markRefunded", () => {
-    /** A cancelled booking with a refund still owed. */
-    const owed = async () => {
-      await settle(repo.cancelBooking(401, "Branch closed"));
-      return first((b) => b.id === 401);
-    };
-
-    it("records the refund as sent without changing the booking's status", async () => {
-      const booking = await owed();
-      expect(booking.refund!.status).toBe(RefundStatus.Waiting);
-
-      const res = await settle(repo.markRefunded(401));
-
-      expect(res).toMatchObject({
-        status: true,
-        message: "Booking Updated Successfully",
-        data: null,
-      });
-      expect(booking.refund!.status).toBe(RefundStatus.Sent);
-      expect(booking.status).toBe(BookingStatus.Cancelled);
-      expect((await settle(repo.getBookingById(401))).data!.actions.canMarkRefunded).toBe(false);
-    });
-
-    it("moves the booking out of the refund-waiting counter", async () => {
-      await owed();
-      const before = (await page()).meta!.additionalData!["refundWaitingCount"] as number;
-
-      await settle(repo.markRefunded(401));
-
-      expect((await page()).meta!.additionalData!["refundWaitingCount"]).toBe(before - 1);
-    });
-
-    it("works for a missed booking and an expired one", async () => {
-      await settle(repo.markNoShow(403));
-      await settle(repo.markRefunded(403));
-      expect(first((b) => b.id === 403).refund!.status).toBe(RefundStatus.Sent);
-
-      const expired = db.bookings.find(
-        (b) => b.status === BookingStatus.Expired && b.refund?.status === RefundStatus.Waiting,
-      );
-      if (expired) {
-        await settle(repo.markRefunded(expired.id));
-        expect(expired.refund!.status).toBe(RefundStatus.Sent);
-      }
-    });
-
-    it("answers 409 'already marked' the second time", async () => {
-      await owed();
-      await settle(repo.markRefunded(401));
-
-      const error = await failure(repo.markRefunded(401));
-
-      expect(error.status).toBe(409);
-      expect(error.message).toBe("This booking’s refund is already marked as paid.");
-    });
-
-    it("answers 409 for a booking whose status has no refund", async () => {
-      for (const id of [401, 402, 406]) {
-        const error = await failure(repo.markRefunded(id)); // pending, confirmed, completed
-        expect(error.status).toBe(409);
-        expect(error.message).toBe("This action isn’t allowed for the booking’s current status.");
-      }
-    });
-
-    it("answers 404 for a booking that doesn't exist", async () => {
-      expect((await failure(repo.markRefunded(999999))).status).toBe(404);
-    });
-  });
-
   describe("details carry the ids Change barber needs", () => {
     it("gives branch.id, barber.id and chair.id, and canReassign", async () => {
       const b = first((x) => x.id === 402);
@@ -727,7 +673,7 @@ describe("BookingMockRepository", () => {
     });
 
     it("canReassign follows the same rule as canCancel: open and not ended", async () => {
-      const completed = (await settle(repo.getBookingById(406))).data!;
+      const completed = (await settle(repo.getBookingById(404))).data!;
       expect(completed.actions).toMatchObject({ canCancel: false, canReassign: false });
 
       first((b) => b.id === 402).startAt = "2026-11-13T10:00:00"; // ended, not yet auto-completed
@@ -754,12 +700,12 @@ describe("BookingMockRepository", () => {
       expect(stored.status).toBe(BookingStatus.NoShow);
       const fee = Math.round(total * 20) / 100;
       expect(stored.refund).toEqual({
-        status: RefundStatus.Waiting,
+        status: RefundStatus.Sent, // a card goes back to the card at once
         amount: Math.round((total - fee) * 100) / 100,
         feeAmount: fee,
       });
       const d = (await settle(repo.getBookingById(403))).data!;
-      expect(d.actions).toMatchObject({ canComplete: false, canMarkRefunded: true });
+      expect(d.actions).toMatchObject({ canComplete: false, canMarkCardRefunded: false });
     });
 
     describe("follows Settings → Penalty after booking time", () => {
@@ -814,7 +760,7 @@ describe("BookingMockRepository", () => {
     });
 
     it("answers 409 when the booking isn't Confirmed", async () => {
-      for (const id of [401, 406]) {
+      for (const id of [404, 406]) {
         expect((await failure(repo.markNoShow(id))).status).toBe(409);
       }
     });
@@ -840,7 +786,7 @@ describe("BookingMockRepository", () => {
       return barber;
     }
 
-    it("moves a pending booking to a free barber of its branch (nothing else changes)", async () => {
+    it("moves a Confirmed booking to a free barber of its branch (nothing else changes)", async () => {
       const booking = first((b) => b.id === 401);
       const { startAt, chairId } = booking;
       const barber = freeBarber(booking.branchId);
@@ -853,7 +799,7 @@ describe("BookingMockRepository", () => {
         data: null,
       });
       expect(booking.barberId).toBe(barber.id);
-      expect(booking.status).toBe(BookingStatus.PendingReview);
+      expect(booking.status).toBe(BookingStatus.Confirmed);
       expect(booking.startAt).toBe(startAt);
       expect(booking.chairId).toBe(chairId);
       expect((await settle(repo.getBookingById(401))).data!.barber.fullName).toBe("Test Barber");
@@ -895,11 +841,11 @@ describe("BookingMockRepository", () => {
       }
     });
 
-    it("answers 409 when the booking isn't pending or confirmed, or has ended", async () => {
+    it("answers 409 when the booking isn't Confirmed, or has ended", async () => {
       const booking = first((b) => b.id === 401);
       const barber = freeBarber(booking.branchId);
 
-      expect((await failure(repo.reassignBarber(406, barber.id))).status).toBe(409); // completed
+      expect((await failure(repo.reassignBarber(404, barber.id))).status).toBe(409); // completed
 
       first((b) => b.id === 402).startAt = "2026-11-13T10:00:00"; // ended
       const error = await failure(
@@ -934,7 +880,6 @@ describe("BookingMockRepository", () => {
         branchId: 2,
         status: BookingStatus.Completed,
         startAt: "2026-11-12T10:00:00",
-        approvedAt: base.submittedAt,
       });
       return base.customerId;
     };
@@ -952,7 +897,6 @@ describe("BookingMockRepository", () => {
       expect(res.meta!.totalCount).toBe(2);
       expect(res.meta!.additionalData).toEqual({
         todayCount: mine.filter((b) => b.startAt.startsWith(TODAY)).length,
-        refundWaitingCount: 0,
       });
     });
 
@@ -986,18 +930,13 @@ describe("BookingMockRepository", () => {
   });
 
   describe("time moves on", () => {
-    it("expires an unreviewed booking at its start time and lists its refund", async () => {
-      vi.setSystemTime(new Date(NOW.getTime() + 120 * 60_000)); // 14:00 — #401 started at 13:30
+    it("never expires a booking by itself: an open Confirmed one stays Confirmed until it ends", async () => {
+      vi.setSystemTime(new Date(NOW.getTime() + 60 * 60_000)); // 13:00 — #401 starts 13:30
 
       const d = (await settle(repo.getBookingById(401))).data!;
 
-      expect(d.status).toBe(BookingStatus.Expired);
-      expect(d.refund).toEqual({
-        status: RefundStatus.Waiting,
-        amount: d.payment.totalPrice,
-        feeAmount: null,
-      });
-      expect(d.actions.canMarkRefunded).toBe(true);
+      expect(d.status).toBe(BookingStatus.Confirmed);
+      expect(d.refund).toBeNull();
     });
 
     it("completes an open Confirmed booking 2 hours after it ends", async () => {
@@ -1008,8 +947,8 @@ describe("BookingMockRepository", () => {
   });
 
   describe("points", () => {
-    it("details: subtotal, coupon, points and the transferred total (411)", async () => {
-      const res = await settle(repo.getBookingById(411));
+    it("details: subtotal, coupon, points and the amount paid (409)", async () => {
+      const res = await settle(repo.getBookingById(409));
       const p = res.data!.payment;
 
       expect(p.couponCode).toBe("SUMMER20");
@@ -1017,7 +956,7 @@ describe("BookingMockRepository", () => {
       expect(p.pointsUsed).toBe(400);
       expect(p.pointsDiscount).toBe(40);
       expect(p.totalPrice).toBe(Math.round((p.subtotal - p.couponDiscount - 40) * 100) / 100);
-      expect(p.method).toBe(PaymentMethod.InstaPay);
+      expect(p.method).toBe(PaymentMethod.Card);
     });
 
     it("details: a booking paid fully with points has method Points, total 0 and no refund (410)", async () => {
@@ -1042,18 +981,10 @@ describe("BookingMockRepository", () => {
     });
 
     it("cancelling a booking paid fully with points leaves no refund to send", async () => {
-      await settle(repo.cancelBooking(410, "Customer asked"));
+      await settle(repo.cancelBooking(408, "Customer asked"));
 
-      expect((await settle(repo.getBookingById(410))).data!.refund).toBeNull();
-      expect(
-        (await page({ refundStatus: RefundStatus.Waiting })).data!.map((b) => b.id),
-      ).not.toContain(410);
-    });
-
-    it("Mark refunded answers 409 for a booking paid fully with points", async () => {
-      const error = await failure(repo.markRefunded(412));
-
-      expect(error.status).toBe(409);
+      expect((await settle(repo.getBookingById(408))).data!.refund).toBeNull();
+      expect(first((b) => b.id === 408).status).toBe(BookingStatus.Cancelled);
     });
   });
 });

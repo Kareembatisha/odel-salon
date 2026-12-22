@@ -6,7 +6,6 @@ import { maxTrimmedLength, notBlank } from "@shared/validators/text.validators";
 import {
   atLeastOneBookingTypeValidator,
   EGYPT_INTL_MOBILE,
-  optionalIntlMobileValidator,
   optionalUrlValidator,
   workingHourValidator,
 } from "./branch-form.validators";
@@ -56,12 +55,6 @@ export function createBranchForm(fb: FormBuilder): FormGroup {
       phone: ["", [Validators.required, Validators.pattern(EGYPT_INTL_MOBILE)]],
 
       mapUrl: ["", [optionalUrlValidator()]],
-    }),
-
-    // Payment methods (both optional: empty turns the method off)
-    payment: fb.group({
-      instaPayAccount: ["", [maxTrimmedLength(100)]],
-      walletNumber: ["", [optionalIntlMobileValidator()]],
     }),
 
     // Booking Types
