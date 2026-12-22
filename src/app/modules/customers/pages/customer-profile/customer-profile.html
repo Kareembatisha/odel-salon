@@ -113,12 +113,6 @@
                   @if (row.cancelledBy) {
                     <span class="cell-sub">{{ row.cancelledBy }}</span>
                   }
-                  @if (row.refundText) {
-                    <span class="cell-sub" [class.refund--waiting]="row.refundWaiting">{{ row.refundText }}</span>
-                  }
-                  @if (row.feeText) {
-                    <span class="cell-sub">{{ row.feeText }}</span>
-                  }
                 </ng-template>
 
                 <!-- Narrow viewport: the same row as a card -->
@@ -131,9 +125,6 @@
                   <p class="card__meta">{{ row.when }} · {{ row.where }}</p>
                   <p class="card__meta">
                     <span class="strong u-num">{{ row.amount }}</span>
-                    @if (row.refundText) {
-                      · <span [class.refund--waiting]="row.refundWaiting">{{ row.refundText }}</span>
-                    }
                   </p>
                 </ng-template>
               </app-data-table>

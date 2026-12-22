@@ -147,19 +147,9 @@ a.number:focus-visible {
   gap: v.$space-1;
 }
 
-.refund {
-  color: v.$text-secondary;
-  font-size: v.$text-sm;
-  &--waiting {
-    color: v.$warning-text;
-    font-weight: v.$fw-medium;
-  }
-}
-
 // ── Card layout (narrow viewport) ─────────────────────
 .card__top,
-.card__bottom,
-.card__refund {
+.card__bottom {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -189,7 +179,4 @@ a.number:focus-visible {
 .card__bottom {
   justify-content: space-between;
   margin-top: v.$space-2;
-}
-.card__refund {
-  margin-top: v.$space-1;
 }

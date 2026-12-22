@@ -48,7 +48,6 @@ import {
   BookingTab,
   BookingType,
   PaymentMethod,
-  RefundStatus,
 } from "../../model/booking.model";
 import { BookingsService } from "../../service/bookings.service";
 import { formatBookingDate, formatBookingTime } from "@shared/utils/booking-dates.util";
@@ -64,7 +63,6 @@ import {
   isPointsPayment,
   paymentMethodIcon,
   paymentMethodKey,
-  refundStatusKey,
 } from "../../utils/booking-labels.util";
 import { BookingRow, BookingsPreset } from "../../model/booking-view.model";
 import { formatPrice } from "@shared/utils/price.util";
@@ -470,8 +468,6 @@ export class BookingsList implements OnInit {
 
   private toRow(b: BookingListItem, lang: string, currency: string): BookingRow {
     const t = (key: string, params?: object): string => this.translate.instant(key, params);
-    const refund = b.refund;
-
     return {
       id: b.id,
       number: b.bookingNumber,
@@ -491,17 +487,6 @@ export class BookingsList implements OnInit {
       methodIcon: paymentMethodIcon(b.payment.method),
       statusLabel: t(bookingStatusKey(b.status, b.isInProgress)),
       statusVariant: bookingStatusVariant(b.status, b.isInProgress),
-      refundText: refund
-        ? t("BOOKINGS.REFUND_LINE", {
-            status: t(refundStatusKey(refund.status)),
-            amount: formatPrice(refund.amount, lang, currency),
-          })
-        : null,
-      refundWaiting: refund?.status === RefundStatus.Waiting,
-      feeText:
-        refund?.feeAmount != null
-          ? t("BOOKINGS.FEE", { amount: formatPrice(refund.feeAmount, lang, currency) })
-          : null,
     };
   }
 }

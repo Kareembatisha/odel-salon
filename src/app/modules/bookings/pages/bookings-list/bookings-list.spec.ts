@@ -509,33 +509,19 @@ describe("BookingsList", () => {
       expect(plain(tableRows()[0].textContent)).not.toContain("Confirmed");
     });
 
-    it("shows the refund of a missed booking with its fee, and a refund already sent", async () => {
+    it("leaves the refund and its fee to the details page", async () => {
       await open(
         envelope([
           booking(1, {
             status: BookingStatus.NoShow,
             refund: { status: RefundStatus.Waiting, amount: 96, feeAmount: 24 },
           }),
-          booking(2, {
-            status: BookingStatus.Cancelled,
-            refund: { status: RefundStatus.Sent, amount: 120, feeAmount: null },
-          }),
         ]),
       );
-      const [missed, cancelled] = tableRows();
 
-      expect(plain(missed.textContent)).toContain("Refund waiting · EGP 96");
-      expect(plain(missed.textContent)).toContain("EGP 24 fee");
-      expect(missed.querySelector(".refund--waiting")).not.toBeNull();
-      expect(plain(cancelled.textContent)).toContain("Refund sent · EGP 120");
-      expect(cancelled.querySelector(".refund--waiting")).toBeNull();
-      expect(plain(cancelled.textContent)).not.toContain("fee");
-    });
-
-    it("shows no refund line for a booking without one", async () => {
-      await open(envelope([booking(1, { status: BookingStatus.Completed })]));
-
-      expect(tableRows()[0].querySelector(".refund")).toBeNull();
+      const row = plain(tableRows()[0].textContent);
+      expect(row).not.toContain("Refund");
+      expect(row).not.toContain("fee");
     });
 
     it("shows the wallet method with its icon", async () => {
@@ -981,7 +967,6 @@ describe("BookingsList", () => {
       const row = plain(tableRows()[0].textContent);
       expect(row).toContain("لم يحضر");
       expect(row).toContain("بطاقة");
-      expect(row).toContain("استرداد معلّق");
       expect(row).toContain("نوفمبر");
     });
   });

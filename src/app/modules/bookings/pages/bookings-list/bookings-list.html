@@ -188,12 +188,6 @@
           <ng-template odlCol="status" [label]="'BOOKINGS.COL.STATUS' | translate" width="190px" let-row>
             <span class="stack">
               <app-status-badge [variant]="row.statusVariant">{{ row.statusLabel }}</app-status-badge>
-              @if (row.refundText) {
-                <span class="refund" [class.refund--waiting]="row.refundWaiting">{{ row.refundText }}</span>
-              }
-              @if (row.feeText) {
-                <span class="muted fee">{{ row.feeText }}</span>
-              }
             </span>
           </ng-template>
 
@@ -225,15 +219,6 @@
                 <span class="muted method"><i [class]="row.methodIcon" aria-hidden="true"></i>{{ row.methodLabel }}</span>
               }
             </div>
-
-            @if (row.refundText) {
-              <div class="card__refund">
-                <span class="refund" [class.refund--waiting]="row.refundWaiting">{{ row.refundText }}</span>
-                @if (row.feeText) {
-                  <span class="muted fee">{{ row.feeText }}</span>
-                }
-              </div>
-            }
           </ng-template>
 
           @if (isFiltered()) {

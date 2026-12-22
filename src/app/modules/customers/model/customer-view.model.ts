@@ -48,11 +48,6 @@ export interface CustomerBookingRow {
   statusVariant: StatusBadgeVariant;
   /** "Cancelled by customer" / "Cancelled by branch" — Cancelled bookings only. */
   cancelledBy: string | null;
-  /** "Refund waiting · EGP 96" — Cancelled / Expired / Missed bookings only. */
-  refundText: string | null;
-  refundWaiting: boolean;
-  /** "EGP 70 fee" — missed bookings only. */
-  feeText: string | null;
   /** Nothing was transferred: the points paid for the whole booking (`totalPrice` 0). */
   paidWithPoints: boolean;
   /** "4" stars of a rated completed booking. */

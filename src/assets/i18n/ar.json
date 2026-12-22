@@ -1213,8 +1213,6 @@
       "PAYMENT": "الدفع",
       "STATUS": "الحالة"
     },
-    "REFUND_LINE": "{{status}} · {{amount}}",
-    "FEE": "رسوم {{amount}}",
     "TAB": {
       "ALL": "الكل",
       "TODAY": "اليوم",

@@ -142,11 +142,6 @@ export interface BookingRow {
   methodIcon: string;
   statusLabel: string;
   statusVariant: StatusBadgeVariant;
-  /** "Refund waiting · EGP 96" — Cancelled / Expired / Missed bookings only. */
-  refundText: string | null;
-  refundWaiting: boolean;
-  /** "EGP 24 fee" — missed bookings only. */
-  feeText: string | null;
 }
 
 /** What reading one booking can come to — "gone" is not the same as "couldn't load". */

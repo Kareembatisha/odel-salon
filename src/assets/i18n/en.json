@@ -1213,8 +1213,6 @@
       "PAYMENT": "Payment",
       "STATUS": "Status"
     },
-    "REFUND_LINE": "{{status}} · {{amount}}",
-    "FEE": "{{amount}} fee",
     "TAB": {
       "ALL": "All",
       "TODAY": "Today",
