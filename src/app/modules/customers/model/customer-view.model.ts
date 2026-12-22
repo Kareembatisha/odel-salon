@@ -39,15 +39,14 @@ export interface CustomerBookingRow {
   /** Regular bookings show no badge — only VIP and Home do. */
   typeLabel: string | null;
   typeVariant: StatusBadgeVariant;
-  when: string;
+  date: string;
+  time: string;
   services: string;
   /** "Karim Adel · Nasr City". */
   where: string;
   amount: string;
   statusLabel: string;
   statusVariant: StatusBadgeVariant;
-  /** "Cancelled by customer" / "Cancelled by branch" — Cancelled bookings only. */
-  cancelledBy: string | null;
   /** Nothing was transferred: the points paid for the whole booking (`totalPrice` 0). */
   paidWithPoints: boolean;
   /** "4" stars of a rated completed booking. */

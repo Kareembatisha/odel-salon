@@ -329,7 +329,7 @@ describe("CustomerProfilePage", () => {
       expect(cells(bookingRows()[0])[4]).toBe("Started");
     });
 
-    it("says who cancelled a Cancelled booking, leaving the refund to its details", async () => {
+    it("says only the status of a Cancelled booking, leaving the rest to its details", async () => {
       read = () =>
         of(
           ok(
@@ -352,9 +352,10 @@ describe("CustomerProfilePage", () => {
       await open();
 
       const [byBranch, byCustomer] = bookingRows().map((r) => cells(r)[4]);
-      expect(byBranch).toContain("Cancelled by the branch");
+      expect(byBranch).toContain("Cancelled");
+      expect(byBranch).not.toContain("by the branch");
       expect(byBranch).not.toContain("Refund");
-      expect(byCustomer).toContain("Cancelled by the customer");
+      expect(byCustomer).not.toContain("by the customer");
       expect(byCustomer).not.toContain("Refund");
       expect(bookingRows()[1].querySelector(".refund--waiting")).toBeNull();
     });

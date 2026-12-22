@@ -327,7 +327,8 @@ export class CustomerProfilePage implements OnInit {
           number: b.bookingNumber,
           typeLabel: b.type === BookingType.Regular ? null : t(bookingTypeKey(b.type)),
           typeVariant: bookingTypeVariant(b.type),
-          when: `${formatBookingDate(b.startAt, lang)} · ${formatBookingTime(b.startAt, lang)}`,
+          date: formatBookingDate(b.startAt, lang),
+          time: formatBookingTime(b.startAt, lang),
           services: bookingItemsLabel(b.items, lang),
           where: `${b.barber.fullName} · ${localizedName(b.branch, lang)}`,
           // 0 = the points paid for all of it (the transfer was nothing)
@@ -338,14 +339,6 @@ export class CustomerProfilePage implements OnInit {
           paidWithPoints: b.totalPrice === 0,
           statusLabel: t(bookingStatusKey(b.status, b.isInProgress)),
           statusVariant: bookingStatusVariant(b.status, b.isInProgress),
-          cancelledBy:
-            b.cancelledByBranch === null
-              ? null
-              : t(
-                  b.cancelledByBranch
-                    ? "CUSTOMERS.PROFILE.BY_BRANCH"
-                    : "CUSTOMERS.PROFILE.BY_CUSTOMER",
-                ),
           rating: b.rating === null ? null : number(b.rating),
         };
       }),

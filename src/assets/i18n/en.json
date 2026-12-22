@@ -1649,8 +1649,6 @@
       "VIEW_ALL_BOOKINGS": "View all ({{count}})",
       "BOOKINGS_PARTIAL": "Showing the latest {{shown}} of {{total}} bookings.",
       "NO_BOOKINGS": "This customer hasn’t booked yet.",
-      "BY_CUSTOMER": "Cancelled by the customer",
-      "BY_BRANCH": "Cancelled by the branch",
       "RATING": "Rating",
       "CONTACT": "Contact",
       "PHONE": "Phone",

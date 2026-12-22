@@ -1649,8 +1649,6 @@
       "VIEW_ALL_BOOKINGS": "عرض الكل ({{count}})",
       "BOOKINGS_PARTIAL": "يتم عرض آخر {{shown}} من أصل {{total}} حجز.",
       "NO_BOOKINGS": "لم يحجز هذا العميل بعد.",
-      "BY_CUSTOMER": "ألغاه العميل",
-      "BY_BRANCH": "ألغاه الفرع",
       "RATING": "التقييم",
       "CONTACT": "التواصل",
       "PHONE": "الموبايل",
