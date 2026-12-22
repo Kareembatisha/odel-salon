@@ -33,3 +33,6 @@ $neutral: (
 );
 
 $font-display: "Inter", system-ui, sans-serif;
+
+// CSS filter for the logo on light surfaces (`invert(1)` for a white mark).
+$logo-filter-on-light: none;

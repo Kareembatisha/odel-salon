@@ -7,6 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ar from "../../../../../assets/i18n/ar.json";
 import en from "../../../../../assets/i18n/en.json";
+import {
+  NotificationCreatedEvent,
+  NotificationType,
+} from "@modules/notifications/model/notification.model";
+import { NOTIFICATION_HUB } from "@modules/notifications/service/notification-hub";
 import { LanguageService } from "@core/services/language.service";
 import { ApiResponse, PaginationMeta } from "@shared/model/api_response.model";
 import { BARBER_REPOSITORY } from "../../../barbers/repository/barber.repository";
@@ -91,6 +96,8 @@ describe("BookingsList", () => {
   let repo: FakeBookingRepo;
   let fixture: ComponentFixture<BookingsList>;
   let branches: Array<{ id: number; nameAr: string; nameEn: string }>;
+  let alerts: Subject<NotificationCreatedEvent>;
+  let reconnected: Subject<void>;
   /** The page's query string (`?customerId=` is the only parameter it reads). */
   let query: Record<string, string>;
 
@@ -138,6 +145,8 @@ describe("BookingsList", () => {
 
   beforeEach(() => {
     repo = new FakeBookingRepo();
+    alerts = new Subject();
+    reconnected = new Subject();
     query = {};
     branches = [
       { id: 2, nameAr: "فرع ب", nameEn: "Branch B" },
@@ -148,6 +157,10 @@ describe("BookingsList", () => {
       providers: [
         provideRouter([{ path: "main/bookings/:id", component: DetailsStub }]),
         { provide: BOOKING_REPOSITORY, useValue: repo },
+        {
+          provide: NOTIFICATION_HUB,
+          useValue: { notificationCreated$: alerts, reconnected$: reconnected },
+        },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -193,6 +206,57 @@ describe("BookingsList", () => {
     localStorage.removeItem("odl_lang");
     document.documentElement.removeAttribute("lang");
     document.documentElement.removeAttribute("dir");
+  });
+
+  describe("staying current", () => {
+    const alert = (over: Partial<NotificationCreatedEvent> = {}) =>
+      alerts.next({
+        type: NotificationType.NewBooking,
+        branchId: 1,
+        ...over,
+      } as NotificationCreatedEvent);
+
+    it("fetches again when a booking alert of the shown branch arrives", async () => {
+      await open(envelope([booking(1)]));
+      repo.respond = () => of(envelope([booking(2), booking(1)]));
+      const before = repo.queries.length;
+
+      alert();
+      await settle();
+
+      expect(repo.queries.length).toBe(before + 1);
+      expect(tableRows().length).toBe(2);
+    });
+
+    it("ignores another branch's alert and alerts about other things", async () => {
+      await open(envelope([booking(1)]));
+      const before = repo.queries.length;
+
+      alert({ branchId: 2 });
+      alert({ type: NotificationType.LowRating });
+
+      expect(repo.queries.length).toBe(before);
+    });
+
+    it("fetches again after the live feed reconnects", async () => {
+      await open(envelope([booking(1)]));
+      const before = repo.queries.length;
+
+      reconnected.next();
+
+      expect(repo.queries.length).toBe(before + 1);
+    });
+
+    it("keeps the rows, with no error, when that fetch fails", async () => {
+      await open(envelope([booking(1)]));
+      repo.respond = () => throwError(() => new Error("offline"));
+
+      alert();
+      await settle();
+
+      expect(tableRows().length).toBe(1);
+      expect(el().querySelector("app-failed-state")).toBeNull();
+    });
   });
 
   describe("one coupon's bookings (?couponId=)", () => {

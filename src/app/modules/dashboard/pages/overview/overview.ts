@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
-import { Params, RouterLink } from "@angular/router";
+import { ActivatedRoute, Params, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { PERMISSIONS } from "@core/auth/permissions";
@@ -49,6 +49,7 @@ import { count, hourLabel, money, percent, rating, signedPercent } from "@shared
 /** Shown instead of a real amount while "hide money" is on. Not a number, so odlCountUp leaves it as-is. */
 const MONEY_MASK = "•••";
 const MONEY_HIDDEN_KEY = "odl.overview.hideMoney";
+const BRANCH_KEY = "odl.overview.branchId";
 
 /**
  * Overview (`/main/overview`) — today's picture of ONE branch, read from `GET /overview`.
@@ -86,6 +87,8 @@ export class Overview {
   private readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   protected readonly overview = this.dashboard.overview;
   protected readonly loading = this.dashboard.loading;
@@ -143,15 +146,36 @@ export class Overview {
     this.branchesService.loadOptions().subscribe((list) => {
       this.branches.set(list);
       this.branchesLoading.set(false);
-      // Keep the branch picked earlier in this session; otherwise the first one.
-      const current = this.dashboard.branchId();
-      const first = list.find((b) => b.id === current) ?? list[0];
-      if (first) this.dashboard.selectBranch(first.id);
+      // The first of these that still exists: the branch the address asks for, the one picked
+      // earlier in this session, the one picked last on this device; otherwise the first.
+      const wanted = [
+        Number(this.route.snapshot.queryParamMap.get("branchId")),
+        this.dashboard.branchId(),
+        this.readBranch(),
+      ];
+      const found = wanted.map((id) => list.find((b) => b.id === id)).find((b) => !!b);
+      const branch = found ?? list[0];
+      if (branch) this.dashboard.selectBranch(branch.id);
     });
   }
 
+  private readBranch(): number | null {
+    if (typeof localStorage === "undefined") return null;
+    return Number(localStorage.getItem(BRANCH_KEY)) || null;
+  }
+
   protected onBranch(value: string): void {
-    if (value !== "") this.dashboard.selectBranch(Number(value));
+    if (value === "") return;
+    this.dashboard.selectBranch(Number(value));
+    if (typeof localStorage !== "undefined") localStorage.setItem(BRANCH_KEY, value);
+    // A branch in the address would win over this choice on the next reload.
+    if (this.route.snapshot.queryParamMap.has("branchId")) {
+      void this.router.navigate([], {
+        queryParams: { branchId: null },
+        queryParamsHandling: "merge",
+        replaceUrl: true,
+      });
+    }
   }
 
   protected reload(): void {

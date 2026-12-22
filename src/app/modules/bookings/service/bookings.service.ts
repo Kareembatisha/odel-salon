@@ -175,6 +175,34 @@ export class BookingsService {
       });
   }
 
+  /**
+   * Fetch the page on screen again without the skeleton, because something changed on the server (a
+   * live alert, a reconnect, the tab coming back). A failure is silent: the rows stay as they were.
+   */
+  refresh(): void {
+    // The first load, or one the user asked for, is still running: ask again so it is not older news.
+    if (this._loading()) {
+      this.load();
+      return;
+    }
+    const { customerId, couponId } = this._query();
+    const scoped = customerId !== undefined || couponId !== undefined;
+    const branchId = scoped ? undefined : this._branchId();
+    if (branchId === null) return;
+
+    this.requestId++;
+    this.inFlight?.unsubscribe();
+    this.inFlight = this.repository
+      .getBookings({ ...this._query(), branchId })
+      .pipe(catchError(() => of(null)))
+      .subscribe((res) => {
+        if (!res?.status) return;
+        this._bookings.set(res.data ?? []);
+        this._meta.set(res.meta);
+        this._hasError.set(false);
+      });
+  }
+
   // ----------------------------------------------------------
   // Commands
   // ----------------------------------------------------------

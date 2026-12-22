@@ -1,11 +1,15 @@
+import { DOCUMENT } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   signal,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { filter, fromEvent, map, merge } from "rxjs";
 import { localDigits } from "@core/i18n/localized-digits.parser";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
@@ -13,6 +17,11 @@ import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { PERMISSIONS } from "@core/auth/permissions";
 import { LanguageService } from "@core/services/language.service";
 import { CouponsService } from "@modules/coupons/service/coupons.service";
+import {
+  NotificationCreatedEvent,
+  NotificationType,
+} from "@modules/notifications/model/notification.model";
+import { NOTIFICATION_HUB } from "@modules/notifications/service/notification-hub";
 import { AuthService } from "../../../auth/service/auth.service";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
 import {
@@ -62,6 +71,13 @@ import { formatPrice } from "@shared/utils/price.util";
 
 /** The one panel the tabs control (`aria-controls` / `aria-labelledby`). */
 const PANEL_ID = "bookings-panel";
+
+/** The live alerts that change what this list shows. */
+const BOOKING_ALERTS: ReadonlySet<NotificationType> = new Set([
+  NotificationType.NewBooking,
+  NotificationType.BookingCancelledByCustomer,
+  NotificationType.CardRefundFailed,
+]);
 
 /** `BOOKINGS.TAB.*` key of each tab, in display order. */
 const TABS: ReadonlyArray<[BookingTab, string]> = [
@@ -117,6 +133,9 @@ export class BookingsList implements OnInit {
   private readonly language = inject(LanguageService);
   private readonly auth = inject(AuthService);
   private readonly coupons = inject(CouponsService);
+  private readonly hub = inject(NOTIFICATION_HUB);
+  private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly panelId = PANEL_ID;
 
@@ -288,6 +307,27 @@ export class BookingsList implements OnInit {
     const couponId = positive("couponId");
     this.service.initialize(positive("customerId"), couponId, this.presetFromUrl());
     this.loadCouponCode(couponId);
+    this.stayCurrent();
+  }
+
+  /** Refresh when something happened that this page may not have seen. */
+  private stayCurrent(): void {
+    merge(
+      this.hub.notificationCreated$.pipe(filter((event) => this.concernsList(event))),
+      this.hub.reconnected$,
+      fromEvent(this.document, "visibilitychange").pipe(
+        filter(() => this.document.visibilityState === "visible"),
+        map(() => undefined),
+      ),
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.service.refresh());
+  }
+
+  /** A booking alert of the shown branch; a customer's or coupon's list spans every branch. */
+  private concernsList(event: NotificationCreatedEvent): boolean {
+    if (!BOOKING_ALERTS.has(event.type)) return false;
+    return this.scoped() || event.branchId === null || event.branchId === this.branchId();
   }
 
   /**

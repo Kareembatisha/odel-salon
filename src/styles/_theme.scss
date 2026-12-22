@@ -26,6 +26,7 @@
 // ── Light theme ───────────────────────────────────────────
 @mixin light {
   color-scheme: light;
+  --odl-logo-filter: #{b.$logo-filter-on-light};
 
   --odl-bg-page: #{map.get(b.$neutral, 50)};
   --odl-surface: #{map.get(b.$neutral, 0)};
@@ -90,6 +91,7 @@
 // ── Dark theme ────────────────────────────────────────────
 @mixin dark {
   color-scheme: dark;
+  --odl-logo-filter: none;
 
   --odl-bg-page: #{map.get(b.$neutral, 950)};
   --odl-surface: #1a1816;

@@ -139,6 +139,7 @@ describe("Overview", () => {
   let current: OverviewData;
   let granted: string[];
   let getOverview: ReturnType<typeof vi.fn>;
+  let branches: Array<{ id: number; nameAr: string; nameEn: string }>;
   let bookings: { start: ReturnType<typeof vi.fn>; complete: ReturnType<typeof vi.fn> };
 
   const el = () => fixture.nativeElement as HTMLElement;
@@ -166,6 +167,7 @@ describe("Overview", () => {
 
   beforeEach(() => {
     current = data();
+    branches = [{ id: 1, nameAr: "نصر", nameEn: "Nasr City" }];
     granted = [
       "Overview.View",
       "Booking.View",
@@ -191,7 +193,7 @@ describe("Overview", () => {
         },
         {
           provide: BranchesService,
-          useValue: { loadOptions: () => of([{ id: 1, nameAr: "نصر", nameEn: "Nasr City" }]) },
+          useValue: { loadOptions: () => of(branches) },
         },
         { provide: AuthService, useValue: { hasPermission: (p: string) => granted.includes(p) } },
       ],
@@ -210,6 +212,32 @@ describe("Overview", () => {
     expect(el().querySelector(".hours")?.textContent).toContain(
       "Open today · 10:00 AM to 12:00 AM",
     );
+  });
+
+  it("opens on the branch picked last on this device", async () => {
+    branches.push({ id: 2, nameAr: "المعادي", nameEn: "Maadi" });
+    localStorage.setItem("odl.overview.branchId", "2");
+    await open();
+
+    expect(getOverview).toHaveBeenCalledWith(2);
+    expect(getOverview).not.toHaveBeenCalledWith(1);
+  });
+
+  it("falls back to the first branch when the remembered one is not offered", async () => {
+    localStorage.setItem("odl.overview.branchId", "9");
+    await open();
+
+    expect(getOverview).toHaveBeenCalledWith(1);
+  });
+
+  it("remembers the branch that is picked", async () => {
+    branches.push({ id: 2, nameAr: "المعادي", nameEn: "Maadi" });
+    await open();
+    const select = el().querySelector<HTMLSelectElement>("app-filter-select select")!;
+    select.value = "2";
+    select.dispatchEvent(new Event("change"));
+
+    expect(localStorage.getItem("odl.overview.branchId")).toBe("2");
   });
 
   it("says the branch is closed when the response has no working hours", async () => {
