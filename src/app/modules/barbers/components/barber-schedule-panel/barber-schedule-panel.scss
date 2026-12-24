@@ -1,5 +1,13 @@
 @use "styles/variables" as v;
 
+// Part of the drawer's column, so the body scrolls instead of being cut off.
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .sp {
   flex: 1;
   display: flex;
