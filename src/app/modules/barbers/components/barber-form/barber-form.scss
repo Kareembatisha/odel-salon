@@ -67,3 +67,15 @@
     text-align: start;
   }
 }
+
+.bf__week-title {
+  margin: 0;
+  font-size: v.$text-base;
+  font-weight: v.$fw-semibold;
+}
+
+.bf__error {
+  margin: 0;
+  color: v.$danger-text;
+  font-size: v.$text-sm;
+}

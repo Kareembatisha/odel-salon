@@ -111,28 +111,42 @@ describe("BarberApiRepository", () => {
     req.flush({});
   });
 
-  it("GET /barbers/attendance with branchId (required) as the only param", () => {
-    repo.getAttendance(3).subscribe();
+  it("GET /barbers/schedule-today with branchId as the only param", () => {
+    repo.getScheduleToday(3).subscribe();
 
-    const req = http.expectOne((r) => r.url === `${URL}/attendance`);
+    const req = http.expectOne((r) => r.url === `${URL}/schedule-today`);
     expect(req.request.method).toBe("GET");
-    expect(req.request.params.get("branchId")).toBe("3");
     expect(req.request.params.keys()).toEqual(["branchId"]);
-    req.flush({});
+    expect(req.request.params.get("branchId")).toBe("3");
   });
 
-  it("PUT /barbers/attendance with the barbers list as JSON", () => {
-    const payload = {
-      barbers: [
-        { barberId: 7, isPresent: true },
-        { barberId: 8, isPresent: false },
-      ],
-    };
-    repo.setAttendance(payload).subscribe();
+  it("PUT /barbers/{id}/working-hours with the whole week under `days`", () => {
+    const days = [{ dayOfWeek: 6, isWorking: true, startTime: "16:00:00", endTime: "00:00:00" }];
+    repo.setWorkingHours(7, days).subscribe();
 
-    const req = http.expectOne(`${URL}/attendance`);
+    const req = http.expectOne(`${URL}/7/working-hours`);
     expect(req.request.method).toBe("PUT");
-    expect(req.request.body).toEqual(payload);
-    req.flush({});
+    expect(req.request.body).toEqual({ days });
+  });
+
+  it("reads, adds and deletes leave", () => {
+    repo.getTimeOff(7).subscribe();
+    expect(http.expectOne(`${URL}/7/time-off`).request.method).toBe("GET");
+
+    const leave = {
+      fromDate: "2026-12-24",
+      toDate: "2026-12-24",
+      startTime: null,
+      endTime: null,
+      reason: null,
+    };
+    repo.createTimeOff(7, leave).subscribe();
+    const post = http.expectOne((r) => r.url === `${URL}/7/time-off` && r.method === "POST");
+    expect(post.request.body).toEqual(leave);
+
+    repo.deleteTimeOff([31, 32]).subscribe();
+    const del = http.expectOne(`${URL}/time-off`);
+    expect(del.request.method).toBe("DELETE");
+    expect(del.request.body).toEqual({ ids: [31, 32] });
   });
 });

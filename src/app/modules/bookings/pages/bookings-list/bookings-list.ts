@@ -346,12 +346,14 @@ export class BookingsList implements OnInit {
     const tab = num("tab");
     const status = num("status");
     const type = num("type");
+    const barberId = num("barberId");
 
     return {
       branchId: branchId !== undefined && branchId > 0 ? branchId : undefined,
       tab: known(tab, BookingTab) ? (tab as BookingTab) : undefined,
       statuses: known(status, BookingStatus) ? [status as BookingStatus] : undefined,
       type: known(type, BookingType) ? (type as BookingType) : undefined,
+      barberId: barberId !== undefined && barberId > 0 ? barberId : undefined,
     };
   }
 

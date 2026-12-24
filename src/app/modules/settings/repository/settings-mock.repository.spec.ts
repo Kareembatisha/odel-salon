@@ -179,8 +179,8 @@ describe("SettingsMockRepository", () => {
         );
       });
 
-      it("a window other than 1 day", async () => {
-        const e = await failure(repo.updateSettings(await draft((d) => (d.bookingWindowDays = 7))));
+      it("a window that isn't 1, 7, 14 or 30 days", async () => {
+        const e = await failure(repo.updateSettings(await draft((d) => (d.bookingWindowDays = 5))));
 
         expect(Object.keys(e.error.errors)).toEqual(["bookingWindowDays"]);
       });

@@ -21,7 +21,7 @@ const SPEC = {
   Branch: ["View", "Create", "Edit", "Delete"],
   Service: ["View", "Create", "Edit", "Delete"],
   Package: ["View", "Create", "Edit", "Delete"],
-  Barber: ["View", "Create", "Edit", "Delete", "Attendance"],
+  Barber: ["View", "Create", "Edit", "Delete", "Schedule"],
   Chair: ["View", "Create", "Edit", "ToggleStatus", "Delete"],
   Offer: ["View", "Create", "Edit", "Delete"],
   Coupon: ["View", "Create", "Edit", "Delete"],

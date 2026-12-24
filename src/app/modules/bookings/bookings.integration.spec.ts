@@ -13,10 +13,10 @@ import { BookingMockRepository } from "./repository/booking-mock.repository";
 const NOW = new Date("2026-11-13T10:00:00Z");
 
 /**
- * The mock bookings and the barbers' attendance share ONE database: what
+ * The mock bookings and the barbers' schedule share ONE database: what
  * one screen does must show up on the others.
  */
-describe("bookings and attendance share one database", () => {
+describe("bookings and barber schedules share one database", () => {
   let bookings: BookingMockRepository;
   let barbers: BarberMockRepository;
   let db: MockDb;
@@ -28,8 +28,8 @@ describe("bookings and attendance share one database", () => {
     return result;
   }
 
-  const attendanceRow = async (barberId: number) =>
-    (await settle(barbers.getAttendance(1))).data!.find((r) => r.barberId === barberId)!;
+  const scheduleRow = async (barberId: number) =>
+    (await settle(barbers.getScheduleToday(1))).data!.find((r) => r.barberId === barberId)!;
   const detailsOf = async (id: number) => (await settle(bookings.getBookingById(id))).data!;
 
   beforeEach(() => {
@@ -50,12 +50,12 @@ describe("bookings and attendance share one database", () => {
     db.bookings.filter((b) => b.barberId === barberId && b.status === BookingStatus.Confirmed)
       .length;
 
-  it("attendance counts the seeded upcoming bookings of a barber", async () => {
+  it("today's sheet counts the seeded upcoming bookings of a barber", async () => {
     const first = db.bookings.find((b) => b.id === 401)!.barberId; // 401 + 408 + 409
     const busy = db.bookings.find((b) => b.id === 403)!.barberId; // 402 + 403 (in progress)
 
-    expect((await attendanceRow(first)).upcomingBookingsCount).toBe(3);
-    expect((await attendanceRow(busy)).upcomingBookingsCount).toBe(2);
+    expect((await scheduleRow(first)).upcomingBookingsCount).toBe(3);
+    expect((await scheduleRow(busy)).upcomingBookingsCount).toBe(2);
   });
 
   it("a paid booking is Confirmed from the start — there is no review step", async () => {
@@ -65,7 +65,7 @@ describe("bookings and attendance share one database", () => {
 
   it("cancelling a booking shows it Cancelled in the list and lowers the barber's upcoming count", async () => {
     const barberId = db.bookings.find((b) => b.id === 401)!.barberId;
-    const before = (await attendanceRow(barberId)).upcomingBookingsCount;
+    const before = (await scheduleRow(barberId)).upcomingBookingsCount;
 
     await settle(bookings.cancelBooking(401, "Customer asked"));
 
@@ -73,34 +73,42 @@ describe("bookings and attendance share one database", () => {
       bookings.getBookings({ pageNumber: 1, pageSize: 100, branchId: 1, search: "OD-000401" }),
     );
     expect(list.data![0].status).toBe(BookingStatus.Cancelled);
-    expect((await attendanceRow(barberId)).upcomingBookingsCount).toBe(before - 1);
+    expect((await scheduleRow(barberId)).upcomingBookingsCount).toBe(before - 1);
   });
 
   it("ending the session in progress frees the barber it was keeping", async () => {
     const barberId = db.bookings.find((b) => b.id === 403)!.barberId;
-    const before = (await attendanceRow(barberId)).upcomingBookingsCount;
+    const before = (await scheduleRow(barberId)).upcomingBookingsCount;
 
     await settle(bookings.completeBooking(403));
 
-    expect((await attendanceRow(barberId)).upcomingBookingsCount).toBe(before - 1);
+    expect((await scheduleRow(barberId)).upcomingBookingsCount).toBe(before - 1);
   });
 
-  it("a present barber can leave once every open booking was cancelled or ended — not before", async () => {
-    const barberId = db.bookings.find((b) => b.id === 401)!.barberId; // present at the start
-    const markAbsent = () =>
-      settle(barbers.setAttendance({ barbers: [{ barberId, isPresent: false }] }));
+  it("leave is refused while the barber still has bookings then, and allowed after", async () => {
+    const barberId = db.bookings.find((b) => b.id === 401)!.barberId;
+    const open = () =>
+      db.bookings.filter((b) => b.barberId === barberId && b.status === BookingStatus.Confirmed);
+    const dates = open()
+      .map((b) => b.startAt.slice(0, 10))
+      .sort();
+    const addLeave = () =>
+      settle(
+        barbers.createTimeOff(barberId, {
+          fromDate: dates[0],
+          toDate: dates[dates.length - 1],
+          startTime: null,
+          endTime: null,
+          reason: null,
+        }),
+      );
 
-    await expect(markAbsent()).rejects.toMatchObject({ status: 409 });
+    await expect(addLeave()).rejects.toMatchObject({ status: 409 });
 
-    for (const b of db.bookings.filter(
-      (x) => x.barberId === barberId && x.status === BookingStatus.Confirmed,
-    )) {
-      b.status = BookingStatus.Completed; // as if it was ended
-    }
+    for (const b of open()) b.status = BookingStatus.Completed; // as if it was ended
     expect(upcomingOf(barberId)).toBe(0);
 
-    expect((await markAbsent()).status).toBe(true);
-    expect((await attendanceRow(barberId)).isPresent).toBe(false);
+    expect((await addLeave()).status).toBe(true);
   });
 
   it("time passing completes a finished booking everywhere at once", async () => {

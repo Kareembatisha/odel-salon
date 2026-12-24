@@ -1,0 +1,114 @@
+@if (state() === 'loading') {
+  <div class="sp" aria-busy="true">
+    @for (n of [1, 2, 3, 4]; track n) { <app-skeleton height="44px" /> }
+  </div>
+} @else if (state() === 'failed') {
+  <div class="sp"><app-failed-state (retry)="load()" /></div>
+} @else {
+  <div class="sp">
+    <section class="sp__section" aria-labelledby="sp-leave">
+      <div class="sp__head">
+        <h3 id="sp-leave" class="sp__title">{{ 'BARBERS.SCHEDULE.LEAVE_TITLE' | translate }}</h3>
+        @if (!adding()) {
+          <app-button variant="primary" size="sm" iconClass="pi pi-plus" (clicked)="startLeave()">
+            {{ 'BARBERS.SCHEDULE.ADD_LEAVE' | translate }}
+          </app-button>
+        }
+      </div>
+
+      @if (adding()) {
+        <div class="sp__form">
+          <div class="sp__chips" role="group" [attr.aria-label]="'BARBERS.SCHEDULE.WHEN' | translate">
+            @for (option of whenOptions; track option) {
+              <button type="button" class="sp__chip" [class.sp__chip--on]="when() === option"
+                [attr.aria-pressed]="when() === option" (click)="pick(option)">
+                {{ 'BARBERS.SCHEDULE.WHEN_' + option.toUpperCase() | translate }}
+              </button>
+            }
+          </div>
+
+          @if (when() === 'days') {
+            <div class="sp__fields">
+              <label class="sp__field">{{ 'BARBERS.SCHEDULE.FROM_DAY' | translate }}
+                <input type="date" name="fromDate" class="sp__input" [min]="today()" [value]="fromDate()" (change)="fromDate.set(value($event))" />
+              </label>
+              <label class="sp__field">{{ 'BARBERS.SCHEDULE.TO_DAY' | translate }}
+                <input type="date" name="toDate" class="sp__input" [min]="fromDate()" [value]="toDate()" (change)="toDate.set(value($event))" />
+              </label>
+            </div>
+          }
+          @if (when() === 'hours') {
+            <label class="sp__field">{{ 'BARBERS.SCHEDULE.DAY' | translate }}
+              <input type="date" name="fromDate" class="sp__input" [min]="today()" [value]="fromDate()" (change)="fromDate.set(value($event))" />
+            </label>
+            <p class="sp__hint">{{ 'BARBERS.SCHEDULE.HOURS_HINT' | translate }}</p>
+            <div class="sp__fields">
+              <label class="sp__field">{{ 'BARBERS.SCHEDULE.FROM' | translate }}
+                <input type="time" name="fromTime" class="sp__input" [value]="fromTime()" (change)="fromTime.set(value($event))" />
+              </label>
+              <label class="sp__field">{{ 'BARBERS.SCHEDULE.TO' | translate }}
+                <input type="time" name="toTime" class="sp__input" [value]="toTime()" (change)="toTime.set(value($event))" />
+              </label>
+            </div>
+          }
+          @if (when()) {
+            <label class="sp__field">{{ 'BARBERS.SCHEDULE.REASON' | translate }}
+              <input type="text" name="reason" class="sp__input" [maxLength]="reasonMax" [value]="reason()" (input)="reason.set(value($event))" />
+            </label>
+          }
+
+          <div class="sp__actions">
+            <app-button variant="secondary" size="sm" [disabled]="saving()" (clicked)="adding.set(false)">{{ 'COMMON.CANCEL' | translate }}</app-button>
+            <app-button variant="primary" size="sm" [loading]="saving()" (clicked)="saveLeave()">{{ 'BARBERS.SCHEDULE.SAVE_LEAVE' | translate }}</app-button>
+          </div>
+        </div>
+      }
+
+      @if (leaveRefusal(); as refusal) {
+        <div class="sp__refusal" role="alert">
+          <span>{{ refusal.message }}</span>
+          @if (refusal.bookings && canViewBookings()) {
+            <a [routerLink]="['/main/bookings']" [queryParams]="{ branchId: barber()?.branchId, barberId: barberId() }">
+              {{ 'BARBERS.SCHEDULE.SHOW_BOOKINGS' | translate }}
+            </a>
+          }
+        </div>
+      }
+
+      <ul class="sp__leaves">
+        @for (leave of leaveRows(); track leave.id) {
+          <li class="sp__leave">
+            <span>
+              <span class="sp__when">{{ leave.when }}</span>
+              @if (leave.reason) { <span class="sp__reason">{{ leave.reason }}</span> }
+            </span>
+            <app-button variant="ghost" size="sm" iconClass="pi pi-trash" [disabled]="saving()"
+              [ariaLabel]="('COMMON.DELETE' | translate) + ' ' + leave.when" (clicked)="removeLeave(leave.id)" />
+          </li>
+        } @empty {
+          <li class="sp__hint">{{ 'BARBERS.SCHEDULE.NO_LEAVE' | translate }}</li>
+        }
+      </ul>
+    </section>
+
+    <section class="sp__section" aria-labelledby="sp-week">
+      <h3 id="sp-week" class="sp__title">{{ 'BARBERS.SCHEDULE.WEEK_TITLE' | translate }}</h3>
+      <app-week-editor [days]="days()" (daysChange)="onDays($event)" [hours]="hours()" [disabled]="saving()" />
+      @if (weekRefusal(); as refusal) {
+        <div class="sp__refusal" role="alert">
+          <span>{{ refusal.message }}</span>
+          @if (refusal.bookings && canViewBookings()) {
+            <a [routerLink]="['/main/bookings']" [queryParams]="{ branchId: barber()?.branchId, barberId: barberId() }">
+              {{ 'BARBERS.SCHEDULE.SHOW_BOOKINGS' | translate }}
+            </a>
+          }
+        </div>
+      }
+      @if (weekChanged()) {
+        <div class="sp__actions">
+          <app-button variant="primary" size="sm" [loading]="saving()" (clicked)="saveWeek()">{{ 'BARBERS.SCHEDULE.SAVE_WEEK' | translate }}</app-button>
+        </div>
+      }
+    </section>
+  </div>
+}

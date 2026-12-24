@@ -1,0 +1,56 @@
+@use "styles/variables" as v;
+
+.week {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__day {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: v.$space-2;
+    padding: v.$space-2 0;
+    border-bottom: 1px solid v.$border;
+  }
+  &__name {
+    font-weight: v.$fw-medium;
+  }
+  &__branch,
+  &__closed {
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+  }
+  &__closed {
+    grid-column: 2 / -1;
+  }
+  &__times {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: v.$space-3;
+    font-size: v.$text-sm;
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: v.$space-2;
+    }
+  }
+  &__control {
+    min-height: v.$btn-height-sm;
+    padding-inline: v.$space-2;
+    background: v.$surface;
+    border: 1px solid v.$border;
+    border-radius: v.$radius-md;
+    color: v.$text;
+    font: inherit;
+    font-size: v.$text-sm;
+
+    &:focus-visible {
+      outline: 2px solid v.$primary;
+      outline-offset: 2px;
+    }
+  }
+}

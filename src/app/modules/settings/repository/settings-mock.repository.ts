@@ -26,7 +26,7 @@ const MESSAGES: Record<string, (p?: Record<string, number>) => string> = {
   GREATER_THAN_ZERO: () => "Must be greater than 0",
   MAX_LENGTH: (p) => `Must be at most ${p?.["max"]} characters`,
   INVALID_OPTION: () => "Not an accepted value",
-  WINDOW_ONLY_TODAY: () => "Only same-day booking (1 day) is available for now",
+  WINDOW_INVALID: () => "Choose 1, 7, 14 or 30 days",
   NOTICE_BELOW_CUTOFF: () => "Minimum notice can't be shorter than the customer cancellation time",
   REASONS_COUNT: (p) => `Add between ${p?.["min"]} and ${p?.["max"]} reasons`,
   REASONS_DUPLICATE: () => "Reason names must be unique",

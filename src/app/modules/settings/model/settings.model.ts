@@ -29,14 +29,13 @@ export const REMINDER_OPTIONS = [60, 120, 1440, 1560] as const;
 export type ReminderMinutes = (typeof REMINDER_OPTIONS)[number];
 
 /**
- * `bookingWindowDays` options. Only 1 (same day) is accepted for now: 7 / 14 / 30 are shown
- * disabled ("coming soon") until advance booking is available.
+ * `bookingWindowDays` options: how far ahead customers can book (1 = same day only).
  */
-export const BOOKING_WINDOW_OPTIONS: ReadonlyArray<{ days: number; available: boolean }> = [
-  { days: 1, available: true },
-  { days: 7, available: false },
-  { days: 14, available: false },
-  { days: 30, available: false },
+export const BOOKING_WINDOW_OPTIONS: ReadonlyArray<{ days: number }> = [
+  { days: 1 },
+  { days: 7 },
+  { days: 14 },
+  { days: 30 },
 ];
 
 /** A cancel reason the customer can pick; the list order is the display order. */
@@ -55,7 +54,7 @@ export interface CancelReasonDraft {
 
 /** GET /settings → data. */
 export interface SettingsData {
-  /** Only 1 is accepted for now. */
+  /** One of {@link BOOKING_WINDOW_OPTIONS}. */
   bookingWindowDays: number;
   /** Bookings can't be made closer than this to the start time. 0–1440. */
   minimumNoticeMinutes: number;

@@ -123,17 +123,18 @@ export const MAIN_ROUTES: Routes = [
   },
 
   {
-    path: "barbers/attendance",
+    path: "barbers/schedule",
     canActivate: [permissionGuard],
     data: {
-      permission: PERMISSIONS.Barber.Attendance,
-      breadcrumb: ["LAYOUT.NAV.BARBERS", "BARBERS.ATTENDANCE.BREADCRUMB"],
+      permission: PERMISSIONS.Barber.Schedule,
+      breadcrumb: ["LAYOUT.NAV.BARBERS", "BARBERS.SCHEDULE.BREADCRUMB"],
     },
     loadComponent: () =>
-      import("./barbers/pages/barbers-attendance/barbers-attendance").then(
-        (m) => m.BarbersAttendance,
-      ),
+      import("./barbers/pages/barbers-schedule/barbers-schedule").then((m) => m.BarbersSchedule),
   },
+
+  // Old bookmarks of the daily attendance sheet.
+  { path: "barbers/attendance", redirectTo: "barbers/schedule" },
 
   {
     path: "services",

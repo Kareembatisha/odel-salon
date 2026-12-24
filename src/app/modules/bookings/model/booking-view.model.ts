@@ -155,6 +155,7 @@ interface BookingsPreset {
   tab?: BookingTab;
   statuses?: BookingStatus[];
   type?: BookingType;
+  barberId?: number;
 }
 
 export type BookingFilters = Partial<

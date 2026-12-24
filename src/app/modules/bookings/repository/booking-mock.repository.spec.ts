@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../assets/i18n/en.json";
 import { bookingTotal, isManualRefundOnly } from "@core/mock/mock-bookings";
 import { MockBooking, MockDb } from "@core/mock/mock-db";
+import { defaultWeek } from "@modules/barbers/utils/barber-schedule.util";
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import {
@@ -771,7 +772,7 @@ describe("BookingMockRepository", () => {
   });
 
   describe("reassignBarber", () => {
-    /** A free, active barber of the booking's branch, present today. */
+    /** A free, active barber of the booking's branch, working the branch hours. */
     function freeBarber(branchId: number, over: Record<string, unknown> = {}) {
       const barber = {
         ...db.barbers[0],
@@ -782,7 +783,6 @@ describe("BookingMockRepository", () => {
         ...over,
       };
       db.barbers.push(barber);
-      db.barberAttendance[barber.id] = { date: TODAY, isPresent: true };
       return barber;
     }
 
@@ -822,11 +822,11 @@ describe("BookingMockRepository", () => {
       expect((await failure(repo.reassignBarber(401, other.id))).status).toBe(400);
     });
 
-    it("answers 409 for an inactive barber, one absent today, or one busy at that time", async () => {
+    it("answers 409 for an inactive barber, one off that day, or one busy at that time", async () => {
       const booking = first((b) => b.id === 402); // today
       const inactive = freeBarber(booking.branchId, { id: 9002, isActive: false });
       const absent = freeBarber(booking.branchId, { id: 9003 });
-      db.barberAttendance[absent.id] = { date: TODAY, isPresent: false };
+      db.barberWorkingHours[absent.id] = defaultWeek().map((d) => ({ ...d, isWorking: false }));
       const busy = freeBarber(booking.branchId, { id: 9004 });
       const other = first((b) => b.id !== booking.id && b.status === BookingStatus.Confirmed);
       other.barberId = busy.id;

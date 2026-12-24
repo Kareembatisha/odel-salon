@@ -74,11 +74,11 @@ describe("Sidebar", () => {
       expect(ids).not.toContain("branches");
     });
 
-    it("shows Attendance to a user who only has Barber.Attendance, without Barbers", () => {
-      granted = [PERMISSIONS.Barber.Attendance];
+    it("shows Today's hours to a user who only has Barber.Schedule, without Barbers", () => {
+      granted = [PERMISSIONS.Barber.Schedule];
       const ids = visibleIds(create());
 
-      expect(ids).toContain("barber-attendance");
+      expect(ids).toContain("barber-schedule");
       expect(ids).not.toContain("barbers");
     });
 
@@ -143,7 +143,7 @@ describe("Sidebar", () => {
       ["/main/roles/3", "roles"],
       ["/main/branches/new", "branches"],
       ["/main/barbers", "barbers"],
-      ["/main/barbers/attendance", "barber-attendance"],
+      ["/main/barbers/schedule", "barber-schedule"],
       ["/main/bookings", "bookings"],
       ["/main/bookings/482", "bookings"],
       ["/main/bookings/card-refunds", "card-refunds"],

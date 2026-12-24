@@ -11,7 +11,7 @@
           (changed)="set({ bookingWindowDays: +$event })"
         />
         @if (errors()['bookingWindowDays']) {
-          <p class="note note--error" role="alert">{{ 'SETTINGS.ERRORS.WINDOW_ONLY_TODAY' | translate }}</p>
+          <p class="note note--error" role="alert">{{ 'SETTINGS.ERRORS.WINDOW_INVALID' | translate }}</p>
         }
       </div>
 

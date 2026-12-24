@@ -107,11 +107,11 @@ export const NAV_SECTIONS: NavSection[] = [
         permission: PERMISSIONS.Barber.View,
       },
       {
-        id: "barber-attendance",
-        labelKey: "LAYOUT.NAV.BARBER_ATTENDANCE",
-        icon: "pi pi-check-square",
-        route: "/main/barbers/attendance",
-        permission: PERMISSIONS.Barber.Attendance,
+        id: "barber-schedule",
+        labelKey: "LAYOUT.NAV.BARBER_SCHEDULE",
+        icon: "pi pi-calendar-clock",
+        route: "/main/barbers/schedule",
+        permission: PERMISSIONS.Barber.Schedule,
       },
       {
         id: "services",

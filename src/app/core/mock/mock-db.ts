@@ -32,6 +32,7 @@ import { buildMockBookingSeed, settleBookings, upcomingBookingsCount } from "./m
 import { ServiceBranchPayload } from "@modules/services/model/service.model";
 import { addDays, cairoToday } from "@shared/utils/salon-date.util";
 import type { ReviewReportReason } from "@modules/reviews/model/review.model";
+import type { BarberTimeOff, BarberWorkingDay } from "@modules/barbers/model/barber.model";
 
 // ============================================================
 // Types
@@ -67,7 +68,7 @@ export type MockBranch = BranchListItem & Omit<BranchDetails, "id">;
 export type MockChair = ChairDetails;
 
 /** A barber stored in the mock database (details shape, so the list and detail endpoints share it). */
-export type MockBarber = BarberDetails;
+export type MockBarber = Omit<BarberDetails, "workingHours">;
 
 /**
  * A service stored in the mock database: one record with a price row per branch.
@@ -304,7 +305,7 @@ export const MOCK_MANAGER_PERMISSIONS: string[] = [
   "Package.View",
   "Offer.View",
   "Barber.View",
-  "Barber.Attendance",
+  "Barber.Schedule",
   "Chair.View",
   "Offer.View",
   "Review.View",
@@ -576,11 +577,12 @@ export class MockDb {
    */
   barbers: MockBarber[] = this.seedBarbers();
 
-  /**
-   * Today's attendance sheet. A barber counts as present only if marked present on TODAY's Cairo
-   * date, so an old entry silently expires at midnight, like the real API's daily sheet.
-   */
-  barberAttendance: Record<number, { date: string; isPresent: boolean }> = this.seedAttendance();
+  /** A barber without an entry works every day at the branch hours, like the real API. */
+  barberWorkingHours: Record<number, BarberWorkingDay[]> = {};
+
+  /** Barbers' leave; ids come from {@link nextTimeOffId}. */
+  barberTimeOff: Array<BarberTimeOff & { barberId: number }> = this.seedTimeOff();
+  nextTimeOffId = 2;
 
   // ----------------------------------------------------------
   // Services (menu & pricing)
@@ -1015,14 +1017,24 @@ export class MockDb {
     return offers;
   }
 
-  /**
-   * The first active barber (who has upcoming bookings in the seeded bookings) starts the day
-   * PRESENT, so the locked switch ("can't be marked absent") shows on the attendance page the
-   * moment it opens.
-   */
-  private seedAttendance(): Record<number, { date: string; isPresent: boolean }> {
-    const first = this.barbers.find((b) => b.isActive);
-    return first ? { [first.id]: { date: cairoToday(), isPresent: true } } : {};
+  /** One planned leave next week, so the leave list isn't empty the first time it opens. */
+  private seedTimeOff(): Array<BarberTimeOff & { barberId: number }> {
+    const last = [...this.barbers].reverse().find((b) => b.isActive);
+    const date = addDays(cairoToday(), 7);
+    return last
+      ? [
+          {
+            id: 1,
+            barberId: last.id,
+            fromDate: date,
+            toDate: date,
+            startTime: null,
+            endTime: null,
+            reason: null,
+            createdAt: new Date().toISOString(),
+          },
+        ]
+      : [];
   }
 
   private seedBarbers(): MockBarber[] {

@@ -344,7 +344,7 @@ const BRANCH_CANCEL_NOTE = "The barber is sick and no other barber is available"
  *   refunds list and the "Retry refund" / "Refunded from Paymob" actions can be tried on it.
  *
  * The open ones (401-403) belong to the first and third barbers, so the second one has no upcoming
- * bookings and its attendance can be toggled freely. The other branches have no bookings.
+ * bookings and its barbers can be given leave freely. The other branches have no bookings.
  */
 const SEED: ReadonlyArray<[number, SeedRow[]]> = [
   [

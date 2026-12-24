@@ -6,7 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { upcomingBookingsFor } from "@core/mock/mock-bookings";
 import { MockBarber, MockDb } from "@core/mock/mock-db";
 import { NotificationService } from "@core/services/notification.service";
-import { cairoToday } from "@shared/utils/salon-date.util";
+import { BookingStatus } from "../../bookings/model/booking.model";
+import { BarberDayStatus, CreateBarberTimeOffRequest } from "../model/barber.model";
+import { defaultWeek, salonWorkingDay } from "../utils/barber-schedule.util";
+import { addDays, cairoToday } from "@shared/utils/salon-date.util";
 import { BARBER_IMAGE_MAX_BYTES } from "../model/barber.model";
 import { BarberMockRepository } from "./barber-mock.repository";
 
@@ -489,210 +492,133 @@ describe("BarberMockRepository", () => {
     });
   });
 
-  describe("attendance", () => {
-    /** Three barbers in branch 1: Ali (active), Omar (active), Zed (suspended). */
-    function sheetOf3() {
-      db.barberAttendance = {};
-      db.bookings = [];
-      arrange([
-        ["Omar", true],
-        ["Ali", true],
-        ["Zed", false],
-      ]);
-      return { ali: byName("Ali"), omar: byName("Omar"), zed: byName("Zed") };
-    }
+  describe("schedule", () => {
+    const today = cairoToday();
+    const soon = addDays(today, 3);
+    const leave = (over: Partial<CreateBarberTimeOffRequest> = {}): CreateBarberTimeOffRequest => ({
+      fromDate: soon,
+      toDate: soon,
+      startTime: null,
+      endTime: null,
+      reason: null,
+      ...over,
+    });
+    /** A barber with nothing booked, so only the rule under test can refuse. */
+    const free = () => {
+      const barber = db.barbers.find((b) => b.branchId === 1 && b.isActive)!;
+      db.bookings = db.bookings.filter((b) => b.barberId !== barber.id);
+      db.branches.find((b) => b.id === 1)!.workingHours = defaultWeek().map((d) => ({
+        dayOfWeek: d.dayOfWeek,
+        isOpen: true,
+        openTime: "10:00:00",
+        closeTime: "22:00:00",
+      }));
+      return barber;
+    };
+    const rowOf = async (id: number) =>
+      (await settle(repo.getScheduleToday(1))).data!.find((r) => r.barberId === id)!;
 
-    describe("getAttendance", () => {
-      it("lists the branch's ACTIVE barbers ordered by name; nobody is present until marked", async () => {
-        sheetOf3();
+    it("has every barber working the branch hours until told otherwise", async () => {
+      const barber = free();
+      const details = (await settle(repo.getBarberById(barber.id))).data!;
+      expect(details.workingHours).toEqual(defaultWeek());
 
-        const res = await settle(repo.getAttendance(1));
-
-        expect(res.status).toBe(true);
-        expect(res.data!.map((r) => r.fullName)).toEqual(["Ali", "Omar"]); // Zed is suspended
-        expect(res.data!.every((r) => r.isPresent === false)).toBe(true);
-        expect(res.data![0]).toEqual({
-          barberId: byName("Ali").id,
-          fullName: "Ali",
-          imageUrl: null,
-          isPresent: false,
-          upcomingBookingsCount: 0,
-        });
-      });
-
-      it("never lists a barber of another branch", async () => {
-        sheetOf3();
-
-        const ids = (await settle(repo.getAttendance(1))).data!.map((r) => r.barberId);
-        const other = db.barbers.filter((b) => b.branchId !== 1).map((b) => b.id);
-
-        expect(ids.some((id) => other.includes(id))).toBe(false);
-      });
-
-      it("reports the upcoming bookings count per barber", async () => {
-        const { ali, omar } = sheetOf3();
-        db.bookings = upcomingBookingsFor(ali.id, 3);
-
-        const rows = (await settle(repo.getAttendance(1))).data!;
-
-        expect(rows.find((r) => r.barberId === ali.id)!.upcomingBookingsCount).toBe(3);
-        expect(rows.find((r) => r.barberId === omar.id)!.upcomingBookingsCount).toBe(0);
-      });
-
-      it("counts only a mark made TODAY — an older entry means 'not marked yet'", async () => {
-        const { ali, omar } = sheetOf3();
-        db.barberAttendance = {
-          [ali.id]: { date: cairoToday(), isPresent: true },
-          [omar.id]: { date: "2000-01-01", isPresent: true },
-        };
-
-        const rows = (await settle(repo.getAttendance(1))).data!;
-
-        expect(rows.find((r) => r.barberId === ali.id)!.isPresent).toBe(true);
-        expect(rows.find((r) => r.barberId === omar.id)!.isPresent).toBe(false);
-      });
-
-      it("answers a 404 body for an unknown branch", async () => {
-        const res = await settle(repo.getAttendance(9999));
-
-        expect(res).toMatchObject({ status: false, statusCode: 404, data: null });
-      });
+      const row = await rowOf(barber.id);
+      expect(row.status).toBe(BarberDayStatus.Working);
+      expect(row.windows).toHaveLength(1);
     });
 
-    describe("setAttendance", () => {
-      const sheet = async () => (await settle(repo.getAttendance(1))).data!;
+    it("shows a whole-day leave as OnLeave and a weekly day off as DayOff", async () => {
+      const barber = free();
+      const day = salonWorkingDay(db.branches.find((b) => b.id === 1)!.workingHours);
+      await settle(repo.createTimeOff(barber.id, leave({ fromDate: day, toDate: day })));
+      expect((await rowOf(barber.id)).status).toBe(BarberDayStatus.OnLeave);
 
-      it("marks the whole sheet in one call, for today", async () => {
-        const { ali, omar } = sheetOf3();
+      db.barberWorkingHours[barber.id] = defaultWeek().map((d) => ({ ...d, isWorking: false }));
+      expect((await rowOf(barber.id)).status).toBe(BarberDayStatus.DayOff);
+    });
 
-        const res = await settle(
-          repo.setAttendance({
-            barbers: [
-              { barberId: ali.id, isPresent: true },
-              { barberId: omar.id, isPresent: false },
-            ],
-          }),
-        );
+    it("splits the day around a leave of some hours", async () => {
+      const barber = free();
+      const day = salonWorkingDay(db.branches.find((b) => b.id === 1)!.workingHours);
+      await settle(
+        repo.createTimeOff(
+          barber.id,
+          leave({ fromDate: day, toDate: day, startTime: "13:00:00", endTime: "16:00:00" }),
+        ),
+      );
 
-        expect(res).toMatchObject({ status: true, statusCode: 200, data: null });
-        expect(db.barberAttendance[ali.id]).toEqual({ date: cairoToday(), isPresent: true });
-        expect((await sheet()).map((r) => r.isPresent)).toEqual([true, false]);
+      const row = await rowOf(barber.id);
+      expect(row.windows.map((w) => [w.startAt.slice(11, 16), w.endAt.slice(11, 16)])).toEqual([
+        ["10:00", "13:00"],
+        ["16:00", "22:00"],
+      ]);
+    });
+
+    it("lists, then deletes a leave; an unknown id deletes nothing", async () => {
+      const barber = free();
+      const id = (await settle(repo.createTimeOff(barber.id, leave()))).data!;
+      expect((await settle(repo.getTimeOff(barber.id))).data!.map((l) => l.id)).toContain(id);
+
+      expect((await failure(repo.deleteTimeOff([id, 9999]))).status).toBe(404);
+      expect((await settle(repo.getTimeOff(barber.id))).data!.map((l) => l.id)).toContain(id);
+
+      await settle(repo.deleteTimeOff([id]));
+      expect((await settle(repo.getTimeOff(barber.id))).data!.map((l) => l.id)).not.toContain(id);
+    });
+
+    it("refuses bad dates and times with a 400", async () => {
+      const barber = free();
+      const bad = [
+        leave({ fromDate: addDays(today, -5), toDate: today }),
+        leave({ toDate: addDays(soon, -1) }),
+        leave({ startTime: "13:00:00" }),
+        leave({ startTime: "13:00:00", endTime: "13:00:00" }),
+        leave({ toDate: addDays(soon, 1), startTime: "13:00:00", endTime: "16:00:00" }),
+      ];
+      for (const payload of bad) {
+        expect((await failure(repo.createTimeOff(barber.id, payload))).status).toBe(400);
+      }
+    });
+
+    it("refuses leave or new hours that would strand a booking with a 409", async () => {
+      const barber = free();
+      db.bookings.push({
+        ...db.bookings[0],
+        id: 9001,
+        barberId: barber.id,
+        status: BookingStatus.Confirmed,
+        startAt: `${soon}T12:00:00`,
       });
 
-      it("changes only the barbers sent — the others keep their state", async () => {
-        const { ali, omar } = sheetOf3();
-        await settle(
-          repo.setAttendance({
-            barbers: [
-              { barberId: ali.id, isPresent: true },
-              { barberId: omar.id, isPresent: true },
-            ],
-          }),
-        );
+      expect((await failure(repo.createTimeOff(barber.id, leave()))).status).toBe(409);
+      const off = defaultWeek().map((d) => ({ ...d, isWorking: false }));
+      expect((await failure(repo.setWorkingHours(barber.id, off))).status).toBe(409);
+      expect(db.barberWorkingHours[barber.id]).toBeUndefined();
 
-        await settle(repo.setAttendance({ barbers: [{ barberId: omar.id, isPresent: false }] }));
+      // Leave later in the day doesn't touch the booking.
+      await settle(
+        repo.createTimeOff(barber.id, leave({ startTime: "18:00:00", endTime: "20:00:00" })),
+      );
+    });
 
-        const rows = await sheet();
-        expect(rows.find((r) => r.barberId === ali.id)!.isPresent).toBe(true);
-        expect(rows.find((r) => r.barberId === omar.id)!.isPresent).toBe(false);
-      });
+    it("refuses own hours outside the branch hours, and an incomplete week", async () => {
+      const barber = free();
+      const outside = defaultWeek().map((d) => ({
+        ...d,
+        startTime: "08:00:00",
+        endTime: "12:00:00",
+      }));
+      expect((await failure(repo.setWorkingHours(barber.id, outside))).status).toBe(400);
+      expect((await failure(repo.setWorkingHours(barber.id, outside.slice(1)))).status).toBe(400);
 
-      it("lets a barber with upcoming bookings be marked PRESENT", async () => {
-        const { ali } = sheetOf3();
-        db.bookings = upcomingBookingsFor(ali.id, 3);
-
-        await settle(repo.setAttendance({ barbers: [{ barberId: ali.id, isPresent: true }] }));
-
-        expect((await sheet())[0].isPresent).toBe(true);
-      });
-
-      it("answers 409 when a present barber with upcoming bookings is marked absent — and saves nothing", async () => {
-        const { ali, omar } = sheetOf3();
-        db.bookings = upcomingBookingsFor(ali.id, 3);
-        await settle(repo.setAttendance({ barbers: [{ barberId: ali.id, isPresent: true }] }));
-
-        const error = await failure(
-          repo.setAttendance({
-            barbers: [
-              { barberId: omar.id, isPresent: true }, // valid, but must not be saved either
-              { barberId: ali.id, isPresent: false },
-            ],
-          }),
-        );
-
-        expect(error.status).toBe(409);
-        expect(error.message).toBe("Ali has 3 upcoming booking(s)");
-        expect(warning).toHaveBeenCalledWith("Ali has 3 upcoming booking(s)");
-        const rows = await sheet();
-        expect(rows.find((r) => r.barberId === ali.id)!.isPresent).toBe(true);
-        expect(rows.find((r) => r.barberId === omar.id)!.isPresent).toBe(false);
-      });
-
-      it("allows marking absent a barber with bookings who was never marked present", async () => {
-        const { ali } = sheetOf3();
-        db.bookings = upcomingBookingsFor(ali.id, 3);
-
-        const res = await settle(
-          repo.setAttendance({ barbers: [{ barberId: ali.id, isPresent: false }] }),
-        );
-
-        expect(res.status).toBe(true);
-      });
-
-      it("allows marking absent once the bookings are gone", async () => {
-        const { ali } = sheetOf3();
-        db.bookings = upcomingBookingsFor(ali.id, 3);
-        await settle(repo.setAttendance({ barbers: [{ barberId: ali.id, isPresent: true }] }));
-        db.bookings = [];
-
-        await settle(repo.setAttendance({ barbers: [{ barberId: ali.id, isPresent: false }] }));
-
-        expect((await sheet())[0].isPresent).toBe(false);
-      });
-
-      it("answers 400 for an empty list", async () => {
-        sheetOf3();
-
-        const error = await failure(repo.setAttendance({ barbers: [] }));
-
-        expect(error.status).toBe(400);
-        expect(warning).toHaveBeenCalledWith(
-          "VALIDATION_FIELDS.Barbers",
-          "BARBERS.ERRORS.ATTENDANCE_REQUIRED",
-        );
-      });
-
-      it("answers 400 when a barber appears twice — and saves nothing", async () => {
-        const { ali } = sheetOf3();
-
-        const error = await failure(
-          repo.setAttendance({
-            barbers: [
-              { barberId: ali.id, isPresent: true },
-              { barberId: ali.id, isPresent: false },
-            ],
-          }),
-        );
-
-        expect(error.status).toBe(400);
-        expect(db.barberAttendance[ali.id]).toBeUndefined();
-      });
-
-      it("answers 404 for an unknown barber — all-or-nothing, the valid ones are not saved", async () => {
-        const { ali } = sheetOf3();
-
-        const error = await failure(
-          repo.setAttendance({
-            barbers: [
-              { barberId: ali.id, isPresent: true },
-              { barberId: 99999, isPresent: true },
-            ],
-          }),
-        );
-
-        expect(error.status).toBe(404);
-        expect(db.barberAttendance[ali.id]).toBeUndefined();
-      });
+      const inside = defaultWeek().map((d) => ({
+        ...d,
+        startTime: "16:00:00",
+        endTime: "22:00:00",
+      }));
+      await settle(repo.setWorkingHours(barber.id, inside));
+      expect(db.barberWorkingHours[barber.id]).toEqual(inside);
     });
   });
 });

@@ -11,14 +11,14 @@ describe("permission catalog", () => {
     expect(new Set(ALL_PERMISSIONS).size).toBe(ALL_PERMISSIONS.length);
   });
 
-  it("has the Barber.Attendance permission used by the attendance sheet", () => {
-    expect(PERMISSIONS.Barber.Attendance).toBe("Barber.Attendance");
-    expect(ALL_PERMISSIONS).toContain("Barber.Attendance");
+  it("has the Barber.Schedule permission used by the schedule screens", () => {
+    expect(PERMISSIONS.Barber.Schedule).toBe("Barber.Schedule");
+    expect(ALL_PERMISSIONS).toContain("Barber.Schedule");
   });
 
-  it("shows Attendance as an action of the Barber module in the role permission matrix", () => {
+  it("shows Schedule as an action of the Barber module in the role permission matrix", () => {
     const barber = PERMISSION_MODULES.find((m) => m.module === "Barber");
-    expect(barber?.actions).toContain("Attendance");
+    expect(barber?.actions).toContain("Schedule");
   });
 
   it("has the booking permissions of the Admin Bookings contract", () => {

@@ -2,21 +2,38 @@ import { Injectable, inject } from "@angular/core";
 import { TranslateService } from "@ngx-translate/core";
 import { Observable, delay, of, throwError } from "rxjs";
 
+import { upcomingBookingsCount } from "@core/mock/mock-bookings";
 import { MockBarber, MockDb } from "@core/mock/mock-db";
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import {
   BARBER_NAME_MAX_LENGTH,
-  BarberAttendanceRow,
+  BARBER_LEAVE_REASON_MAX_LENGTH,
+  BarberDayStatus,
   BarberDetails,
   BarberListItem,
+  BarberScheduleRow,
+  BarberTimeOff,
+  BarberWorkingDay,
   BarbersQuery,
   CreateBarberPayload,
+  CreateBarberTimeOffRequest,
   DeleteBarbersRequest,
-  SetBarberAttendanceRequest,
   UpdateBarberPayload,
 } from "../model/barber.model";
-import { cairoToday } from "@shared/utils/salon-date.util";
+import { addDays, cairoToday, isValidDate } from "@shared/utils/salon-date.util";
+import {
+  barberRange,
+  branchRange,
+  defaultWeek,
+  isInside,
+  openEveryDay,
+  salonWorkingDay,
+  toMinutes,
+  toRange,
+  weekdayOf,
+  workingWindows,
+} from "../utils/barber-schedule.util";
 import { validateBarberImage } from "../utils/barber-image.util";
 import { isValidEgyptianMobile } from "../utils/barber-phone.util";
 import { IBarberRepository } from "./barber.repository";
@@ -27,6 +44,12 @@ import { IBarberRepository } from "./barber.repository";
 
 /** Simulated network latency applied to every mock response (ms). */
 const MOCK_DELAY_MS = 450;
+
+/** 990 → "16:30:00"; past-midnight minutes wrap. */
+function clock(minutes: number): string {
+  const m = minutes % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}:00`;
+}
 
 // ============================================================
 // Mock Repository
@@ -102,7 +125,10 @@ export class BarberMockRepository implements IBarberRepository {
       }).pipe(delay(MOCK_DELAY_MS));
     }
 
-    return this.reply({ ...barber }, "Operation completed successfully");
+    return this.reply(
+      { ...barber, workingHours: this.week(barber.id) },
+      "Operation completed successfully",
+    );
   }
 
   // ----------------------------------------------------------
@@ -177,7 +203,15 @@ export class BarberMockRepository implements IBarberRepository {
       updatedAt: new Date().toISOString(),
     });
 
-    if (moving) this.syncBranchCount(fromBranchId);
+    if (moving) {
+      this.syncBranchCount(fromBranchId);
+      // Own hours belong to the old branch: the days off stay, the times follow the new branch.
+      this.db.barberWorkingHours[barber.id] = this.week(barber.id).map((d) => ({
+        ...d,
+        startTime: null,
+        endTime: null,
+      }));
+    }
     this.syncBranchCount(target.id);
 
     return this.reply(null, "Barber Updated Successfully");
@@ -226,16 +260,13 @@ export class BarberMockRepository implements IBarberRepository {
   }
 
   // ----------------------------------------------------------
-  // Business rules
+  // Schedule: week and leave
   // ----------------------------------------------------------
 
-  /**
-   * Today's sheet (Cairo date) for the branch's ACTIVE barbers, ordered by name. Nobody is present
-   * until marked today. An unknown branch is a `status: false` 404 body, like the other reads.
-   */
-  getAttendance(branchId: number): Observable<ApiResponse<BarberAttendanceRow[]>> {
-    if (!this.db.branches.some((b) => b.id === branchId)) {
-      return of<ApiResponse<BarberAttendanceRow[]>>({
+  getScheduleToday(branchId: number): Observable<ApiResponse<BarberScheduleRow[]>> {
+    const branch = this.db.branches.find((b) => b.id === branchId);
+    if (!branch) {
+      return of<ApiResponse<BarberScheduleRow[]>>({
         status: false,
         statusCode: 404,
         message: "Branch not found",
@@ -245,68 +276,174 @@ export class BarberMockRepository implements IBarberRepository {
       }).pipe(delay(MOCK_DELAY_MS));
     }
 
-    const today = cairoToday();
+    const date = salonWorkingDay(branch.workingHours);
+    const at = (minutes: number): string =>
+      `${minutes >= 1440 ? addDays(date, 1) : date}T${clock(minutes)}`;
+
     const rows = this.db.barbers
       .filter((b) => b.branchId === branchId && b.isActive)
       .sort((a, b) => a.fullName.localeCompare(b.fullName) || a.id - b.id)
-      .map((b) => ({
-        barberId: b.id,
-        fullName: b.fullName,
-        imageUrl: b.imageUrl,
-        isPresent: this.isPresent(b.id, today),
-        upcomingBookingsCount: this.db.upcomingBookingsCount(b.id),
-      }));
+      .map((b) => {
+        const week = this.week(b.id);
+        const leaves = this.leavesOf(b.id);
+        const windows = workingWindows(date, week, branch.workingHours, leaves);
+        const offToday = !barberRange(week, branch.workingHours, weekdayOf(date));
+        return {
+          barberId: b.id,
+          fullName: b.fullName,
+          imageUrl: b.imageUrl,
+          status: offToday
+            ? BarberDayStatus.DayOff
+            : windows.length
+              ? BarberDayStatus.Working
+              : BarberDayStatus.OnLeave,
+          windows: windows.map((w) => ({ startAt: at(w.start), endAt: at(w.end) })),
+          upcomingBookingsCount: this.db.upcomingBookingsCount(b.id),
+        };
+      });
 
     return this.reply(rows, "Operation completed successfully");
   }
 
-  /**
-   * Mark barbers present / absent TODAY. Same rules as the API: an empty list or a repeated id is
-   * a 400, an unknown id a 404, and marking a PRESENT barber who has upcoming bookings absent is a
-   * 409. All-or-nothing: every item is checked before anything is saved. Barbers not sent keep
-   * their state.
-   */
-  setAttendance(payload: SetBarberAttendanceRequest): Observable<ApiResponse<null>> {
-    const items = payload.barbers ?? [];
-    if (!items.length) return this.invalid("Barbers", "BARBERS.ERRORS.ATTENDANCE_REQUIRED");
+  setWorkingHours(id: number, days: BarberWorkingDay[]): Observable<ApiResponse<null>> {
+    const barber = this.db.barbers.find((b) => b.id === id);
+    if (!barber) return this.notFound();
+    const hours = this.db.branches.find((b) => b.id === barber.branchId)?.workingHours ?? [];
 
-    const ids = items.map((item) => item.barberId);
-    if (new Set(ids).size !== ids.length) {
-      return this.invalid("Barbers", "BARBERS.ERRORS.ATTENDANCE_DUPLICATE");
+    if (days.length !== 7 || new Set(days.map((d) => d.dayOfWeek)).size !== 7) {
+      return this.invalid("Days", "BARBERS.ERRORS.WEEK_INCOMPLETE");
     }
-
-    const today = cairoToday();
-    const changes: Array<{ barber: MockBarber; isPresent: boolean }> = [];
-
-    for (const item of items) {
-      const barber = this.db.barbers.find((b) => b.id === item.barberId);
-      if (!barber) return this.notFound();
-
-      const upcoming = this.db.upcomingBookingsCount(barber.id);
-      if (!item.isPresent && this.isPresent(barber.id, today) && upcoming > 0) {
-        return this.fail(
-          this.translate.instant("BARBERS.ERRORS.ATTENDANCE_HAS_BOOKINGS", {
-            name: barber.fullName,
-            count: upcoming,
-          }),
-          409,
-        );
+    for (const day of days) {
+      if (!day.isWorking) continue;
+      if (!day.startTime !== !day.endTime || (day.startTime && day.startTime === day.endTime)) {
+        return this.invalid("Days", "BARBERS.ERRORS.TIMES_INVALID");
       }
-      changes.push({ barber, isPresent: item.isPresent });
+      if (day.startTime && day.endTime) {
+        const branch = branchRange(hours, day.dayOfWeek);
+        if (!branch || !isInside(toRange(day.startTime, day.endTime), branch)) {
+          return this.invalid("Days", "BARBERS.ERRORS.OUTSIDE_BRANCH_HOURS");
+        }
+      }
     }
 
-    for (const { barber, isPresent } of changes) {
-      this.db.barberAttendance[barber.id] = { date: today, isPresent };
+    const week = days.map((d) =>
+      d.isWorking ? { ...d } : { ...d, startTime: null, endTime: null },
+    );
+    const outside = this.upcoming(id).filter(
+      (b) => !this.fits(b.startAt, week, hours, this.leavesOf(id)),
+    ).length;
+    if (outside) return this.blockedByBookings(barber, outside);
+
+    this.db.barberWorkingHours[id] = week;
+    return this.reply(null, "Working hours Updated Successfully");
+  }
+
+  getTimeOff(id: number): Observable<ApiResponse<BarberTimeOff[]>> {
+    if (!this.db.barbers.some((b) => b.id === id)) return this.notFound();
+    const from = addDays(cairoToday(), -1);
+    const rows = this.leavesOf(id)
+      .filter((l) => l.toDate >= from)
+      .sort((a, b) => a.fromDate.localeCompare(b.fromDate) || a.id - b.id)
+      .map(({ id, fromDate, toDate, startTime, endTime, reason, createdAt }) => ({
+        id,
+        fromDate,
+        toDate,
+        startTime,
+        endTime,
+        reason,
+        createdAt,
+      }));
+    return this.reply(rows, "Operation completed successfully");
+  }
+
+  createTimeOff(id: number, payload: CreateBarberTimeOffRequest): Observable<ApiResponse<number>> {
+    const barber = this.db.barbers.find((b) => b.id === id);
+    if (!barber) return this.notFound();
+
+    const { fromDate, toDate, startTime, endTime } = payload;
+    if (
+      !isValidDate(fromDate) ||
+      !isValidDate(toDate) ||
+      fromDate < addDays(cairoToday(), -1) ||
+      toDate < fromDate ||
+      toDate > addDays(fromDate, 366)
+    ) {
+      return this.invalid("FromDate", "BARBERS.ERRORS.LEAVE_DATES");
+    }
+    if (!startTime !== !endTime || (startTime && (startTime === endTime || fromDate !== toDate))) {
+      return this.invalid("EndTime", "BARBERS.ERRORS.TIMES_INVALID");
+    }
+    if ((payload.reason?.length ?? 0) > BARBER_LEAVE_REASON_MAX_LENGTH) {
+      return this.invalid("Reason", "BARBERS.ERRORS.REASON_TOO_LONG");
     }
 
-    return this.reply(null, "Attendance Updated Successfully");
+    const leave = { ...payload, id: 0, createdAt: new Date().toISOString() };
+    const hours = this.db.branches.find((b) => b.id === barber.branchId)?.workingHours ?? [];
+    const inside = this.upcoming(id).filter(
+      (b) => !this.fits(b.startAt, this.week(id), hours, [leave]),
+    ).length;
+    if (inside) return this.blockedByBookings(barber, inside);
+
+    leave.id = this.db.nextTimeOffId++;
+    this.db.barberTimeOff.push({ ...leave, barberId: id });
+    return this.reply(leave.id, "Leave Created Successfully", 201);
   }
 
-  /** Present only if marked present on `today` — an older entry counts as "not marked yet". */
-  private isPresent(barberId: number, today: string): boolean {
-    const entry = this.db.barberAttendance[barberId];
-    return !!entry && entry.date === today && entry.isPresent;
+  deleteTimeOff(ids: number[]): Observable<ApiResponse<null>> {
+    if (!ids.every((id) => this.db.barberTimeOff.some((l) => l.id === id))) return this.notFound();
+    this.db.barberTimeOff = this.db.barberTimeOff.filter((l) => !ids.includes(l.id));
+    return this.reply(null, "Leave Deleted Successfully");
   }
+
+  private week(barberId: number): BarberWorkingDay[] {
+    return this.db.barberWorkingHours[barberId] ?? defaultWeek();
+  }
+
+  private leavesOf(barberId: number): BarberTimeOff[] {
+    return this.db.barberTimeOff.filter((l) => l.barberId === barberId);
+  }
+
+  /** The barber's open bookings that haven't ended. */
+  private upcoming(barberId: number) {
+    const now = new Date();
+    return this.db.bookings.filter(
+      (b) => b.barberId === barberId && upcomingBookingsCount([b], barberId, now) > 0,
+    );
+  }
+
+  /** Whether a booking's start still falls in the barber's working time. */
+  private fits(
+    startAt: string,
+    week: BarberWorkingDay[],
+    hours: Parameters<typeof workingWindows>[2],
+    leaves: BarberTimeOff[],
+  ): boolean {
+    let date = startAt.slice(0, 10);
+    let minutes = toMinutes(startAt.slice(11, 16));
+    // After midnight a session belongs to the day before.
+    const previous = branchRange(hours, weekdayOf(addDays(date, -1)));
+    if (previous && minutes + 1440 < previous.end) {
+      date = addDays(date, -1);
+      minutes += 1440;
+    }
+    return workingWindows(date, week, openEveryDay(hours), leaves).some(
+      (w) => minutes >= w.start && minutes < w.end,
+    );
+  }
+
+  private blockedByBookings(barber: MockBarber, count: number): Observable<never> {
+    return this.fail(
+      this.translate.instant("BARBERS.ERRORS.SCHEDULE_HAS_BOOKINGS", {
+        name: barber.fullName,
+        count,
+      }),
+      409,
+    );
+  }
+
+  // ----------------------------------------------------------
+  // Business rules
+  // ----------------------------------------------------------
 
   /**
    * First barber in `leaving` whose departure (suspended, deleted or moved away)

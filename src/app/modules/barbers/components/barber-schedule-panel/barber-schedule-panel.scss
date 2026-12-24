@@ -1,0 +1,125 @@
+@use "styles/variables" as v;
+
+.sp {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-6;
+  padding: v.$space-6;
+  overflow-y: auto;
+
+  &__section,
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-3;
+  }
+  &__form {
+    padding: v.$space-3;
+    border: 1px solid v.$border;
+    border-radius: v.$radius-lg;
+  }
+  &__head,
+  &__leave {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: v.$space-3;
+  }
+  &__title {
+    margin: 0;
+    font-size: v.$text-base;
+    font-weight: v.$fw-semibold;
+  }
+  &__chips,
+  &__fields,
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: v.$space-2;
+  }
+  &__actions {
+    justify-content: flex-end;
+  }
+  &__chip {
+    min-height: v.$btn-height-sm;
+    padding-inline: v.$space-3;
+    background: v.$surface;
+    border: 1px solid v.$border;
+    border-radius: v.$radius-full;
+    color: v.$text;
+    font: inherit;
+    font-size: v.$text-sm;
+    cursor: pointer;
+
+    &--on {
+      background: v.$primary;
+      border-color: v.$primary;
+      color: v.$on-primary;
+    }
+    &:focus-visible {
+      outline: 2px solid v.$primary;
+      outline-offset: 2px;
+    }
+  }
+  &__field {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-1;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+  }
+  &__input {
+    min-height: v.$input-height;
+    min-width: 0;
+    padding-inline: v.$space-3;
+    background: v.$surface;
+    border: 1px solid v.$border;
+    border-radius: v.$radius-md;
+    color: v.$text;
+    font: inherit;
+
+    &:focus-visible {
+      outline: 2px solid v.$primary;
+      outline-offset: 2px;
+    }
+  }
+  &__hint,
+  &__reason {
+    margin: 0;
+    color: v.$text-secondary;
+    font-size: v.$text-sm;
+  }
+  &__refusal {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-2;
+    padding: v.$space-3;
+    background: v.$danger-bg;
+    border-radius: v.$radius-md;
+    color: v.$danger-text;
+    font-size: v.$text-sm;
+
+    a {
+      color: inherit;
+      font-weight: v.$fw-semibold;
+    }
+  }
+  &__leaves {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  &__leave {
+    padding: v.$space-2 0;
+    border-bottom: 1px solid v.$border;
+  }
+  &__when,
+  &__reason {
+    display: block;
+  }
+  &__when {
+    font-weight: v.$fw-medium;
+  }
+}

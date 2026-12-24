@@ -40,6 +40,12 @@ import {
   RefundStatus,
 } from "../model/booking.model";
 import { bookingDay, cairoNow } from "@shared/utils/booking-dates.util";
+import {
+  defaultWeek,
+  openEveryDay,
+  toMinutes,
+  workingWindows,
+} from "@modules/barbers/utils/barber-schedule.util";
 import { IBookingRepository } from "./booking.repository";
 
 /** Largest page the API serves. */
@@ -57,7 +63,7 @@ const RATINGS: Array<number | null> = [4.9, 4.7, null, 4.5, 4.8, 4.6];
 /**
  * In-memory implementation of {@link IBookingRepository}.
  *
- * Reads from and writes to the shared {@link MockDb} (the same bookings the barbers' attendance
+ * Reads from and writes to the shared {@link MockDb} (the same bookings the barbers' schedule
  * uses) and enforces the contract's rules: tabs and filters, ordering, the "Today" counter of the
  * selected branch (or customer), 404 for a missing booking, and for the actions their 400 / 409
  * answers: "End session" and "Missed" only after the start time of a Confirmed booking, "Cancel" and
@@ -285,7 +291,7 @@ export class BookingMockRepository implements IBookingRepository {
     if (!canCancelBooking(booking, now)) return this.fail("BOOKINGS.ERRORS.ALREADY_ENDED", 409);
     if (barber.id === booking.barberId) return mockReply(null, "Booking Updated Successfully");
 
-    if (!this.isBarberFree(barber.id, booking, now)) {
+    if (!this.isBarberFree(barber.id, booking)) {
       return this.fail("BOOKINGS.ERRORS.BARBER_UNAVAILABLE", 409);
     }
 
@@ -297,16 +303,21 @@ export class BookingMockRepository implements IBookingRepository {
   // Helpers
   // ----------------------------------------------------------
 
-  /** Active, present today (only the day's sheet exists), and no other open booking overlapping. */
-  private isBarberFree(barberId: number, booking: MockBooking, now: Date): boolean {
+  /** Active, working at that time, and no other open booking overlapping. */
+  private isBarberFree(barberId: number, booking: MockBooking): boolean {
     const barber = this.db.barbers.find((b) => b.id === barberId);
     if (!barber?.isActive) return false;
 
-    const today = cairoToday(now);
-    if (bookingDay(booking.startAt) === today) {
-      const entry = this.db.barberAttendance[barberId];
-      if (!entry || entry.date !== today || !entry.isPresent) return false;
-    }
+    const hours = this.db.branches.find((b) => b.id === barber.branchId)?.workingHours ?? [];
+    const date = booking.startAt.slice(0, 10);
+    const minutes = toMinutes(booking.startAt.slice(11, 16));
+    const working = workingWindows(
+      date,
+      this.db.barberWorkingHours[barberId] ?? defaultWeek(),
+      openEveryDay(hours),
+      this.db.barberTimeOff.filter((l) => l.barberId === barberId),
+    ).some((w) => minutes >= w.start && minutes < w.end);
+    if (!working) return false;
 
     const end = bookingEndAt(booking);
     return !this.db.bookings.some(

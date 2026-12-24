@@ -1,0 +1,27 @@
+<ul class="week">
+  @for (row of rows(); track row.dayOfWeek) {
+    <li class="week__day">
+      <span class="week__name">{{ row.name }}</span>
+      @if (row.closed) {
+        <span class="week__closed">{{ 'BARBERS.SCHEDULE.BRANCH_CLOSED' | translate }}</span>
+      } @else {
+        <span class="week__branch u-num">{{ row.branch }}</span>
+        <select class="week__control" [attr.aria-label]="row.name" [disabled]="disabled()" (change)="onMode(row.dayOfWeek, $event)">
+          <option value="branch" [selected]="row.mode === 'branch'">{{ 'BARBERS.SCHEDULE.MODE_BRANCH' | translate }}</option>
+          <option value="own" [selected]="row.mode === 'own'">{{ 'BARBERS.SCHEDULE.MODE_OWN' | translate }}</option>
+          <option value="off" [selected]="row.mode === 'off'">{{ 'BARBERS.SCHEDULE.MODE_OFF' | translate }}</option>
+        </select>
+        @if (row.mode === 'own') {
+          <span class="week__times">
+            <label>{{ 'BARBERS.SCHEDULE.FROM' | translate }}
+              <input type="time" class="week__control" [value]="row.from" [disabled]="disabled()" (change)="onTime(row.dayOfWeek, 'startTime', $event)" />
+            </label>
+            <label>{{ 'BARBERS.SCHEDULE.TO' | translate }}
+              <input type="time" class="week__control" [value]="row.to" [disabled]="disabled()" (change)="onTime(row.dayOfWeek, 'endTime', $event)" />
+            </label>
+          </span>
+        }
+      }
+    </li>
+  }
+</ul>

@@ -1,0 +1,61 @@
+<div class="odl-page">
+  <app-page-header [title]="'BARBERS.SCHEDULE.TITLE' | translate" [subtitle]="'BARBERS.SCHEDULE.SUBTITLE' | translate" />
+
+  @if (noBranches()) {
+    <div class="odl-card">
+      <app-empty-state [title]="'BARBERS.SCHEDULE.NO_BRANCHES_TITLE' | translate"
+        [description]="'BARBERS.SCHEDULE.NO_BRANCHES_TEXT' | translate" icon="pi pi-building" />
+    </div>
+  } @else {
+    <div class="toolbar">
+      <app-filter-select [label]="'BARBERS.FILTER.BRANCH' | translate" [options]="branchOptions()"
+        [value]="branchId() !== null ? '' + branchId() : ''" (changed)="onBranch($event)" />
+      <span class="today"><i class="pi pi-calendar" aria-hidden="true"></i>{{ dateLabel() }}</span>
+    </div>
+
+    @if (showSkeleton()) {
+      <div class="grid" aria-busy="true">
+        @for (n of skeletons; track n) { <app-skeleton height="112px" /> }
+      </div>
+    } @else if (hasError() && !cards().length) {
+      <div class="odl-card"><app-failed-state (retry)="reload()" /></div>
+    } @else if (!cards().length) {
+      <div class="odl-card">
+        <app-empty-state [title]="'BARBERS.SCHEDULE.EMPTY_TITLE' | translate"
+          [description]="'BARBERS.SCHEDULE.EMPTY_TEXT' | translate" icon="pi pi-id-card" />
+      </div>
+    } @else {
+      @if (hasError()) {
+        <div class="odl-card"><app-failed-state [compact]="true" (retry)="reload()" /></div>
+      }
+      <ul class="grid" [attr.aria-label]="'BARBERS.SCHEDULE.TITLE' | translate" [attr.aria-busy]="loading()">
+        @for (card of cards(); track card.row.barberId) {
+          <li>
+            <button type="button" class="odl-card card" (click)="selected.set(card.row)">
+              <span class="card__head">
+                <app-avatar size="lg" [name]="card.row.fullName" [src]="card.row.imageUrl" />
+                <span class="card__who">
+                  <span class="card__name">{{ card.row.fullName }}</span>
+                  <app-status-badge [variant]="card.status.variant">{{ card.status.key | translate }}</app-status-badge>
+                </span>
+              </span>
+              @for (window of card.windows; track window) {
+                <span class="card__window u-num">{{ window }}</span>
+              }
+              @if (card.upcoming) {
+                <span class="card__chip"><i class="pi pi-clock" aria-hidden="true"></i>{{ card.upcoming }}</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>
+
+<app-drawer [open]="!!selected()" [title]="selected()?.fullName ?? ''" [closeLabel]="'COMMON.CLOSE' | translate"
+  (closed)="selected.set(null)">
+  @if (selected(); as barber) {
+    <app-barber-schedule-panel [barberId]="barber.barberId" (changed)="reload()" />
+  }
+</app-drawer>

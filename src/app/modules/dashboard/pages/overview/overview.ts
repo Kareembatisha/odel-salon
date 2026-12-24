@@ -519,7 +519,7 @@ export class Overview {
 
     return {
       chairsLink: this.link(PERMISSIONS.Chair.View, "/main/chairs"),
-      barbersLink: this.link(PERMISSIONS.Barber.Attendance, "/main/barbers/attendance"),
+      barbersLink: this.link(PERMISSIONS.Barber.Schedule, "/main/barbers/schedule"),
       chairs: {
         busy: count(busy, lang),
         total: count(total, lang),

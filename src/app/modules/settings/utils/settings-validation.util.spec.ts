@@ -17,9 +17,12 @@ describe("validateSettings", () => {
   });
 
   describe("booking", () => {
-    it("allows only the same day for now", () => {
-      expect(errorsOf({ bookingWindowDays: 7 })["bookingWindowDays"]).toEqual({
-        key: "WINDOW_ONLY_TODAY",
+    it("allows 1, 7, 14 or 30 days ahead and nothing else", () => {
+      for (const days of [1, 7, 14, 30]) {
+        expect(errorsOf({ bookingWindowDays: days })["bookingWindowDays"]).toBeUndefined();
+      }
+      expect(errorsOf({ bookingWindowDays: 5 })["bookingWindowDays"]).toEqual({
+        key: "WINDOW_INVALID",
       });
     });
 

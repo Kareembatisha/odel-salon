@@ -159,7 +159,7 @@
       "SERVICES": "Menu & services",
       "PACKAGES": "Packages",
       "OFFERS": "Offers",
-      "BARBER_ATTENDANCE": "Attendance",
+      "BARBER_SCHEDULE": "Today’s hours",
       "BOOKINGS": "Bookings",
       "CARD_REFUNDS": "Failed refunds",
       "CUSTOMERS": "Customers",
@@ -240,7 +240,7 @@
       "Edit": "Edit",
       "Delete": "Delete",
       "Manage": "Manage",
-      "Attendance": "Attendance"
+      "Schedule": "Schedule"
     }
   },
   "ROLES": {
@@ -520,9 +520,14 @@
       "INVALID_IMAGE": "Invalid image. Use a JPG, PNG or WEBP file up to 5 MB.",
       "IDS_REQUIRED": "Select at least one barber.",
       "LAST_ACTIVE": "{{name}} is the last active barber in a visible branch. Hide the branch first.",
-      "ATTENDANCE_REQUIRED": "Send at least one barber.",
-      "ATTENDANCE_DUPLICATE": "Each barber can appear only once.",
-      "ATTENDANCE_HAS_BOOKINGS": "{{name}} still has upcoming bookings ({{count}}). Reassign them to another barber first."
+      "WEEK_INCOMPLETE": "Send all seven days.",
+      "TIMES_INVALID": "Enter a start and an end time that are different.",
+      "OUTSIDE_BRANCH_HOURS": "The hours must be inside the branch hours.",
+      "TIMES_INVALID_ON": "{{day}}: enter a start and an end time that are different.",
+      "OUTSIDE_BRANCH_HOURS_ON": "{{day}}: the hours must be inside the branch hours.",
+      "LEAVE_DATES": "Check the leave dates.",
+      "REASON_TOO_LONG": "The reason can be 200 characters at most.",
+      "SCHEDULE_HAS_BOOKINGS": "{{name}} has upcoming bookings in that time ({{count}}). Move them to another barber first."
     },
     "TITLE": "Barbers",
     "SUBTITLE": "The team that works in each branch, and who is available to book.",
@@ -572,7 +577,9 @@
       "PHOTO_REMOVE": "Remove photo",
       "PHOTO_HINT": "JPG, PNG or WEBP up to 5 MB. Square, 600×600 or larger, works best.",
       "PHOTO_PENDING": "The photo changes when you save.",
-      "CREATE": "Add barber"
+      "CREATE": "Add barber",
+      "TAB_DATA": "Details",
+      "TAB_SCHEDULE": "Hours & leave"
     },
     "DELETE": {
       "TITLE_ONE": "Delete this barber?",
@@ -580,45 +587,49 @@
       "MESSAGE_ONE": "{{name}} and their photo will be permanently deleted. This can’t be undone.",
       "MESSAGE_MANY": "{{count}} barbers and their photos will be permanently deleted. This can’t be undone."
     },
-    "ATTENDANCE": {
-      "BREADCRUMB": "Attendance",
-      "TITLE": "Barber attendance",
-      "SUBTITLE": "Mark who is in today. Only present barbers can be booked.",
-      "LIST_LABEL": "Today’s attendance",
-      "SUMMARY": "{{present}} of {{total}} present",
-      "PRESENT": "Present",
-      "ABSENT": "Absent",
-      "MARK_PRESENT": "Mark {{name}} present",
-      "MARK_ABSENT": "Mark {{name}} absent",
+    "SCHEDULE": {
+      "BREADCRUMB": "Today’s hours",
+      "TITLE": "Today’s hours",
+      "SUBTITLE": "Who works today and when. Tap a barber to change their hours or add leave.",
+      "STATUS_WORKING": "Working",
+      "STATUS_DAY_OFF": "Day off",
+      "STATUS_ON_LEAVE": "On leave",
       "UPCOMING_ONE": "1 upcoming booking",
       "UPCOMING_MANY": "{{count}} upcoming bookings",
-      "LOCKED_HINT": "Can’t be marked absent until these bookings are reassigned.",
-      "ANNOUNCE_PRESENT": "{{name}} marked present.",
-      "ANNOUNCE_ABSENT": "{{name}} marked absent.",
       "EMPTY_TITLE": "No active barbers in this branch",
-      "EMPTY_TEXT": "Add or activate a barber to take attendance here.",
+      "EMPTY_TEXT": "Add or activate a barber to see their hours here.",
       "NO_BRANCHES_TITLE": "No branches yet",
-      "NO_BRANCHES_TEXT": "Create a branch and add barbers to take attendance.",
-      "GUIDE": {
-        "TITLE": "How attendance works",
-        "STEP1_TITLE": "Pick the branch.",
-        "STEP1_TEXT": "Every branch has its own sheet for today.",
-        "STEP2_TITLE": "Mark who is in.",
-        "STEP2_TEXT": "Press Present when a barber arrives. It saves right away.",
-        "STEP3_TITLE": "Present means bookable.",
-        "STEP3_TEXT": "Customers can only book barbers marked present today.",
-        "LOCKED": "A present barber with upcoming bookings is locked. Reassign those bookings first to mark them absent."
-      },
-      "TABS": {
-        "LABEL": "Filter by attendance",
-        "ALL": "All",
-        "PRESENT": "Present",
-        "ABSENT": "Absent"
-      },
-      "NONE_PRESENT_TITLE": "No one is marked present yet",
-      "NONE_PRESENT_TEXT": "Press Present on a barber as they arrive.",
-      "ALL_PRESENT_TITLE": "Everyone is present",
-      "ALL_PRESENT_TEXT": "No barber is marked absent today."
+      "NO_BRANCHES_TEXT": "Create a branch and add barbers.",
+      "WEEK_TITLE": "Working days",
+      "WEEK_HINT": "Every day follows the branch hours. Change only the days that differ.",
+      "WEEK_SAVED": "Working days saved.",
+      "SAVE_WEEK": "Save working days",
+      "MODE_BRANCH": "Branch hours",
+      "MODE_OWN": "Own hours",
+      "MODE_OFF": "Day off",
+      "BRANCH_CLOSED": "Branch closed",
+      "FROM": "From",
+      "TO": "To",
+      "LEAVE_TITLE": "Leave",
+      "ADD_LEAVE": "Add leave",
+      "WHEN": "When?",
+      "WHEN_TODAY": "Today",
+      "WHEN_TOMORROW": "Tomorrow",
+      "WHEN_DAYS": "Other days",
+      "WHEN_HOURS": "Some hours",
+      "FROM_DAY": "From day",
+      "TO_DAY": "To day",
+      "DAY": "Day",
+      "HOURS_HINT": "The time the barber will not be there.",
+      "REASON": "Reason (optional)",
+      "SAVE_LEAVE": "Save leave",
+      "LEAVE_SAVED": "Leave saved.",
+      "LEAVE_DELETED": "Leave deleted.",
+      "NO_LEAVE": "No current or upcoming leave.",
+      "PICK_WHEN": "Choose when the leave is.",
+      "SHOW_BOOKINGS": "Show this barber’s bookings",
+      "TODAY_SHORT": "Today",
+      "TOMORROW": "Tomorrow"
     }
   },
   "CHAIRS": {
@@ -1477,7 +1488,7 @@
       "REQUIRED": "Required",
       "MAX_LENGTH": "At most {{max}} characters",
       "INVALID_OPTION": "Choose one of the options",
-      "WINDOW_ONLY_TODAY": "Only same-day booking is available for now",
+      "WINDOW_INVALID": "Choose 1, 7, 14 or 30 days.",
       "NOTICE_BELOW_CUTOFF": "Can’t be shorter than the customer cancellation time ({{min}} min)",
       "REASONS_COUNT": "Add {{min}} to {{max}} reasons",
       "REASONS_DUPLICATE": "Reason names must be different"
@@ -1496,7 +1507,6 @@
       "AHEAD": "Customers can book ahead up to",
       "DAY_ONE": "1 day",
       "DAYS": "{{count}} days",
-      "COMING_SOON": "Coming soon",
       "MIN_NOTICE": "Minimum notice",
       "MIN_NOTICE_HINT": "Bookings can’t be made closer to the time than this. At least {{min}} min.",
       "SLOT": "Time slots every",
@@ -2122,7 +2132,7 @@
       "IN_SESSION": "In session",
       "HOME_VISIT": "Home visit",
       "AVAILABLE": "Available",
-      "OFF": "Off (not present)",
+      "OFF": "Off today",
       "OFF_SHORT": "Off"
     },
     "TYPE": {

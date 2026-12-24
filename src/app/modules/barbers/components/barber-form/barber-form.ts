@@ -9,7 +9,7 @@ import {
   output,
   signal,
 } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
+import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -28,10 +28,14 @@ import {
   BARBER_NAME_MAX_LENGTH,
   BarberBranchOption,
   BarberDetails,
+  BarberWorkingDay,
   CreateBarberPayload,
   UpdateBarberPayload,
 } from "../../model/barber.model";
+import { BranchWorkingHour } from "@modules/branches/model/branch.model";
 import { egyptianMobile } from "../../utils/barber-form.validators";
+import { defaultWeek, weekError, weekdayName } from "../../utils/barber-schedule.util";
+import { WeekEditor } from "../week-editor/week-editor";
 import {
   createPreviewUrl,
   revokePreviewUrl,
@@ -61,6 +65,7 @@ import { normalizeEgyptianPhone } from "../../utils/barber-phone.util";
     AvatarComponent,
     FloatLabelInput,
     FloatLabelSelect,
+    WeekEditor,
   ],
   templateUrl: "./barber-form.html",
   styleUrl: "./barber-form.scss",
@@ -78,12 +83,22 @@ export class BarberForm implements OnInit {
   /** Branch to preselect when creating (the one the list is filtered to). */
   initialBranchId = input<number | null>(null);
   saving = input<boolean>(false);
+  /** Show the week while creating (needs `Barber.Schedule`). */
+  weekEnabled = input<boolean>(false);
+  /** Hours of the branch picked in the form; null while unknown. */
+  branchHours = input<BranchWorkingHour[] | null>(null);
+
+  /** The picked branch, so the parent can fetch its hours. */
+  branchPicked = output<number>();
 
   /** CreateBarberPayload in create mode, UpdateBarberPayload in edit mode. */
   submitted = output<CreateBarberPayload | UpdateBarberPayload>();
   cancelled = output<void>();
 
   protected readonly accept = BARBER_IMAGE_ACCEPT;
+
+  protected readonly days = signal<BarberWorkingDay[]>(defaultWeek());
+  protected readonly weekProblem = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     branchId: ["", [Validators.required]],
@@ -142,6 +157,10 @@ export class BarberForm implements OnInit {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => revokePreviewUrl(this.previewUrl()));
+    this.form.controls.branchId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
+      this.weekProblem.set(null);
+      if (id) this.branchPicked.emit(Number(id));
+    });
   }
 
   ngOnInit(): void {
@@ -151,6 +170,11 @@ export class BarberForm implements OnInit {
     } else if (this.initialBranchId() !== null) {
       this.form.patchValue({ branchId: String(this.initialBranchId()) });
     }
+  }
+
+  protected onDays(days: BarberWorkingDay[]): void {
+    this.days.set(days);
+    this.weekProblem.set(null);
   }
 
   // ── Photo handlers ───────────────────────────────────
@@ -207,6 +231,17 @@ export class BarberForm implements OnInit {
       return;
     }
 
+    const withWeek = this.mode() === "create" && this.weekEnabled();
+    const problem = withWeek ? weekError(this.days(), this.branchHours()) : null;
+    if (problem) {
+      this.weekProblem.set(
+        this.translate.instant(`BARBERS.ERRORS.${problem.key}_ON`, {
+          day: weekdayName(problem.dayOfWeek, this.language.currentLang()),
+        }),
+      );
+      return;
+    }
+
     const v = this.form.getRawValue();
     const base: CreateBarberPayload = {
       branchId: Number(v.branchId),
@@ -215,8 +250,9 @@ export class BarberForm implements OnInit {
       image: this.pendingImage(),
     };
 
+    const created = withWeek ? { ...base, workingDays: this.days() } : base;
     this.submitted.emit(
-      this.mode() === "create" ? base : { ...base, removeImage: this.removeImage() },
+      this.mode() === "create" ? created : { ...base, removeImage: this.removeImage() },
     );
   }
 }

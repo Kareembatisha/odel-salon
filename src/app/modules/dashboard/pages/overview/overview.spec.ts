@@ -174,7 +174,7 @@ describe("Overview", () => {
       "Booking.Manage",
       "Review.View",
       "Barber.View",
-      "Barber.Attendance",
+      "Barber.Schedule",
       "Chair.View",
       "Report.View",
     ];
@@ -410,7 +410,7 @@ describe("Overview", () => {
     expect(meters).toContain("VIP chairs");
     expect(hrefs(".meter a.go")).toEqual([
       "/main/chairs?branchId=1",
-      "/main/barbers/attendance?branchId=1",
+      "/main/barbers/schedule?branchId=1",
     ]);
   });
 

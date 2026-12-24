@@ -125,20 +125,37 @@
   (closed)="closeDrawer()"
 >
   @if (drawerOpen()) {
-    @if (drawerLoading()) {
-      <div class="drawer-loading">
-        @for (n of [1, 2, 3, 4]; track n) { <app-skeleton height="56px" /> }
+    @if (drawerMode() === 'edit' && canEdit() && canSchedule()) {
+      <div class="drawer-tabs">
+        <app-tabs [tabs]="drawerTabs()" [value]="drawerTab()" [ariaLabel]="'BARBERS.FORM.EDIT_TITLE' | translate"
+          idPrefix="barber-tab" (changed)="onDrawerTab($event)" />
       </div>
-    } @else {
-      <app-barber-form
-        [mode]="drawerMode()"
-        [details]="editDetails()"
-        [branches]="branchList()"
-        [initialBranchId]="query().branchId ?? null"
-        [saving]="saving()"
-        (submitted)="onSubmitted($event)"
-        (cancelled)="closeDrawer()"
-      />
+    }
+    @if (drawerMode() === 'create' || canEdit()) {
+      <!-- Hidden, not destroyed, on the other tab: typed changes survive the switch. -->
+      <div class="drawer-pane" [hidden]="drawerTab() !== 'data'">
+        @if (drawerLoading()) {
+          <div class="drawer-loading">
+            @for (n of [1, 2, 3, 4]; track n) { <app-skeleton height="56px" /> }
+          </div>
+        } @else {
+          <app-barber-form
+            [mode]="drawerMode()"
+            [details]="editDetails()"
+            [branches]="branchList()"
+            [initialBranchId]="query().branchId ?? null"
+            [saving]="saving()"
+            [weekEnabled]="canSchedule()"
+            [branchHours]="formBranchHours()"
+            (branchPicked)="onBranchPicked($event)"
+            (submitted)="onSubmitted($event)"
+            (cancelled)="closeDrawer()"
+          />
+        }
+      </div>
+    }
+    @if (drawerTab() === 'schedule' && drawerBarber(); as barber) {
+      <app-barber-schedule-panel [barberId]="barber.id" />
     }
   }
 </app-drawer>

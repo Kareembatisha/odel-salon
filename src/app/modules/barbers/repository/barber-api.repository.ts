@@ -5,13 +5,15 @@ import { Observable } from "rxjs";
 import { environment } from "@env/environment";
 import { ApiResponse } from "@shared/model/api_response.model";
 import {
-  BarberAttendanceRow,
   BarberDetails,
   BarberListItem,
+  BarberScheduleRow,
+  BarberTimeOff,
+  BarberWorkingDay,
   BarbersQuery,
   CreateBarberPayload,
+  CreateBarberTimeOffRequest,
   DeleteBarbersRequest,
-  SetBarberAttendanceRequest,
   UpdateBarberPayload,
 } from "../model/barber.model";
 import { buildCreateBarberFormData, buildUpdateBarberFormData } from "../utils/barber-form-data";
@@ -72,15 +74,25 @@ export class BarberApiRepository implements IBarberRepository {
     return this.http.delete<ApiResponse<null>>(this.url, { body: payload });
   }
 
-  /** Today's sheet for one branch (`branchId` is required; unknown branch answers `404`). */
-  getAttendance(branchId: number): Observable<ApiResponse<BarberAttendanceRow[]>> {
-    return this.http.get<ApiResponse<BarberAttendanceRow[]>>(`${this.url}/attendance`, {
+  getScheduleToday(branchId: number): Observable<ApiResponse<BarberScheduleRow[]>> {
+    return this.http.get<ApiResponse<BarberScheduleRow[]>>(`${this.url}/schedule-today`, {
       params: new HttpParams().set("branchId", branchId),
     });
   }
 
-  /** Mark the listed barbers present / absent today (JSON body, all-or-nothing). */
-  setAttendance(payload: SetBarberAttendanceRequest): Observable<ApiResponse<null>> {
-    return this.http.put<ApiResponse<null>>(`${this.url}/attendance`, payload);
+  setWorkingHours(id: number, days: BarberWorkingDay[]): Observable<ApiResponse<null>> {
+    return this.http.put<ApiResponse<null>>(`${this.url}/${id}/working-hours`, { days });
+  }
+
+  getTimeOff(id: number): Observable<ApiResponse<BarberTimeOff[]>> {
+    return this.http.get<ApiResponse<BarberTimeOff[]>>(`${this.url}/${id}/time-off`);
+  }
+
+  createTimeOff(id: number, payload: CreateBarberTimeOffRequest): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.url}/${id}/time-off`, payload);
+  }
+
+  deleteTimeOff(ids: number[]): Observable<ApiResponse<null>> {
+    return this.http.delete<ApiResponse<null>>(`${this.url}/time-off`, { body: { ids } });
   }
 }
