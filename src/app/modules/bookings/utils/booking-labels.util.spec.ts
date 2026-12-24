@@ -6,6 +6,7 @@ import { BookingStatus, BookingType, PaymentMethod, RefundStatus } from "../mode
 import {
   BOOKING_STATUSES,
   BOOKING_TYPES,
+  PAYMENT_METHODS,
   bookingItemsLabel,
   bookingStatusKey,
   bookingStatusVariant,
@@ -31,8 +32,9 @@ describe("booking label keys exist in both languages", () => {
     bookingStatusKey(99 as BookingStatus),
     ...BOOKING_TYPES.map(bookingTypeKey),
     bookingTypeKey(99 as BookingType),
-    paymentMethodKey(PaymentMethod.InstaPay),
-    paymentMethodKey(PaymentMethod.MobileWallet),
+    ...PAYMENT_METHODS.map(paymentMethodKey),
+    bookingStatusKey(BookingStatus.AwaitingPayment),
+    bookingStatusKey(BookingStatus.PaymentExpired),
     paymentMethodKey(99 as PaymentMethod),
     refundStatusKey(RefundStatus.Waiting),
     refundStatusKey(RefundStatus.Sent),
@@ -44,14 +46,17 @@ describe("booking label keys exist in both languages", () => {
     expect(typeof resolve(ar, key), `ar ${key}`).toBe("string");
   });
 
-  it("covers every booking status", () => {
-    expect(new Set(BOOKING_STATUSES).size).toBe(8);
+  it("lists the four statuses the bookings list can return", () => {
+    expect(new Set(BOOKING_STATUSES).size).toBe(4);
   });
 });
 
 describe("bookingStatusKey / bookingStatusVariant", () => {
   it("maps each status to its own label", () => {
-    expect(bookingStatusKey(BookingStatus.PendingReview)).toBe("BOOKINGS.STATUS.PENDING_REVIEW");
+    expect(bookingStatusKey(BookingStatus.Confirmed)).toBe("BOOKINGS.STATUS.CONFIRMED");
+    expect(bookingStatusKey(BookingStatus.AwaitingPayment)).toBe(
+      "BOOKINGS.STATUS.AWAITING_PAYMENT",
+    );
     expect(bookingStatusKey(BookingStatus.NoShow)).toBe("BOOKINGS.STATUS.NO_SHOW");
     expect(bookingStatusKey(BookingStatus.Cancelled)).toBe("BOOKINGS.STATUS.CANCELLED");
   });
@@ -63,12 +68,11 @@ describe("bookingStatusKey / bookingStatusVariant", () => {
   });
 
   it("colours the lifecycle: waiting warns, bad outcomes are red, done is neutral", () => {
-    expect(bookingStatusVariant(BookingStatus.PendingReview)).toBe("warning");
-    expect(bookingStatusVariant(BookingStatus.Rejected)).toBe("danger");
+    expect(bookingStatusVariant(BookingStatus.AwaitingPayment)).toBe("warning");
     expect(bookingStatusVariant(BookingStatus.NoShow)).toBe("danger");
     expect(bookingStatusVariant(BookingStatus.Cancelled)).toBe("danger");
     expect(bookingStatusVariant(BookingStatus.Completed)).toBe("neutral");
-    expect(bookingStatusVariant(BookingStatus.Expired)).toBe("neutral");
+    expect(bookingStatusVariant(BookingStatus.PaymentExpired)).toBe("neutral");
   });
 
   it("answers an unknown status with the Unknown label and a neutral badge", () => {
@@ -85,9 +89,10 @@ describe("type, payment method and refund", () => {
     expect(bookingTypeKey(7 as BookingType)).toBe("BOOKINGS.TYPE.UNKNOWN");
   });
 
-  it("uses the same icons as the branch payment form", () => {
-    expect(paymentMethodIcon(PaymentMethod.InstaPay)).toBe("pi pi-at");
-    expect(paymentMethodIcon(PaymentMethod.MobileWallet)).toBe("pi pi-mobile");
+  it("gives each payment method its own icon", () => {
+    expect(paymentMethodIcon(PaymentMethod.Card)).toBe("pi pi-credit-card");
+    expect(paymentMethodIcon(PaymentMethod.Wallet)).toBe("pi pi-mobile");
+    expect(paymentMethodIcon(PaymentMethod.Points)).toBe("pi pi-star");
     expect(paymentMethodIcon(9 as PaymentMethod)).toBe("pi pi-wallet");
   });
 

@@ -157,18 +157,6 @@ describe("SettingsService", () => {
       expect(service.saving()).toBe(false);
     });
 
-    it("sends nothing when our own check fails, and says so", async () => {
-      await loaded();
-      service.update({ instaPayEnabled: false, walletsEnabled: false, cardEnabled: false });
-
-      expect(await run(service.save())).toBe(false);
-
-      expect(updateSettings).not.toHaveBeenCalled();
-      expect(notify.warning).toHaveBeenCalledWith("SETTINGS.FIX_ERRORS");
-      expect(service.errors()["walletsEnabled"]).toEqual({ key: "PAYMENT_REQUIRED" });
-      expect(service.hasErrors()).toBe(true);
-    });
-
     it("shows the server's 400 under the field it names, keeps the edits, and clears it on edit", async () => {
       await loaded();
       service.update({ slotMinutes: 45 });
@@ -201,19 +189,19 @@ describe("SettingsService", () => {
       expect(service.errors()["cancelReasons[0].nameAr"]).toBeUndefined();
     });
 
-    it("clears the payment error on wallets when InstaPay is turned back on", async () => {
+    it("clears a payment error from the server when that field is edited", async () => {
       await loaded();
       updateSettings.mockReturnValueOnce(
         throwError(() => ({
           status: 400,
-          error: { errors: { walletsEnabled: "At least one payment method must stay enabled" } },
+          error: { errors: { walletEnabled: "Wallet payments are not set up on the server" } },
         })),
       );
       await run(service.save());
 
-      service.update({ instaPayEnabled: true });
+      service.update({ walletEnabled: false });
 
-      expect(service.errors()["walletsEnabled"]).toBeUndefined();
+      expect(service.errors()["walletEnabled"]).toBeUndefined();
     });
 
     it("also reads a status:false body's errors", async () => {

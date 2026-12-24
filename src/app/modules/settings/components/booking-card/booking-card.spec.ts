@@ -15,7 +15,7 @@ describe("SettingsBookingCard", () => {
     expect(c.all(".fli__suffix").map((s) => s.textContent)).toEqual(["min", "min", "min"]);
   });
 
-  it("offers 1 day, and shows 7 / 14 / 30 days disabled as coming soon", async () => {
+  it("offers 1, 7, 14 and 30 days, all open to choose", async () => {
     const c = await mountCard(SettingsBookingCard);
 
     expect(c.all("[role=radio]").map((r) => r.textContent?.trim())).toEqual([
@@ -26,12 +26,11 @@ describe("SettingsBookingCard", () => {
     ]);
     expect(c.segment("1 day")?.getAttribute("aria-checked")).toBe("true");
     for (const label of ["7 days", "14 days", "30 days"]) {
-      expect(c.segment(label)?.getAttribute("aria-disabled")).toBe("true");
-      expect(c.segment(label)?.getAttribute("title")).toBe("Coming soon");
+      expect(c.segment(label)?.getAttribute("aria-disabled")).not.toBe("true");
     }
 
     c.segment("7 days")!.click();
-    expect(c.service.draft()!.bookingWindowDays).toBe(1);
+    expect(c.service.draft()!.bookingWindowDays).toBe(7);
   });
 
   it("tells the floor of the minimum notice: the customer cancellation time", async () => {

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -22,13 +29,16 @@ import { formatCount, formatPrice } from "@shared/utils/price.util";
 
 import { CardRefundRow } from "../../model/card-refund-view.model";
 import { FailedCardRefund } from "../../model/card-refund.model";
+import { paymentMethodIcon, paymentMethodKey } from "../../../bookings/utils/booking-labels.util";
 import { CardRefundsService } from "../../service/card-refunds.service";
 
 /**
- * "Failed card refunds" (`/main/bookings/card-refunds`) — card refunds Paymob couldn't send
+ * "Failed refunds" (`/main/bookings/card-refunds`) — card and wallet refunds Paymob couldn't send
  * automatically, across every branch by default. Each row offers "Retry refund" (tries Paymob
  * again) or "Refunded from Paymob" (records a refund already sent by hand from the dashboard) —
- * both behind a confirm dialog, since both touch real money.
+ * both behind a confirm dialog, since both touch real money. A wallet that can only be refunded
+ * from the Paymob dashboard (`manualRefundOnly`) has no "Retry refund": the row shows the
+ * reference to search for there.
  *
  * The service reloads the list itself once either action resolves (success or failure): a row's
  * refund either just succeeded (it leaves the list) or the row was already out of date.
@@ -197,7 +207,11 @@ export class CardRefundsPage implements OnInit {
       branch: localizedName(r.branch, lang),
       customerName: r.customer.fullName,
       customerPhone: r.customer.phoneNumber,
+      methodLabel: this.translate.instant(paymentMethodKey(r.paymentMethod)),
+      methodIcon: paymentMethodIcon(r.paymentMethod),
       cardLabel: `${r.cardBrand} •••• ${r.cardLast4}`,
+      manualRefundOnly: r.manualRefundOnly,
+      reference: r.reference,
       amount: formatPrice(r.amount, lang, currency),
       failureMessage: r.failureMessage,
       paidAt: formatCairoDateTime(r.paidAt, lang),

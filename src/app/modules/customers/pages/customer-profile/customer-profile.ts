@@ -33,7 +33,7 @@ import { TABLE_PAGE_SIZE } from "@shared/model/pagination.constants";
 import { TabItem, TabsComponent } from "@shared/components/tabs/tabs.component";
 import { BreadcrumbService } from "../../../../layout/main-layout/components/header/breadcrumb.service";
 import { localizedName } from "@shared/utils/localized-name.util";
-import { BookingType, RefundStatus } from "../../../bookings/model/booking.model";
+import { BookingType } from "../../../bookings/model/booking.model";
 import {
   formatBookingDate,
   formatBookingTime,
@@ -45,7 +45,6 @@ import {
   bookingStatusVariant,
   bookingTypeKey,
   bookingTypeVariant,
-  refundStatusKey,
 } from "../../../bookings/utils/booking-labels.util";
 import { cairoToday } from "@shared/utils/salon-date.util";
 
@@ -323,13 +322,13 @@ export class CustomerProfilePage implements OnInit {
       bookingsCount: c.bookingsCount,
       bookingsCountText: number(c.bookingsCount),
       bookings: c.latestBookings.map((b) => {
-        const refund = b.refund;
         return {
           id: b.id,
           number: b.bookingNumber,
           typeLabel: b.type === BookingType.Regular ? null : t(bookingTypeKey(b.type)),
           typeVariant: bookingTypeVariant(b.type),
-          when: `${formatBookingDate(b.startAt, lang)} · ${formatBookingTime(b.startAt, lang)}`,
+          date: formatBookingDate(b.startAt, lang),
+          time: formatBookingTime(b.startAt, lang),
           services: bookingItemsLabel(b.items, lang),
           where: `${b.barber.fullName} · ${localizedName(b.branch, lang)}`,
           // 0 = the points paid for all of it (the transfer was nothing)
@@ -340,25 +339,6 @@ export class CustomerProfilePage implements OnInit {
           paidWithPoints: b.totalPrice === 0,
           statusLabel: t(bookingStatusKey(b.status, b.isInProgress)),
           statusVariant: bookingStatusVariant(b.status, b.isInProgress),
-          cancelledBy:
-            b.cancelledByBranch === null
-              ? null
-              : t(
-                  b.cancelledByBranch
-                    ? "CUSTOMERS.PROFILE.BY_BRANCH"
-                    : "CUSTOMERS.PROFILE.BY_CUSTOMER",
-                ),
-          refundText: refund
-            ? t("BOOKINGS.REFUND_LINE", {
-                status: t(refundStatusKey(refund.status)),
-                amount: formatPrice(refund.amount, lang, currency),
-              })
-            : null,
-          refundWaiting: refund?.status === RefundStatus.Waiting,
-          feeText:
-            refund?.feeAmount != null
-              ? t("BOOKINGS.FEE", { amount: formatPrice(refund.feeAmount, lang, currency) })
-              : null,
           rating: b.rating === null ? null : number(b.rating),
         };
       }),

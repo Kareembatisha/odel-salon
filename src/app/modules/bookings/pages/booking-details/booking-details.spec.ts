@@ -55,7 +55,7 @@ function details(over: Partial<BookingDetails> = {}): BookingDetails {
       { nameAr: "تحديد لحية", nameEn: "Beard trim", durationMinutes: 20, price: 140 },
     ],
     payment: {
-      method: PaymentMethod.InstaPay,
+      method: PaymentMethod.Card,
       totalPrice: 340,
       subtotal: 340,
       couponCode: null,
@@ -63,11 +63,6 @@ function details(over: Partial<BookingDetails> = {}): BookingDetails {
       pointsUsed: 0,
       pointsDiscount: 0,
       card: null,
-      proofUrl: null,
-      senderAccount: null,
-      senderPhone: null,
-      proofResubmitCount: 0,
-      newProofDeadlineAt: null,
     },
     customer: {
       fullName: "Ahmed Hassan",
@@ -78,17 +73,14 @@ function details(over: Partial<BookingDetails> = {}): BookingDetails {
     },
     refund: null,
     cancellation: null,
-    rejectionReason: null,
     actions: {
       canComplete: true,
       canStart: false,
       canNoShow: true,
-      canMarkRefunded: false,
       canRetryCardRefund: false,
       canMarkCardRefunded: false,
       canCancel: false,
       canReassign: false,
-      canRequestNewProof: false,
     },
     ...over,
   };
@@ -108,20 +100,14 @@ class FakeRepo {
   completes: number[] = [];
   starts: number[] = [];
   noShows: number[] = [];
-  refunds: number[] = [];
   cancels: Array<{ id: number; reason: string }> = [];
   reassigns: Array<{ id: number; barberId: number }> = [];
   read: () => Observable<ApiResponse<BookingDetails>> = () => of(ok(details()));
   complete: () => Observable<ApiResponse<null>> = () => of(ok(null));
   start: () => Observable<ApiResponse<null>> = () => of(ok(null));
   noShow: () => Observable<ApiResponse<null>> = () => of(ok(null));
-  refund: () => Observable<ApiResponse<null>> = () => of(ok(null));
   cancel: () => Observable<ApiResponse<null>> = () => of(ok(null));
   reassign: () => Observable<ApiResponse<null>> = () => of(ok(null));
-  markRefunded(id: number) {
-    this.refunds.push(id);
-    return this.refund();
-  }
   markNoShow(id: number) {
     this.noShows.push(id);
     return this.noShow();
@@ -164,8 +150,6 @@ describe("BookingDetailsPage", () => {
     Array.from(stage().querySelectorAll<HTMLButtonElement>(".stage__actions > app-button button"));
   const buttonLabels = () => buttons().map((b) => plain(b.textContent));
   const button = (label: string) => buttons().find((b) => plain(b.textContent) === label);
-  /** "Refund sent" — in the alert that says what is owed. */
-  const refundBtn = () => alert()?.querySelector("button");
   const trigger = () =>
     stage().querySelector<HTMLButtonElement>("app-action-menu button[aria-haspopup]");
   const menuEntries = () =>
@@ -367,40 +351,27 @@ describe("BookingDetailsPage", () => {
       at(BookingStatus.Confirmed, true); // Started
       await open();
 
-      expect(steps()).toEqual([
-        "Payment review: done",
-        "Confirmed: done",
-        "In progress: current",
-        "Completed: todo",
-      ]);
+      expect(steps()).toEqual(["Confirmed: done", "In progress: current", "Completed: todo"]);
       expect(plain(el().querySelector('.steps [aria-current="step"]')?.textContent)).toBe(
         "In progress",
       );
     });
 
-    it("starts at the first step, then waits at Confirmed until the session starts", async () => {
-      at(BookingStatus.PendingReview);
-      await open();
-      expect(steps()[0]).toBe("Payment review: current");
-
+    it("starts at Confirmed and waits there until the session starts", async () => {
       at(BookingStatus.Confirmed, false);
       await open();
-      expect(steps()[1]).toBe("Confirmed: current");
+
+      expect(steps()).toEqual(["Confirmed: current", "In progress: todo", "Completed: todo"]);
     });
 
     it("finishes at Completed", async () => {
       at(BookingStatus.Completed);
       await open();
 
-      expect(steps()).toEqual([
-        "Payment review: done",
-        "Confirmed: done",
-        "In progress: done",
-        "Completed: finished",
-      ]);
+      expect(steps()).toEqual(["Confirmed: done", "In progress: done", "Completed: finished"]);
     });
 
-    it("has no review step for a card payment: the payment itself confirms the booking", async () => {
+    it("has no review step: the payment itself confirms the booking", async () => {
       read({
         isInProgress: false,
         payment: { ...details().payment, method: PaymentMethod.Card, card },
@@ -412,7 +383,7 @@ describe("BookingDetailsPage", () => {
     });
 
     it("has no steps (an alert instead) when the booking ended another way", async () => {
-      for (const status of [BookingStatus.Rejected, BookingStatus.Expired, BookingStatus.NoShow]) {
+      for (const status of [BookingStatus.Cancelled, BookingStatus.NoShow]) {
         at(status);
         await open();
         expect(el().querySelector(".steps"), String(status)).toBeNull();
@@ -499,26 +470,6 @@ describe("BookingDetailsPage", () => {
       expect(title()).toBe("Marked as missed");
       expect(rows()).toEqual(["Refund waiting: EGP 280 (Missed-booking fee: EGP 70)"]);
     });
-
-    it("a rejected booking shows the reason the customer saw, and no refund", async () => {
-      read({
-        status: BookingStatus.Rejected,
-        isInProgress: false,
-        rejectionReason: "The amount doesn't match",
-        actions: noActions,
-      });
-      await open();
-
-      expect(title()).toBe("Payment rejected");
-      expect(rows()).toEqual(["Reason given to the customer: The amount doesn't match"]);
-    });
-
-    it("says an unreviewed booking expired", async () => {
-      read({ status: BookingStatus.Expired, isInProgress: false, actions: noActions });
-      await open();
-
-      expect(title()).toBe("Expired");
-    });
   });
 
   describe("services & payment", () => {
@@ -559,20 +510,7 @@ describe("BookingDetailsPage", () => {
     it("sums up the subtotal and the total with the payment method", async () => {
       await open();
 
-      expect(totals()).toEqual(["Subtotal | EGP 340", "Total paid InstaPay | EGP 340"]);
-    });
-
-    it("says only Total while the payment wasn't accepted", async () => {
-      for (const status of [
-        BookingStatus.PendingReview,
-        BookingStatus.PaymentRejected,
-        BookingStatus.Rejected,
-        BookingStatus.Expired,
-      ]) {
-        read({ status, isInProgress: false, actions: noActions });
-        await open();
-        expect(totals().at(-1), String(status)).toBe("Total InstaPay | EGP 340");
-      }
+      expect(totals()).toEqual(["Subtotal | EGP 340", "Total paid Card | EGP 340"]);
     });
 
     it("shows the coupon (with its code), then the points, then the total after both", async () => {
@@ -591,7 +529,7 @@ describe("BookingDetailsPage", () => {
         "Subtotal | EGP 340",
         "Coupon (SUMMER20) | −EGP 50",
         "Loyalty points (400) | −EGP 40",
-        "Total paid InstaPay | EGP 250",
+        "Total paid Card | EGP 250",
       ]);
     });
 
@@ -614,7 +552,7 @@ describe("BookingDetailsPage", () => {
 
     it("says what happened to the points of a booking that ended without a visit", async () => {
       const payment = pay({ totalPrice: 300, pointsUsed: 400, pointsDiscount: 40 });
-      read({ status: BookingStatus.Rejected, payment });
+      read({ status: BookingStatus.Cancelled, payment });
       await open();
       expect(note()).toBe("400 points were returned to the customer automatically.");
 
@@ -622,7 +560,7 @@ describe("BookingDetailsPage", () => {
       await open();
       expect(note()).toContain("a missed booking keeps");
 
-      read({ status: BookingStatus.Rejected });
+      read({ status: BookingStatus.Cancelled });
       await open();
       expect(el().querySelector(".points-note")).toBeNull();
     });
@@ -647,56 +585,63 @@ describe("BookingDetailsPage", () => {
     });
   });
 
-  describe("payment check", () => {
-    const transfer = () => el().querySelector(".transfer");
-    const proof = {
-      ...details().payment,
-      senderAccount: "ahmed@instapay",
-      senderPhone: "+201001234567",
-      proofUrl: "data:image/gif;base64,R0lGODlhAQABAAAAACw=",
-    };
-
-    it("shows who sent the money, and opens the receipt on demand", async () => {
-      read({ payment: proof });
+  describe("card and wallet payment", () => {
+    it("has no card section for a booking paid fully with points", async () => {
+      read({ payment: { ...details().payment, method: PaymentMethod.Points, card: null } });
       await open();
 
-      expect(plain(transfer()!.querySelector("h2")?.textContent)).toBe("InstaPay transfer");
-      expect(plain(transfer()!.querySelector(".badge")?.textContent)).toBe("Verified");
-      expect(plain(transfer()!.textContent)).toContain("ahmed@instapay");
-      expect(transfer()!.querySelector("img")).toBeNull();
-
-      transfer()!.querySelector("button")!.click();
-      fixture.detectChanges();
-      expect(transfer()!.querySelector("img")?.getAttribute("src")).toBe(proof.proofUrl);
-      expect(transfer()!.querySelector("button")?.getAttribute("aria-expanded")).toBe("true");
+      expect(el().querySelector(".card-payment")).toBeNull();
     });
 
-    it("never calls a transfer verified before its review, nor guesses for a cancelled one", async () => {
-      for (const [status, label] of [
-        [BookingStatus.PendingReview, "Waiting for review"],
-        [BookingStatus.Rejected, "Rejected"],
-        [BookingStatus.PaymentRejected, "Rejected"],
-        [BookingStatus.Expired, "Not reviewed"],
-        [BookingStatus.Cancelled, ""],
-      ] as Array<[BookingStatus, string]>) {
-        read({ status, isInProgress: false, payment: proof, actions: noActions });
-        await open();
-        expect(plain(transfer()!.querySelector(".badge")?.textContent), label).toBe(label);
-      }
+    it("names a wallet payment as a wallet, with its type as the server sent it", async () => {
+      read({
+        payment: {
+          ...details().payment,
+          method: PaymentMethod.Wallet,
+          card: { ...card, cardBrand: "VodafoneCash", cardLast4: "4567" },
+        },
+        actions: noActions,
+      });
+      await open();
+      const section = plain(el().querySelector(".card-payment")?.textContent);
+
+      expect(section).toContain("Wallet payment");
+      expect(section).toContain("VodafoneCash");
+      expect(section).toContain("4567");
     });
 
-    it("says so when the customer sent no screenshot", async () => {
-      read({ payment: { ...proof, proofUrl: null } });
+    it("names a card payment as a card payment", async () => {
+      read({
+        payment: { ...details().payment, method: PaymentMethod.Card, card },
+        actions: noActions,
+      });
       await open();
 
-      expect(transfer()!.querySelector("button")).toBeNull();
-      expect(plain(transfer()!.textContent)).toContain("no screenshot");
+      expect(plain(el().querySelector(".card-payment")?.textContent)).toContain("Card payment");
     });
 
-    it("has no transfer card when there is nothing to check", async () => {
+    it("tells staff to refund a manual-only wallet from the Paymob dashboard, with no retry button", async () => {
+      read({
+        status: BookingStatus.Cancelled,
+        isInProgress: false,
+        payment: {
+          ...details().payment,
+          method: PaymentMethod.Wallet,
+          card: {
+            ...card,
+            cardBrand: "VodafoneCash",
+            status: CardPaymentStatus.RefundFailed,
+            failureMessage: "Refund only from the dashboard",
+          },
+        },
+        actions: { ...noActions, canRetryCardRefund: false, canMarkCardRefunded: true },
+      });
       await open();
+      const section = el().querySelector(".card-payment")!;
 
-      expect(transfer()).toBeNull();
+      expect(plain(section.textContent)).toContain("Paymob dashboard");
+      expect(plain(section.textContent)).toContain(card.reference);
+      expect(section.querySelectorAll("button")).toHaveLength(1);
     });
 
     it("a failed card refund says why, and offers what the server allows", async () => {
@@ -902,18 +847,6 @@ describe("BookingDetailsPage", () => {
       expect(buttonLabels()).toEqual(["Change barber"]);
     });
 
-    it("a booking waiting for its payment review links to the review queue", async () => {
-      read({ status: BookingStatus.PendingReview, isInProgress: false, actions: noActions });
-      await open();
-      expect(stage().querySelector(".stage__actions a")).toBeNull(); // no Booking.Review
-
-      granted = [...granted, "Booking.Review"];
-      await open();
-      const link = stage().querySelector(".stage__actions a");
-      expect(plain(link?.textContent)).toBe("Review payment");
-      expect(link?.getAttribute("href")).toBe("/main/bookings/payment-reviews");
-    });
-
     it("has nothing to do on a finished booking, nor without Booking.Manage", async () => {
       read({ status: BookingStatus.Completed, isInProgress: false, actions: noActions });
       await open();
@@ -1106,7 +1039,7 @@ describe("BookingDetailsPage", () => {
   describe("cancel booking", () => {
     beforeEach(() =>
       read({
-        status: BookingStatus.PendingReview,
+        status: BookingStatus.Confirmed,
         isInProgress: false,
         actions: { ...noActions, canCancel: true },
       }),
@@ -1148,7 +1081,7 @@ describe("BookingDetailsPage", () => {
   describe("change barber", () => {
     beforeEach(() =>
       read({
-        status: BookingStatus.PendingReview,
+        status: BookingStatus.Confirmed,
         isInProgress: false,
         actions: { ...noActions, canReassign: true },
       }),
@@ -1182,72 +1115,6 @@ describe("BookingDetailsPage", () => {
       await open();
 
       expect(button("Change barber")).toBeUndefined();
-    });
-  });
-
-  describe("Refund sent", () => {
-    const owed = () =>
-      read({
-        status: BookingStatus.Cancelled,
-        isInProgress: false,
-        refund: { status: RefundStatus.Waiting, amount: 340, feeAmount: null },
-        actions: { ...noActions, canMarkRefunded: true },
-      });
-
-    it("asks first, naming the amount and the customer, and records nothing until confirmed", async () => {
-      owed();
-      await open();
-
-      refundBtn()!.click();
-      fixture.detectChanges();
-
-      expect(plain(dialog()!.querySelector("h2")?.textContent)).toBe("Mark the refund as sent?");
-      expect(plain(dialog()!.textContent)).toContain("EGP 340");
-      expect(plain(dialog()!.textContent)).toContain("Ahmed Hassan");
-      expect(plain(dialog()!.textContent)).toContain("OD-000482");
-      expect(repo.refunds).toEqual([]);
-    });
-
-    it("records the refund, toasts, closes the dialog and re-reads the booking", async () => {
-      owed();
-      await open();
-      refundBtn()!.click();
-      fixture.detectChanges();
-
-      dialogButtons()[1].click();
-      await settle();
-
-      expect(repo.refunds).toEqual([482]);
-      expect(repo.reads).toEqual([482, 482]);
-      expect(success).toHaveBeenCalledWith("BOOKINGS.REFUND_MARKED");
-      expect(dialog()).toBeNull();
-    });
-
-    it("re-reads after a failure too (409: already marked)", async () => {
-      owed();
-      await open();
-      repo.refund = () => throwError(() => ({ status: 409 }));
-      refundBtn()!.click();
-      fixture.detectChanges();
-
-      dialogButtons()[1].click();
-      await settle();
-
-      expect(success).not.toHaveBeenCalled();
-      expect(repo.reads).toEqual([482, 482]);
-    });
-
-    it("keeps the refund owed when the dialog is dismissed", async () => {
-      owed();
-      await open();
-      refundBtn()!.click();
-      fixture.detectChanges();
-
-      dialogButtons()[0].click();
-      fixture.detectChanges();
-
-      expect(dialog()).toBeNull();
-      expect(repo.refunds).toEqual([]);
     });
   });
 

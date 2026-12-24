@@ -28,7 +28,7 @@ export interface FieldError {
 
 /**
  * Errors by field name — the same keys the server answers 400 with (`minimumNoticeMinutes`,
- * `walletsEnabled`, `cancelReasons`, `cancelReasons[0].nameAr`), so a server error and a form error
+ * `walletEnabled`, `cancelReasons`, `cancelReasons[0].nameAr`), so a server error and a form error
  * land on the same field. An empty object means the draft can be sent.
  */
 export type SettingsErrors = Record<string, FieldError>;

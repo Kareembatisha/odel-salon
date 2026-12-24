@@ -39,6 +39,17 @@
 
     <app-float-label-input label="BARBERS.FORM.PHONE" type="tel" iconLeft="pi pi-phone" autocomplete="off"
       [ltr]="true" hint="BARBERS.FORM.PHONE_HINT" [errorMessage]="error('phone')" formControlName="phone" />
+
+    @if (mode() === 'create' && weekEnabled()) {
+      <section class="bf__week" aria-labelledby="bf-week">
+        <h3 id="bf-week" class="bf__week-title">{{ 'BARBERS.SCHEDULE.WEEK_TITLE' | translate }}</h3>
+        <p class="bf__hint">{{ 'BARBERS.SCHEDULE.WEEK_HINT' | translate }}</p>
+        <app-week-editor [days]="days()" (daysChange)="onDays($event)" [hours]="branchHours()" [disabled]="saving()" />
+        @if (weekProblem()) {
+          <p class="bf__error" role="alert">{{ weekProblem() }}</p>
+        }
+      </section>
+    }
   </div>
 
   <footer class="bf__footer">

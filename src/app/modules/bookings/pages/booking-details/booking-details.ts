@@ -35,6 +35,8 @@ import { ReassignBarberDialogComponent } from "../../components/reassign-barber-
 import {
   BookingDetails,
   BookingStatus,
+  CardPaymentStatus,
+  PaymentMethod,
 } from "../../model/booking.model";
 import { BookingDetailsService } from "../../service/booking-details.service";
 import {
@@ -61,7 +63,6 @@ import {
 import {
   BookingAlert,
   BookingLoadResult,
-  BookingPill,
   BookingStep,
   BookingView,
   ReassignOption,
@@ -74,11 +75,8 @@ const LIST_ROUTE = "/main/bookings";
 /** The longest reason the API accepts for a cancellation. */
 const CANCEL_REASON_MAX = 500;
 
-/** The route of the payment-review queue, where a waiting booking is approved or rejected. */
-const REVIEWS_ROUTE = "/main/bookings/payment-reviews";
-
 /** The steps of a booking's life, in order (`BOOKINGS.DETAILS.STEP.*`). */
-const STEPS = ["PAYMENT_REVIEW", "CONFIRMED", "IN_PROGRESS", "COMPLETED"] as const;
+const STEPS = ["CONFIRMED", "IN_PROGRESS", "COMPLETED"] as const;
 
 /**
  * Booking details (`/main/bookings/:id`) — everything `GET /bookings/{id}` returns (header,
@@ -91,8 +89,9 @@ const STEPS = ["PAYMENT_REVIEW", "CONFIRMED", "IN_PROGRESS", "COMPLETED"] as con
  *   that has started / whose time has come;
  * - **Cancel booking** (`actions.canCancel`): the branch cancels with a reason the customer sees;
  * - **Change barber** (`actions.canReassign`): moves the booking to another barber of its branch;
- * - **Refund sent** (`actions.canMarkRefunded`): next to what happened — the branch returned the money
- *   OUTSIDE the app and this records it (it asks first: it can't be undone).
+ * - **Retry refund** / **Refunded from Paymob** (`actions.canRetryCardRefund` /
+ *   `actions.canMarkCardRefunded`): when the automatic refund of an online payment failed. A wallet
+ *   that can only be refunded from the Paymob dashboard has no "Retry refund".
  *
  * Every action asks first, then re-reads the booking so the status and the allowed actions are the
  * server's. It is re-read after a FAILURE too (400 / 404 / 409): what the page showed was out of
@@ -146,16 +145,13 @@ export class BookingDetailsPage implements OnInit {
   protected readonly startOpen = signal(false);
   protected readonly noShowOpen = signal(false);
   protected readonly cancelOpen = signal(false);
-  protected readonly refundOpen = signal(false);
   protected readonly markCardRefundedOpen = signal(false);
   protected readonly retryCardRefundOpen = signal(false);
   protected readonly reassignOpen = signal(false);
   protected readonly reassignLoading = signal(false);
-  protected readonly proofOpen = signal(false);
   protected readonly reassignOptions = signal<ReassignOption[]>([]);
   protected readonly saving = this.details.saving;
   protected readonly cancelReasonMax = CANCEL_REASON_MAX;
-  protected readonly reviewsRoute = REVIEWS_ROUTE;
 
   /** Lazy on purpose: the route guard stays the real boundary. */
   protected readonly canManage = computed(() =>
@@ -182,9 +178,6 @@ export class BookingDetailsPage implements OnInit {
     const b = this.booking();
     return b ? this.toView(b, this.language.currentLang()) : null;
   });
-
-  /** May this user open the payment-review queue? (a waiting booking's next step) */
-  protected readonly canReview = computed(() => this.auth.hasPermission(PERMISSIONS.Booking.Review));
 
   /** Behind "...": the destructive one, kept apart from the everyday buttons. */
   protected readonly menuItems = computed<ActionMenuItem[]>(() => {
@@ -226,11 +219,9 @@ export class BookingDetailsPage implements OnInit {
       this.startOpen,
       this.noShowOpen,
       this.cancelOpen,
-      this.refundOpen,
       this.markCardRefundedOpen,
       this.retryCardRefundOpen,
       this.reassignOpen,
-      this.proofOpen,
     ]) {
       open.set(false);
     }
@@ -284,21 +275,6 @@ export class BookingDetailsPage implements OnInit {
 
     this.details.markNoShow(this.id).subscribe(() => {
       this.noShowOpen.set(false);
-      this.refresh();
-    });
-  }
-
-  protected askRefund(): void {
-    if (!this.canManage() || !this.view()?.canRefund) return;
-    this.refundOpen.set(true);
-  }
-
-  /** The branch already returned the money outside the app; this only records it. */
-  protected confirmRefund(): void {
-    if (this.saving()) return;
-
-    this.details.markRefunded(this.id).subscribe(() => {
-      this.refundOpen.set(false);
       this.refresh();
     });
   }
@@ -391,10 +367,6 @@ export class BookingDetailsPage implements OnInit {
     return this.messageOf("BOOKINGS.DETAILS.NO_SHOW_MESSAGE");
   }
 
-  protected refundMessage(): string {
-    return this.messageOf("BOOKINGS.DETAILS.REFUND_MESSAGE");
-  }
-
   private messageOf(key: string): string {
     const view = this.view();
     return this.translate.instant(key, {
@@ -469,12 +441,6 @@ export class BookingDetailsPage implements OnInit {
 
     const usedPoints = payment.pointsUsed > 0;
     const usedCoupon = payment.couponCode !== null || payment.couponDiscount > 0;
-    // Not paid (yet, or ever): the total is only what the booking costs.
-    const paid =
-      b.status !== BookingStatus.PendingReview &&
-      b.status !== BookingStatus.PaymentRejected &&
-      b.status !== BookingStatus.Rejected &&
-      b.status !== BookingStatus.Expired;
 
     const booked = b.customer.visitsCount + b.customer.noShowCount;
     const missedPct = booked ? (b.customer.noShowCount / booked) * 100 : 0;
@@ -529,7 +495,7 @@ export class BookingDetailsPage implements OnInit {
       pointsDiscount: usedPoints ? `−${price(payment.pointsDiscount)}` : null,
       pointsCount: number(payment.pointsUsed),
       pointsNote: this.pointsNoteOf(b, number),
-      totalLabel: paid ? d("TOTAL_PAID") : d("TOTAL"),
+      totalLabel: d("TOTAL_PAID"),
       total: price(payment.totalPrice),
       methodLabel: t(paymentMethodKey(payment.method)),
 
@@ -543,34 +509,31 @@ export class BookingDetailsPage implements OnInit {
       keptPct: booked ? 100 - missedPct : 0,
       missedPct,
 
-      transfer:
-        payment.senderAccount || payment.senderPhone || payment.proofUrl
-          ? {
-              title: d("TRANSFER", { method: t(paymentMethodKey(payment.method)) }),
-              status: this.transferStatusOf(b.status),
-              senderAccount: payment.senderAccount,
-              senderPhone: payment.senderPhone,
-              proofUrl: payment.proofUrl,
-            }
-          : null,
       card: payment.card
         ? {
+            title: d(payment.method === PaymentMethod.Wallet ? "WALLET_PAYMENT" : "CARD_PAYMENT"),
+            rowLabel: t(paymentMethodKey(payment.method)),
             cardLabel: `${payment.card.cardBrand} •••• ${payment.card.cardLast4}`,
             statusLabel: t(cardPaymentStatusKey(payment.card.status)),
             statusVariant: cardPaymentStatusVariant(payment.card.status),
             failureMessage: payment.card.failureMessage,
-            refundAmount: price(payment.card.refundAmount),
+            refundAmount:
+              payment.card.refundAmount === null ? null : price(payment.card.refundAmount),
+            reference: payment.card.reference,
+            // a failed refund that staff must do from the Paymob dashboard
+            manualRefund:
+              payment.card.status === CardPaymentStatus.RefundFailed &&
+              !b.actions.canRetryCardRefund &&
+              b.actions.canMarkCardRefunded,
           }
         : null,
       refundAmount: b.refund ? price(b.refund.amount) : null,
 
-      needsReview: b.status === BookingStatus.PendingReview,
       canStart: b.actions.canStart,
       canEnd: b.actions.canComplete,
       canNoShow: b.actions.canNoShow,
       canCancel: b.actions.canCancel,
       canReassign: b.actions.canReassign,
-      canRefund: b.actions.canMarkRefunded,
       canRetryCardRefund: b.actions.canRetryCardRefund,
       canMarkCardRefunded: b.actions.canMarkCardRefunded,
     };
@@ -579,15 +542,13 @@ export class BookingDetailsPage implements OnInit {
   /** Where the booking is in its life; none when it ended another way (the alert says how). */
   private stepsOf(b: BookingDetails): BookingStep[] {
     const at: Partial<Record<BookingStatus, (typeof STEPS)[number]>> = {
-      [BookingStatus.PendingReview]: "PAYMENT_REVIEW",
       [BookingStatus.Confirmed]: b.isInProgress ? "IN_PROGRESS" : "CONFIRMED",
       [BookingStatus.Completed]: "COMPLETED",
     };
     const current = at[b.status];
     if (!current) return [];
 
-    // A card payment confirms the booking by itself: nobody ever reviews it.
-    const keys = STEPS.filter((k) => k !== "PAYMENT_REVIEW" || !b.payment.card);
+    const keys = STEPS;
     const index = keys.indexOf(current);
     const reached = current === "COMPLETED" ? "finished" : "current";
     return keys.map((key, i) => ({
@@ -620,14 +581,6 @@ export class BookingDetailsPage implements OnInit {
           text: null,
         };
         break;
-      case BookingStatus.Rejected:
-        alert = {
-          tone: "danger",
-          icon: "pi pi-ban",
-          title: d("BANNER_REJECTED"),
-          text: d("BANNER_REJECTED_TEXT"),
-        };
-        break;
       case BookingStatus.NoShow:
         alert = {
           tone: "warning",
@@ -636,32 +589,11 @@ export class BookingDetailsPage implements OnInit {
           text: d("BANNER_NO_SHOW_TEXT"),
         };
         break;
-      case BookingStatus.Expired:
-        alert = {
-          tone: "warning",
-          icon: "pi pi-hourglass",
-          title: d("BANNER_EXPIRED"),
-          text: d("BANNER_EXPIRED_TEXT"),
-        };
-        break;
-      case BookingStatus.PaymentRejected:
-        alert = {
-          tone: "warning",
-          icon: "pi pi-hourglass",
-          title: d("BANNER_PAYMENT_REJECTED"),
-          text: d("BANNER_PAYMENT_REJECTED_TEXT", {
-            time: b.payment.newProofDeadlineAt
-              ? formatBookingTime(b.payment.newProofDeadlineAt, lang)
-              : "",
-          }),
-        };
-        break;
       default:
         return null;
     }
 
     const rows: BookingAlert["rows"] = [];
-    if (b.rejectionReason) rows.push({ label: d("REJECTION_REASON"), value: b.rejectionReason });
     if (cancellation) {
       rows.push({
         label: d("CANCELLED_AT"),
@@ -688,8 +620,7 @@ export class BookingDetailsPage implements OnInit {
   }
 
   /**
-   * The backend handles the points by itself: reject / expiry / cancel give them back, a missed
-   * booking keeps them. Say so, so nobody wonders what is owed.
+   * The backend handles the points by itself: a cancel gives them back, a missed booking keeps them. Say so, so nobody wonders what is owed.
    */
   private pointsNoteOf(b: BookingDetails, number: (value: number) => string): string | null {
     if (b.payment.pointsUsed <= 0) return null;
@@ -697,35 +628,10 @@ export class BookingDetailsPage implements OnInit {
       count: number(b.payment.pointsUsed),
     });
     switch (b.status) {
-      case BookingStatus.Rejected:
-      case BookingStatus.Expired:
       case BookingStatus.Cancelled:
         return this.translate.instant("BOOKINGS.DETAILS.POINTS_RETURNED", { points });
       case BookingStatus.NoShow:
         return this.translate.instant("BOOKINGS.DETAILS.POINTS_KEPT", { points });
-      default:
-        return null;
-    }
-  }
-
-  /** What the review said about the transfer; a cancelled booking may never have been reviewed. */
-  private transferStatusOf(status: BookingStatus): BookingPill | null {
-    const pill = (key: string, variant: BookingPill["variant"]): BookingPill => ({
-      label: this.translate.instant(`BOOKINGS.DETAILS.TRANSFER_STATUS.${key}`),
-      variant,
-    });
-    switch (status) {
-      case BookingStatus.Confirmed:
-      case BookingStatus.Completed:
-      case BookingStatus.NoShow:
-        return pill("VERIFIED", "success");
-      case BookingStatus.PendingReview:
-        return pill("WAITING", "warning");
-      case BookingStatus.Rejected:
-      case BookingStatus.PaymentRejected:
-        return pill("REJECTED", "danger");
-      case BookingStatus.Expired:
-        return pill("NOT_REVIEWED", "neutral");
       default:
         return null;
     }

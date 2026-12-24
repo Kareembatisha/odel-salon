@@ -17,9 +17,12 @@ describe("validateSettings", () => {
   });
 
   describe("booking", () => {
-    it("allows only the same day for now", () => {
-      expect(errorsOf({ bookingWindowDays: 7 })["bookingWindowDays"]).toEqual({
-        key: "WINDOW_ONLY_TODAY",
+    it("allows 1, 7, 14 or 30 days ahead and nothing else", () => {
+      for (const days of [1, 7, 14, 30]) {
+        expect(errorsOf({ bookingWindowDays: days })["bookingWindowDays"]).toBeUndefined();
+      }
+      expect(errorsOf({ bookingWindowDays: 5 })["bookingWindowDays"]).toEqual({
+        key: "WINDOW_INVALID",
       });
     });
 
@@ -105,40 +108,17 @@ describe("validateSettings", () => {
     }
   });
 
-  it("keeps the review delay within 0–1440, the alert threshold within 1–100, the review time within 1–1440", () => {
+  it("allows both payment methods off (points only)", () => {
+    expect(errorsOf({ cardEnabled: false, walletEnabled: false })).toEqual({});
+  });
+
+  it("keeps the review delay within 0–1440, the alert threshold within 1–100", () => {
     expect(errorsOf({ reviewRequestDelayMinutes: 1441 })["reviewRequestDelayMinutes"]?.key).toBe(
       "RANGE",
     );
     expect(errorsOf({ reviewRequestDelayMinutes: 0 })["reviewRequestDelayMinutes"]).toBeUndefined();
     expect(errorsOf({ noShowAlertThreshold: 0 })["noShowAlertThreshold"]?.key).toBe("RANGE");
     expect(errorsOf({ noShowAlertThreshold: 101 })["noShowAlertThreshold"]?.key).toBe("RANGE");
-    expect(errorsOf({ paymentReviewMinutes: 0 })["paymentReviewMinutes"]?.key).toBe("RANGE");
-    expect(errorsOf({ paymentReviewMinutes: 1440 })["paymentReviewMinutes"]).toBeUndefined();
-  });
-
-  it("keeps at least one payment method on, reporting it on walletsEnabled", () => {
-    expect(
-      errorsOf({ instaPayEnabled: false, walletsEnabled: false, cardEnabled: false })[
-        "walletsEnabled"
-      ],
-    ).toEqual({
-      key: "PAYMENT_REQUIRED",
-    });
-    expect(
-      errorsOf({ instaPayEnabled: false, walletsEnabled: true, cardEnabled: false })[
-        "walletsEnabled"
-      ],
-    ).toBeUndefined();
-    expect(
-      errorsOf({ instaPayEnabled: true, walletsEnabled: false, cardEnabled: false })[
-        "walletsEnabled"
-      ],
-    ).toBeUndefined();
-    expect(
-      errorsOf({ instaPayEnabled: false, walletsEnabled: false, cardEnabled: true })[
-        "walletsEnabled"
-      ],
-    ).toBeUndefined();
   });
 
   describe("cancel reasons", () => {
@@ -189,16 +169,9 @@ describe("validateSettings", () => {
     const errors = errorsOf({
       slotMinutes: 1,
       noShowFeePercent: 500,
-      instaPayEnabled: false,
-      walletsEnabled: false,
-      cardEnabled: false,
     });
 
-    expect(Object.keys(errors).sort()).toEqual([
-      "noShowFeePercent",
-      "slotMinutes",
-      "walletsEnabled",
-    ]);
+    expect(Object.keys(errors).sort()).toEqual(["noShowFeePercent", "slotMinutes"]);
   });
 });
 

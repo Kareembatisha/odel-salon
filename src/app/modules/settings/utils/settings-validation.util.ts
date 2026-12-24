@@ -1,4 +1,5 @@
 import {
+  BOOKING_WINDOW_OPTIONS,
   CancelReasonDraft,
   PointsDiscountLimit,
   REMINDER_OPTIONS,
@@ -71,7 +72,9 @@ export function validateSettings(
 ): SettingsErrors {
   const errors: SettingsErrors = {};
 
-  if (draft.bookingWindowDays !== 1) errors["bookingWindowDays"] = { key: "WINDOW_ONLY_TODAY" };
+  if (!BOOKING_WINDOW_OPTIONS.some((o) => o.days === draft.bookingWindowDays)) {
+    errors["bookingWindowDays"] = { key: "WINDOW_INVALID" };
+  }
 
   checkRange(errors, "minimumNoticeMinutes", draft.minimumNoticeMinutes, L.minimumNoticeMinutes);
   if (!errors["minimumNoticeMinutes"] && draft.minimumNoticeMinutes < cancellationCutoffMinutes) {
@@ -110,11 +113,6 @@ export function validateSettings(
   );
 
   checkRange(errors, "noShowAlertThreshold", draft.noShowAlertThreshold, L.noShowAlertThreshold);
-
-  if (!draft.instaPayEnabled && !draft.walletsEnabled && !draft.cardEnabled) {
-    errors["walletsEnabled"] = { key: "PAYMENT_REQUIRED" };
-  }
-  checkRange(errors, "paymentReviewMinutes", draft.paymentReviewMinutes, L.paymentReviewMinutes);
 
   validateReasons(errors, draft.cancelReasons);
 

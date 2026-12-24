@@ -39,7 +39,7 @@ export class SettingsBookingCard {
   protected readonly errors = this.service.errors;
   protected readonly readOnly = computed(() => !this.service.canEdit());
 
-  /** 1 day is the only window the server accepts for now; 7 / 14 / 30 are shown, disabled. */
+  /** How far ahead customers can book. */
   protected readonly windowOptions = computed<SegmentOption[]>(() => {
     this.language.currentLang();
     return BOOKING_WINDOW_OPTIONS.map((o) => ({
@@ -48,8 +48,6 @@ export class SettingsBookingCard {
         o.days === 1 ? "SETTINGS.BOOKING.DAY_ONE" : "SETTINGS.BOOKING.DAYS",
         { count: o.days },
       ),
-      disabled: !o.available,
-      title: o.available ? undefined : this.translate.instant("SETTINGS.BOOKING.COMING_SOON"),
     }));
   });
 

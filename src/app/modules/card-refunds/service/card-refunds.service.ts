@@ -120,12 +120,20 @@ export class CardRefundsService {
 
   /** "Retry refund": sends it to Paymob again. `true` once it went through. */
   retry(paymentId: number): Observable<boolean> {
-    return this.run(paymentId, this.repository.retryCardRefund(paymentId), "CARD_REFUNDS.RETRY_SUCCESS");
+    return this.run(
+      paymentId,
+      this.repository.retryCardRefund(paymentId),
+      "CARD_REFUNDS.RETRY_SUCCESS",
+    );
   }
 
   /** "Refunded from Paymob": records a refund made manually from the dashboard. */
   markRefunded(paymentId: number): Observable<boolean> {
-    return this.run(paymentId, this.repository.markCardRefunded(paymentId), "CARD_REFUNDS.MARK_SUCCESS");
+    return this.run(
+      paymentId,
+      this.repository.markCardRefunded(paymentId),
+      "CARD_REFUNDS.MARK_SUCCESS",
+    );
   }
 
   /**

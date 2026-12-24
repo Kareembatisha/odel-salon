@@ -3,13 +3,15 @@ import { Observable } from "rxjs";
 
 import { ApiResponse } from "@shared/model/api_response.model";
 import {
-  BarberAttendanceRow,
   BarberDetails,
   BarberListItem,
+  BarberScheduleRow,
+  BarberTimeOff,
+  BarberWorkingDay,
   BarbersQuery,
   CreateBarberPayload,
+  CreateBarberTimeOffRequest,
   DeleteBarbersRequest,
-  SetBarberAttendanceRequest,
   UpdateBarberPayload,
 } from "../model/barber.model";
 
@@ -35,13 +37,18 @@ export interface IBarberRepository {
   /** DELETE /barbers — bulk, all-or-nothing, body `{ ids }`. */
   deleteBarbers(payload: DeleteBarbersRequest): Observable<ApiResponse<null>>;
 
-  /** GET /barbers/attendance?branchId — today's sheet (Cairo date) of the branch's active barbers. */
-  getAttendance(branchId: number): Observable<ApiResponse<BarberAttendanceRow[]>>;
+  /** GET /barbers/schedule-today?branchId — who works today, and when. */
+  getScheduleToday(branchId: number): Observable<ApiResponse<BarberScheduleRow[]>>;
 
-  /**
-   * PUT /barbers/attendance — marks the listed barbers present / absent TODAY (one item = a single
-   * toggle, many = the whole sheet). All-or-nothing: 400 duplicate ids, 404 unknown id, 409 when a
-   * present barber with upcoming bookings is marked absent.
-   */
-  setAttendance(payload: SetBarberAttendanceRequest): Observable<ApiResponse<null>>;
+  /** PUT /barbers/{id}/working-hours — replaces the whole week. 409 when bookings fall outside. */
+  setWorkingHours(id: number, days: BarberWorkingDay[]): Observable<ApiResponse<null>>;
+
+  /** GET /barbers/{id}/time-off */
+  getTimeOff(id: number): Observable<ApiResponse<BarberTimeOff[]>>;
+
+  /** POST /barbers/{id}/time-off → data = the leave id. 409 when bookings fall inside it. */
+  createTimeOff(id: number, payload: CreateBarberTimeOffRequest): Observable<ApiResponse<number>>;
+
+  /** DELETE /barbers/time-off — bulk, all-or-nothing, body `{ ids }`. */
+  deleteTimeOff(ids: number[]): Observable<ApiResponse<null>>;
 }

@@ -231,7 +231,7 @@
                         <span class="job__sub">{{ n.items }} · {{ n.price }}@if (n.address) { · {{ n.address }} }</span>
                         <span class="job__sub">
                           @if (n.link; as l) { <a class="job__link u-num" dir="ltr" [routerLink]="l.path">{{ n.number }}</a> } @else { <span class="u-num" dir="ltr">{{ n.number }}</span> }
-                          · <span [class.ready]="n.canStart">{{ (n.canStart ? 'OVERVIEW.LIVE.READY' : (n.pending ? 'OVERVIEW.LIVE.PENDING' : 'OVERVIEW.LIVE.NOT_READY')) | translate }}</span>
+                          · <span [class.ready]="n.canStart">{{ (n.canStart ? 'OVERVIEW.LIVE.READY' : 'OVERVIEW.LIVE.NOT_READY') | translate }}</span>
                         </span>
                       </div>
                       @if (canManage()) {

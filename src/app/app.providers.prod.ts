@@ -26,8 +26,6 @@ import { BookingApiRepository } from "@modules/bookings/repository/booking-api.r
 import { BOOKING_REPOSITORY } from "@modules/bookings/repository/booking.repository";
 import { CustomerApiRepository } from "@modules/customers/repository/customer-api.repository";
 import { CUSTOMER_REPOSITORY } from "@modules/customers/repository/customer.repository";
-import { PaymentReviewApiRepository } from "@modules/payment-reviews/repository/payment-review-api.repository";
-import { PAYMENT_REVIEW_REPOSITORY } from "@modules/payment-reviews/repository/payment-review.repository";
 import { CardRefundApiRepository } from "@modules/card-refunds/repository/card-refund-api.repository";
 import { CARD_REFUND_REPOSITORY } from "@modules/card-refunds/repository/card-refund.repository";
 import { NotificationApiRepository } from "@modules/notifications/repository/notification-api.repository";
@@ -67,7 +65,6 @@ export const DATA_PROVIDERS: Provider[] = [
   { provide: COUPON_REPOSITORY, useClass: CouponApiRepository },
   { provide: BOOKING_REPOSITORY, useClass: BookingApiRepository },
   { provide: CUSTOMER_REPOSITORY, useClass: CustomerApiRepository },
-  { provide: PAYMENT_REVIEW_REPOSITORY, useClass: PaymentReviewApiRepository },
   { provide: CARD_REFUND_REPOSITORY, useClass: CardRefundApiRepository },
   { provide: NOTIFICATION_REPOSITORY, useClass: NotificationApiRepository },
   { provide: NOTIFICATION_HUB, useClass: NotificationHubApiService },

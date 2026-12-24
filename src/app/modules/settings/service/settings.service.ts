@@ -18,7 +18,7 @@ import { textsOf } from "../utils/settings-errors.util";
  *
  * - The page edits `draft()`; `saved` is what the server holds. `dirty()` is the difference — it
  *   drives "Save settings" and the leave warning.
- * - Problems are keyed by field name (`minimumNoticeMinutes`, `walletsEnabled`,
+ * - Problems are keyed by field name (`minimumNoticeMinutes`, `walletEnabled`,
  *   `cancelReasons[0].nameAr`) whether they come from our own check or from the server's 400, so
  *   the page puts both under the same field. Our check stays quiet until the first "Save" attempt,
  *   then stays live; a server error clears when its field is edited.
@@ -46,8 +46,6 @@ export class SettingsService {
   readonly saving = computed(() => this.pendingSaves() > 0);
   /** The read-only floor of "Minimum notice" (customers can cancel until this long before). */
   readonly cancellationCutoffMinutes = computed(() => this.saved()?.cancellationCutoffMinutes ?? 0);
-  /** The read-only "Paymob keys are set up on the server" flag behind the Card toggle. */
-  readonly cardGatewayConfigured = computed(() => this.saved()?.cardGatewayConfigured ?? false);
   /** UTC ISO of the last save (the "All saved" badge); null if never saved. */
   readonly updatedAt = computed(() => this.saved()?.updatedAt ?? null);
 
@@ -166,8 +164,6 @@ export class SettingsService {
     if (!Object.keys(current).length) return;
 
     const touched = new Set(patched);
-    // Turning one payment method on also fixes "at least one must stay enabled" (reported on wallets).
-    if (touched.has("instaPayEnabled") || touched.has("cardEnabled")) touched.add("walletsEnabled");
 
     const next = Object.fromEntries(
       Object.entries(current).filter(

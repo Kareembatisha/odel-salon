@@ -1,11 +1,15 @@
+import { DOCUMENT } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   signal,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { filter, fromEvent, map, merge } from "rxjs";
 import { localDigits } from "@core/i18n/localized-digits.parser";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
@@ -13,6 +17,11 @@ import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { PERMISSIONS } from "@core/auth/permissions";
 import { LanguageService } from "@core/services/language.service";
 import { CouponsService } from "@modules/coupons/service/coupons.service";
+import {
+  NotificationCreatedEvent,
+  NotificationType,
+} from "@modules/notifications/model/notification.model";
+import { NOTIFICATION_HUB } from "@modules/notifications/service/notification-hub";
 import { AuthService } from "../../../auth/service/auth.service";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
 import {
@@ -38,13 +47,14 @@ import {
   BookingStatus,
   BookingTab,
   BookingType,
-  RefundStatus,
+  PaymentMethod,
 } from "../../model/booking.model";
 import { BookingsService } from "../../service/bookings.service";
 import { formatBookingDate, formatBookingTime } from "@shared/utils/booking-dates.util";
 import {
   BOOKING_STATUSES,
   BOOKING_TYPES,
+  PAYMENT_METHODS,
   bookingItemsLabel,
   bookingStatusKey,
   bookingStatusVariant,
@@ -53,13 +63,19 @@ import {
   isPointsPayment,
   paymentMethodIcon,
   paymentMethodKey,
-  refundStatusKey,
 } from "../../utils/booking-labels.util";
 import { BookingRow, BookingsPreset } from "../../model/booking-view.model";
 import { formatPrice } from "@shared/utils/price.util";
 
 /** The one panel the tabs control (`aria-controls` / `aria-labelledby`). */
 const PANEL_ID = "bookings-panel";
+
+/** The live alerts that change what this list shows. */
+const BOOKING_ALERTS: ReadonlySet<NotificationType> = new Set([
+  NotificationType.NewBooking,
+  NotificationType.BookingCancelledByCustomer,
+  NotificationType.CardRefundFailed,
+]);
 
 /** `BOOKINGS.TAB.*` key of each tab, in display order. */
 const TABS: ReadonlyArray<[BookingTab, string]> = [
@@ -73,9 +89,8 @@ const TABS: ReadonlyArray<[BookingTab, string]> = [
  * BookingsList — the bookings of ONE branch (the first one by default) with period tabs
  * (All / Today / Upcoming / Past), filters, search and paging.
  *
- * The "Today" tab carries the branch's count and a "Refund waiting" chip carries the number of
- * refunds still owed; both come from the backend and ignore the other filters, so they stay put
- * while the user filters. The chip is a one-click shortcut for the refund filter.
+ * The "Today" tab carries the branch's count; it comes from the backend and ignores the other
+ * filters, so it stays put while the user filters.
  *
  * Read-only: a row opens the details page, where the booking's actions (End session, Missed,
  * Cancel, Change barber) live. The booking number is a real link too, so keyboard and screen-reader
@@ -116,6 +131,9 @@ export class BookingsList implements OnInit {
   private readonly language = inject(LanguageService);
   private readonly auth = inject(AuthService);
   private readonly coupons = inject(CouponsService);
+  private readonly hub = inject(NOTIFICATION_HUB);
+  private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly panelId = PANEL_ID;
 
@@ -194,6 +212,17 @@ export class BookingsList implements OnInit {
     ];
   });
 
+  protected readonly paymentMethodOptions = computed<FilterOption[]>(() => {
+    this.language.currentLang();
+    return [
+      { value: "", label: this.translate.instant("BOOKINGS.FILTER.ALL_PAYMENT_METHODS") },
+      ...PAYMENT_METHODS.map((m) => ({
+        value: String(m),
+        label: this.translate.instant(paymentMethodKey(m)),
+      })),
+    ];
+  });
+
   protected readonly statusOptions = computed<FilterOption[]>(() => {
     this.language.currentLang();
     return [
@@ -210,31 +239,18 @@ export class BookingsList implements OnInit {
   protected readonly typeValue = computed(() => this.valueOf(this.query().type));
   protected readonly statusValue = computed(() => this.valueOf(this.query().statuses?.[0]));
 
-  protected readonly refundWaitingActive = computed(
-    () => this.query().refundStatus === RefundStatus.Waiting,
-  );
-  /** Refunds still owed in the selected branch; `null` before the first response. */
-  protected readonly refundWaitingCount = computed(
-    () => this.counters()?.refundWaitingCount ?? null,
+  protected readonly paymentMethodValue = computed(() =>
+    this.valueOf(this.query().paymentMethods?.[0]),
   );
 
-  /** A built-in shortcut: today's tab, narrowed to bookings still waiting for a decision. */
-  protected readonly pendingReviewTodayActive = computed(() => {
-    const q = this.query();
-    return (
-      this.tab() === BookingTab.Today &&
-      q.statuses?.length === 1 &&
-      q.statuses[0] === BookingStatus.PendingReview
-    );
-  });
-
-  /** Barber, type and date range sit behind "More filters" — branch/search/status cover most days. */
+  /** Barber, type, payment method and date range sit behind "More filters" — branch/search/status cover most days. */
   protected readonly moreFiltersOpen = signal(false);
   protected readonly moreFiltersActiveCount = computed(() => {
     const q = this.query();
     let n = 0;
     if (q.barberId !== undefined) n++;
     if (q.type !== undefined) n++;
+    if (q.paymentMethods?.length) n++;
     if (q.dateFrom || q.dateTo) n++;
     return n;
   });
@@ -254,7 +270,7 @@ export class BookingsList implements OnInit {
       !!q.statuses?.length ||
       !!q.dateFrom ||
       !!q.dateTo ||
-      q.refundStatus !== undefined
+      !!q.paymentMethods?.length
     );
   });
 
@@ -289,10 +305,31 @@ export class BookingsList implements OnInit {
     const couponId = positive("couponId");
     this.service.initialize(positive("customerId"), couponId, this.presetFromUrl());
     this.loadCouponCode(couponId);
+    this.stayCurrent();
+  }
+
+  /** Refresh when something happened that this page may not have seen. */
+  private stayCurrent(): void {
+    merge(
+      this.hub.notificationCreated$.pipe(filter((event) => this.concernsList(event))),
+      this.hub.reconnected$,
+      fromEvent(this.document, "visibilitychange").pipe(
+        filter(() => this.document.visibilityState === "visible"),
+        map(() => undefined),
+      ),
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.service.refresh());
+  }
+
+  /** A booking alert of the shown branch; a customer's or coupon's list spans every branch. */
+  private concernsList(event: NotificationCreatedEvent): boolean {
+    if (!BOOKING_ALERTS.has(event.type)) return false;
+    return this.scoped() || event.branchId === null || event.branchId === this.branchId();
   }
 
   /**
-   * Filters a link can ask for: `?branchId=1&tab=1&status=4&type=2&refundStatus=0` — read only as
+   * Filters a link can ask for: `?branchId=1&tab=1&status=4&type=2` — read only as
    * far as they are valid enum values, anything else is ignored.
    */
   private presetFromUrl(): BookingsPreset {
@@ -309,14 +346,14 @@ export class BookingsList implements OnInit {
     const tab = num("tab");
     const status = num("status");
     const type = num("type");
-    const refund = num("refundStatus");
+    const barberId = num("barberId");
 
     return {
       branchId: branchId !== undefined && branchId > 0 ? branchId : undefined,
       tab: known(tab, BookingTab) ? (tab as BookingTab) : undefined,
       statuses: known(status, BookingStatus) ? [status as BookingStatus] : undefined,
       type: known(type, BookingType) ? (type as BookingType) : undefined,
-      refundStatus: known(refund, RefundStatus) ? (refund as RefundStatus) : undefined,
+      barberId: barberId !== undefined && barberId > 0 ? barberId : undefined,
     };
   }
 
@@ -360,18 +397,10 @@ export class BookingsList implements OnInit {
     });
   }
 
-  protected toggleRefundWaiting(): void {
+  protected onPaymentMethod(value: string): void {
     this.service.setFilters({
-      refundStatus: this.refundWaitingActive() ? undefined : RefundStatus.Waiting,
+      paymentMethods: value === "" ? undefined : [Number(value) as PaymentMethod],
     });
-  }
-
-  protected togglePendingReviewToday(): void {
-    this.service.setFilters(
-      this.pendingReviewTodayActive()
-        ? { tab: BookingTab.All, statuses: undefined }
-        : { tab: BookingTab.Today, statuses: [BookingStatus.PendingReview] },
-    );
   }
 
   protected onFrom(value: string): void {
@@ -441,8 +470,6 @@ export class BookingsList implements OnInit {
 
   private toRow(b: BookingListItem, lang: string, currency: string): BookingRow {
     const t = (key: string, params?: object): string => this.translate.instant(key, params);
-    const refund = b.refund;
-
     return {
       id: b.id,
       number: b.bookingNumber,
@@ -462,17 +489,6 @@ export class BookingsList implements OnInit {
       methodIcon: paymentMethodIcon(b.payment.method),
       statusLabel: t(bookingStatusKey(b.status, b.isInProgress)),
       statusVariant: bookingStatusVariant(b.status, b.isInProgress),
-      refundText: refund
-        ? t("BOOKINGS.REFUND_LINE", {
-            status: t(refundStatusKey(refund.status)),
-            amount: formatPrice(refund.amount, lang, currency),
-          })
-        : null,
-      refundWaiting: refund?.status === RefundStatus.Waiting,
-      feeText:
-        refund?.feeAmount != null
-          ? t("BOOKINGS.FEE", { amount: formatPrice(refund.feeAmount, lang, currency) })
-          : null,
     };
   }
 }

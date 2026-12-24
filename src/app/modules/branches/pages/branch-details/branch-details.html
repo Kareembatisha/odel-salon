@@ -126,22 +126,6 @@
           </ul>
         </app-details-section>
 
-        <app-details-section [title]="'BRANCHES.FORM.PAYMENT' | translate">
-          <p class="hint">{{ 'BRANCHES.DETAILS.PAYMENT_HINT' | translate }}</p>
-          <ul class="pay">
-            @for (method of payments(); track method.key) {
-              <li class="pay__item">
-                <span class="pay__label"><i [class]="method.icon" aria-hidden="true"></i>{{ method.key | translate }}</span>
-                @if (method.value) {
-                  <span class="pay__value u-num" dir="ltr">{{ method.value }}</span>
-                } @else {
-                  <app-status-badge variant="neutral" [dot]="false">{{ 'BRANCHES.DETAILS.PAYMENT_OFF' | translate }}</app-status-badge>
-                }
-              </li>
-            }
-          </ul>
-        </app-details-section>
-
         <app-details-section [title]="'BRANCHES.DETAILS.RECORD' | translate">
           <app-info-list [items]="record()" />
         </app-details-section>

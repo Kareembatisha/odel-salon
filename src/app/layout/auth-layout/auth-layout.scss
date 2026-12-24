@@ -165,6 +165,7 @@
     font-weight: v.$fw-semibold;
     img {
       border-radius: v.$radius-md;
+      filter: var(--odl-logo-filter);
     }
     @media (max-width: v.$bp-lg) {
       display: flex;

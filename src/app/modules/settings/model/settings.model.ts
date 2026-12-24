@@ -29,14 +29,13 @@ export const REMINDER_OPTIONS = [60, 120, 1440, 1560] as const;
 export type ReminderMinutes = (typeof REMINDER_OPTIONS)[number];
 
 /**
- * `bookingWindowDays` options. Only 1 (same day) is accepted for now: 7 / 14 / 30 are shown
- * disabled ("coming soon") until advance booking is available.
+ * `bookingWindowDays` options: how far ahead customers can book (1 = same day only).
  */
-export const BOOKING_WINDOW_OPTIONS: ReadonlyArray<{ days: number; available: boolean }> = [
-  { days: 1, available: true },
-  { days: 7, available: false },
-  { days: 14, available: false },
-  { days: 30, available: false },
+export const BOOKING_WINDOW_OPTIONS: ReadonlyArray<{ days: number }> = [
+  { days: 1 },
+  { days: 7 },
+  { days: 14 },
+  { days: 30 },
 ];
 
 /** A cancel reason the customer can pick; the list order is the display order. */
@@ -55,7 +54,7 @@ export interface CancelReasonDraft {
 
 /** GET /settings → data. */
 export interface SettingsData {
-  /** Only 1 is accepted for now. */
+  /** One of {@link BOOKING_WINDOW_OPTIONS}. */
   bookingWindowDays: number;
   /** Bookings can't be made closer than this to the start time. 0–1440. */
   minimumNoticeMinutes: number;
@@ -86,14 +85,10 @@ export interface SettingsData {
   noShowAlertEnabled: boolean;
   /** Missed bookings before the alert. 1–100. */
   noShowAlertThreshold: number;
-  instaPayEnabled: boolean;
-  walletsEnabled: boolean;
   /** Card payments (Visa / Mastercard / Meeza) via Paymob. */
   cardEnabled: boolean;
-  /** READ-ONLY (never sent): the Paymob keys are set up on the server. */
-  cardGatewayConfigured: boolean;
-  /** After this the payment shows as "late"; nothing is cancelled. Card payments never enter review. 1–1440. */
-  paymentReviewMinutes: number;
+  /** Mobile-wallet payments via Paymob. Both off = customers can only pay with points. */
+  walletEnabled: boolean;
   /** UTC ISO of the last save (the "All saved" badge); null if never saved. */
   updatedAt: string | null;
 }
@@ -101,7 +96,7 @@ export interface SettingsData {
 /** What the page edits: the settings without the read-only fields, reasons possibly new. */
 export type SettingsDraft = Omit<
   SettingsData,
-  "cancellationCutoffMinutes" | "cardGatewayConfigured" | "updatedAt" | "cancelReasons"
+  "cancellationCutoffMinutes" | "updatedAt" | "cancelReasons"
 > & { cancelReasons: CancelReasonDraft[] };
 
 /** PUT /settings — every field, every time (the whole page). */
@@ -130,7 +125,6 @@ export const SETTINGS_LIMITS = {
   pointsDiscountPercent: { min: 1, max: 100 },
   reviewRequestDelayMinutes: { min: 0, max: 1440 },
   noShowAlertThreshold: { min: 1, max: 100 },
-  paymentReviewMinutes: { min: 1, max: 1440 },
   cancelReasons: { minCount: 1, maxCount: 10, nameMaxLength: 50 },
   /** Per field of the policies (the server answers 400 above it). */
   policyMaxLength: 200_000,

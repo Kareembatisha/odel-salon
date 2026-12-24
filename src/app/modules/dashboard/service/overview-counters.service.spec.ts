@@ -32,7 +32,6 @@ describe("OverviewCountersService", () => {
       of(
         ok({
           todayBookingsCount: 42,
-          paymentReviewsCount: 5,
           cardRefundIssuesCount: 0,
           lowRatingsCount: 2,
         }),
@@ -56,7 +55,6 @@ describe("OverviewCountersService", () => {
     expect(getCounters).toHaveBeenCalledWith(undefined);
     expect(service.counters()).toEqual({
       todayBookingsCount: 42,
-      paymentReviewsCount: 5,
       cardRefundIssuesCount: 0,
       lowRatingsCount: 2,
     });

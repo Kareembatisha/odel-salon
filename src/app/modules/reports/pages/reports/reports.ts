@@ -84,9 +84,8 @@ const TYPES: ReadonlyArray<[BookingType, string]> = [
   [BookingType.Home, "HOME"],
 ];
 const PAYMENT_METHOD_KEYS: Record<PaymentMethod, string> = {
-  [PaymentMethod.InstaPay]: "BOOKINGS.PAYMENT_METHOD.INSTAPAY",
-  [PaymentMethod.MobileWallet]: "BOOKINGS.PAYMENT_METHOD.WALLET",
   [PaymentMethod.Card]: "BOOKINGS.PAYMENT_METHOD.CARD",
+  [PaymentMethod.Wallet]: "BOOKINGS.PAYMENT_METHOD.WALLET",
   [PaymentMethod.Points]: "BOOKINGS.PAYMENT_METHOD.POINTS",
 };
 const ITEM_TYPE_KEYS: Record<ReportItemType, string> = {

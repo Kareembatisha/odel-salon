@@ -7,6 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ar from "../../../../../assets/i18n/ar.json";
 import en from "../../../../../assets/i18n/en.json";
+import {
+  NotificationCreatedEvent,
+  NotificationType,
+} from "@modules/notifications/model/notification.model";
+import { NOTIFICATION_HUB } from "@modules/notifications/service/notification-hub";
 import { LanguageService } from "@core/services/language.service";
 import { ApiResponse, PaginationMeta } from "@shared/model/api_response.model";
 import { BARBER_REPOSITORY } from "../../../barbers/repository/barber.repository";
@@ -42,9 +47,9 @@ function booking(id: number, over: Partial<BookingListItem> = {}): BookingListIt
     ],
     barber: { fullName: "Karim Adel" },
     type: BookingType.Regular,
-    status: BookingStatus.PendingReview,
+    status: BookingStatus.Confirmed,
     isInProgress: false,
-    payment: { method: PaymentMethod.InstaPay, totalPrice: 340 },
+    payment: { method: PaymentMethod.Card, totalPrice: 340 },
     refund: null,
     ...over,
   };
@@ -66,7 +71,7 @@ function envelope(
       totalCount: data.length,
       hasPreviousPage: false,
       hasNextPage: false,
-      additionalData: { todayCount: 13, refundWaitingCount: 6 },
+      additionalData: { todayCount: 13 },
       ...over,
     },
     data,
@@ -91,6 +96,8 @@ describe("BookingsList", () => {
   let repo: FakeBookingRepo;
   let fixture: ComponentFixture<BookingsList>;
   let branches: Array<{ id: number; nameAr: string; nameEn: string }>;
+  let alerts: Subject<NotificationCreatedEvent>;
+  let reconnected: Subject<void>;
   /** The page's query string (`?customerId=` is the only parameter it reads). */
   let query: Record<string, string>;
 
@@ -102,7 +109,6 @@ describe("BookingsList", () => {
   const dateInput = (label: string) =>
     el().querySelector<HTMLInputElement>(`app-date-filter input[aria-label="${label}"]`)!;
   const tabs = () => Array.from(el().querySelectorAll<HTMLElement>('[role="tab"]'));
-  const chip = () => el().querySelector<HTMLButtonElement>("button.chip")!;
   const searchInput = () => el().querySelector<HTMLInputElement>("app-search-input input")!;
   const moreFiltersChip = () =>
     Array.from(el().querySelectorAll<HTMLButtonElement>("button.chip")).find((b) =>
@@ -139,6 +145,8 @@ describe("BookingsList", () => {
 
   beforeEach(() => {
     repo = new FakeBookingRepo();
+    alerts = new Subject();
+    reconnected = new Subject();
     query = {};
     branches = [
       { id: 2, nameAr: "فرع ب", nameEn: "Branch B" },
@@ -149,6 +157,10 @@ describe("BookingsList", () => {
       providers: [
         provideRouter([{ path: "main/bookings/:id", component: DetailsStub }]),
         { provide: BOOKING_REPOSITORY, useValue: repo },
+        {
+          provide: NOTIFICATION_HUB,
+          useValue: { notificationCreated$: alerts, reconnected$: reconnected },
+        },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -194,6 +206,57 @@ describe("BookingsList", () => {
     localStorage.removeItem("odl_lang");
     document.documentElement.removeAttribute("lang");
     document.documentElement.removeAttribute("dir");
+  });
+
+  describe("staying current", () => {
+    const alert = (over: Partial<NotificationCreatedEvent> = {}) =>
+      alerts.next({
+        type: NotificationType.NewBooking,
+        branchId: 1,
+        ...over,
+      } as NotificationCreatedEvent);
+
+    it("fetches again when a booking alert of the shown branch arrives", async () => {
+      await open(envelope([booking(1)]));
+      repo.respond = () => of(envelope([booking(2), booking(1)]));
+      const before = repo.queries.length;
+
+      alert();
+      await settle();
+
+      expect(repo.queries.length).toBe(before + 1);
+      expect(tableRows().length).toBe(2);
+    });
+
+    it("ignores another branch's alert and alerts about other things", async () => {
+      await open(envelope([booking(1)]));
+      const before = repo.queries.length;
+
+      alert({ branchId: 2 });
+      alert({ type: NotificationType.LowRating });
+
+      expect(repo.queries.length).toBe(before);
+    });
+
+    it("fetches again after the live feed reconnects", async () => {
+      await open(envelope([booking(1)]));
+      const before = repo.queries.length;
+
+      reconnected.next();
+
+      expect(repo.queries.length).toBe(before + 1);
+    });
+
+    it("keeps the rows, with no error, when that fetch fails", async () => {
+      await open(envelope([booking(1)]));
+      repo.respond = () => throwError(() => new Error("offline"));
+
+      alert();
+      await settle();
+
+      expect(tableRows().length).toBe(1);
+      expect(el().querySelector("app-failed-state")).toBeNull();
+    });
   });
 
   describe("one coupon's bookings (?couponId=)", () => {
@@ -344,8 +407,7 @@ describe("BookingsList", () => {
       await openMoreFilters();
       await choose("Booking type", "1");
       await choose("Status", "4");
-      chip().click();
-      await settle();
+      await choose("Payment method", "1");
       await setDate("From", "2026-11-01");
       searchInput().value = "ahmed";
       searchInput().dispatchEvent(new Event("input"));
@@ -368,7 +430,7 @@ describe("BookingsList", () => {
       expect(dateInput("From").value).toBe("");
       expect(searchInput().value).toBe("");
       expect(tabs()[0].getAttribute("aria-selected")).toBe("true");
-      expect(chip().getAttribute("aria-pressed")).toBe("false");
+      expect(select("Payment method").value).toBe("");
       expect(text()).not.toContain("Clear filters");
     });
 
@@ -413,8 +475,8 @@ describe("BookingsList", () => {
       expect(plain(row.textContent)).toContain("Customer 482");
       expect(plain(row.textContent)).toContain("Karim Adel");
       expect(plain(row.textContent)).toContain("EGP 340");
-      expect(plain(row.textContent)).toContain("InstaPay");
-      expect(plain(row.textContent)).toContain("Waiting for branch");
+      expect(plain(row.textContent)).toContain("Card");
+      expect(plain(row.textContent)).toContain("Confirmed");
     });
 
     it("makes the phone a left-to-right call link that doesn't trigger the row", async () => {
@@ -447,43 +509,27 @@ describe("BookingsList", () => {
       expect(plain(tableRows()[0].textContent)).not.toContain("Confirmed");
     });
 
-    it("shows the refund of a missed booking with its fee, and a refund already sent", async () => {
+    it("leaves the refund and its fee to the details page", async () => {
       await open(
         envelope([
           booking(1, {
             status: BookingStatus.NoShow,
             refund: { status: RefundStatus.Waiting, amount: 96, feeAmount: 24 },
           }),
-          booking(2, {
-            status: BookingStatus.Cancelled,
-            refund: { status: RefundStatus.Sent, amount: 120, feeAmount: null },
-          }),
         ]),
       );
-      const [missed, cancelled] = tableRows();
 
-      expect(plain(missed.textContent)).toContain("Refund waiting · EGP 96");
-      expect(plain(missed.textContent)).toContain("EGP 24 fee");
-      expect(missed.querySelector(".refund--waiting")).not.toBeNull();
-      expect(plain(cancelled.textContent)).toContain("Refund sent · EGP 120");
-      expect(cancelled.querySelector(".refund--waiting")).toBeNull();
-      expect(plain(cancelled.textContent)).not.toContain("fee");
-    });
-
-    it("shows no refund line for a booking without one", async () => {
-      await open(envelope([booking(1, { status: BookingStatus.Completed })]));
-
-      expect(tableRows()[0].querySelector(".refund")).toBeNull();
+      const row = plain(tableRows()[0].textContent);
+      expect(row).not.toContain("Refund");
+      expect(row).not.toContain("fee");
     });
 
     it("shows the wallet method with its icon", async () => {
       await open(
-        envelope([
-          booking(1, { payment: { method: PaymentMethod.MobileWallet, totalPrice: 99.5 } }),
-        ]),
+        envelope([booking(1, { payment: { method: PaymentMethod.Wallet, totalPrice: 99.5 } })]),
       );
 
-      expect(plain(tableRows()[0].textContent)).toContain("Mobile wallet");
+      expect(plain(tableRows()[0].textContent)).toContain("Wallet");
       expect(plain(tableRows()[0].textContent)).toContain("EGP 99.50");
       expect(tableRows()[0].querySelector("i.pi-mobile")).not.toBeNull();
     });
@@ -501,11 +547,11 @@ describe("BookingsList", () => {
 
     it("a booking paid partly with points shows the amount transferred and its own method", async () => {
       await open(
-        envelope([booking(1, { payment: { method: PaymentMethod.InstaPay, totalPrice: 300 } })]),
+        envelope([booking(1, { payment: { method: PaymentMethod.Card, totalPrice: 300 } })]),
       );
 
       expect(plain(tableRows()[0].textContent)).toContain("EGP 300");
-      expect(plain(tableRows()[0].textContent)).toContain("InstaPay");
+      expect(plain(tableRows()[0].textContent)).toContain("Card");
     });
 
     it("renders the same booking as a card for the narrow layout", async () => {
@@ -647,13 +693,13 @@ describe("BookingsList", () => {
       expect(repo.last.type).toBeUndefined();
     });
 
-    it("filters by status, including Waiting for branch (0)", async () => {
+    it("filters by status", async () => {
       await open(envelope([booking(1)]));
 
       await choose("Status", "5");
       expect(repo.last.statuses).toEqual([BookingStatus.NoShow]);
-      await choose("Status", "0");
-      expect(repo.last.statuses).toEqual([BookingStatus.PendingReview]);
+      await choose("Status", "1");
+      expect(repo.last.statuses).toEqual([BookingStatus.Confirmed]);
       await choose("Status", "");
       expect(repo.last.statuses).toBeUndefined();
     });
@@ -668,31 +714,17 @@ describe("BookingsList", () => {
       expect(select("Status").value).toBe("4");
     });
 
-    it("the refund chip shows the owed count and toggles the Waiting filter (value 0)", async () => {
+    it("filters by payment method, including Card (0)", async () => {
       await open(envelope([booking(1)]));
+      await openMoreFilters();
 
-      expect(plain(chip().textContent)).toContain("Refund waiting");
-      expect(plain(chip().querySelector(".chip__count")?.textContent)).toBe("6");
-      expect(chip().getAttribute("aria-pressed")).toBe("false");
-
-      chip().click();
-      await settle();
-      expect(repo.last.refundStatus).toBe(RefundStatus.Waiting);
-      expect(chip().getAttribute("aria-pressed")).toBe("true");
-      expect(chip().classList.contains("chip--active")).toBe(true);
-
-      chip().click();
-      await settle();
-      expect(repo.last.refundStatus).toBeUndefined();
-      expect(chip().getAttribute("aria-pressed")).toBe("false");
-    });
-
-    it("keeps the chip's count while the refund filter is on", async () => {
-      await open(envelope([booking(1)]));
-      chip().click();
-      await settle();
-
-      expect(plain(chip().querySelector(".chip__count")?.textContent)).toBe("6");
+      await choose("Payment method", "1");
+      expect(repo.last.paymentMethods).toEqual([PaymentMethod.Wallet]);
+      await choose("Payment method", "0");
+      expect(repo.last.paymentMethods).toEqual([PaymentMethod.Card]);
+      expect(select("Payment method").value).toBe("0");
+      await choose("Payment method", "");
+      expect(repo.last.paymentMethods).toBeUndefined();
     });
   });
 
@@ -934,8 +966,7 @@ describe("BookingsList", () => {
       ]);
       const row = plain(tableRows()[0].textContent);
       expect(row).toContain("لم يحضر");
-      expect(row).toContain("إنستا باي");
-      expect(row).toContain("استرداد معلّق");
+      expect(row).toContain("بطاقة");
       expect(row).toContain("نوفمبر");
     });
   });

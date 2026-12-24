@@ -33,7 +33,7 @@ const BARBER_OPTIONS_LIMIT = 100;
  * State of the Bookings list (`/main/bookings`).
  *
  * The list belongs to ONE branch — the counters ("Today", "Refund waiting") are the selected
- * branch's — so, like Offers and Attendance, {@link initialize} selects the first (oldest) branch
+ * branch's — so, like Offers and the barbers schedule, {@link initialize} selects the first (oldest) branch
  * by default and there is no "all branches" view.
  *
  * Every filter change reloads from page 1 (a filter that shrinks the result could otherwise strand
@@ -175,6 +175,34 @@ export class BookingsService {
       });
   }
 
+  /**
+   * Fetch the page on screen again without the skeleton, because something changed on the server (a
+   * live alert, a reconnect, the tab coming back). A failure is silent: the rows stay as they were.
+   */
+  refresh(): void {
+    // The first load, or one the user asked for, is still running: ask again so it is not older news.
+    if (this._loading()) {
+      this.load();
+      return;
+    }
+    const { customerId, couponId } = this._query();
+    const scoped = customerId !== undefined || couponId !== undefined;
+    const branchId = scoped ? undefined : this._branchId();
+    if (branchId === null) return;
+
+    this.requestId++;
+    this.inFlight?.unsubscribe();
+    this.inFlight = this.repository
+      .getBookings({ ...this._query(), branchId })
+      .pipe(catchError(() => of(null)))
+      .subscribe((res) => {
+        if (!res?.status) return;
+        this._bookings.set(res.data ?? []);
+        this._meta.set(res.meta);
+        this._hasError.set(false);
+      });
+  }
+
   // ----------------------------------------------------------
   // Commands
   // ----------------------------------------------------------
@@ -252,7 +280,7 @@ export class BookingsService {
       couponId,
       statuses: preset?.statuses,
       type: preset?.type,
-      refundStatus: preset?.refundStatus,
+      barberId: preset?.barberId,
     };
   }
 
@@ -272,7 +300,7 @@ export class BookingsService {
       !!q.statuses?.length ||
       !!q.dateFrom ||
       !!q.dateTo ||
-      q.refundStatus !== undefined ||
+      !!q.paymentMethods?.length ||
       !!q.search;
 
     this._query.set(this.freshQuery(customerId, couponId, preset));
@@ -293,15 +321,18 @@ export class BookingsService {
       options.some((b) => b.id === wanted)
     ) {
       this._branchId.set(wanted);
-      this._query.update((q) => ({ ...q, barberId: undefined, pageNumber: 1 }));
+      // The barber a link asked for belongs to the branch it asked for.
+      this._query.update((q) => ({ ...q, pageNumber: 1 }));
       this.resetResults();
     }
 
     const current = this._branchId();
 
     if (current === null || !options.some((b) => b.id === current)) {
+      // The first branch of a visit keeps the link's barber when the link named this branch.
+      const keep = wanted !== undefined && wanted === options[0]?.id;
       this._branchId.set(options[0]?.id ?? null);
-      this._query.update((q) => ({ ...q, barberId: undefined, pageNumber: 1 }));
+      this._query.update((q) => ({ ...q, barberId: keep ? q.barberId : undefined, pageNumber: 1 }));
       this.resetResults();
     }
 

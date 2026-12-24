@@ -434,13 +434,8 @@ describe("SettingsPage", () => {
   describe("a Save that finds problems", () => {
     it("focuses the first field that needs attention, in page order, and sends nothing", async () => {
       await open();
-      // problems in Booking (slot) and Payment (both methods off): Booking comes first
-      service().update({
-        slotMinutes: 1,
-        instaPayEnabled: false,
-        walletsEnabled: false,
-        cardEnabled: false,
-      });
+      // problems in Booking (slot) and Notifications: Booking comes first
+      service().update({ slotMinutes: 1, noShowFeePercent: 500 });
       await settle();
 
       button("Save settings")!.click();
@@ -452,18 +447,6 @@ describe("SettingsPage", () => {
       expect(scrolled.some((s) => s.opts && (s.opts as { block: string }).block === "center")).toBe(
         true,
       );
-    });
-
-    it("scrolls to a problem under no box, like the payment warning", async () => {
-      await open();
-      service().update({ instaPayEnabled: false, walletsEnabled: false, cardEnabled: false });
-      await settle();
-
-      button("Save settings")!.click();
-      await settle();
-
-      expect(updateSettings).not.toHaveBeenCalled();
-      expect(scrolled.some((s) => (s.opts as { block: string }).block === "center")).toBe(true);
     });
 
     it("focuses the field the server complained about", async () => {

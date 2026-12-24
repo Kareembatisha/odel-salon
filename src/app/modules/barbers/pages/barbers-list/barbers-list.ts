@@ -32,6 +32,11 @@ import { SearchInputComponent } from "@shared/components/search-input/search-inp
 import { SkeletonComponent } from "@shared/components/skeleton/skeleton.component";
 import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
 import { SwitchComponent } from "@shared/components/switch/switch.component";
+import { TabItem, TabsComponent } from "@shared/components/tabs/tabs.component";
+import { BarberSchedulePanel } from "../../components/barber-schedule-panel/barber-schedule-panel";
+import { BranchWorkingHour } from "../../../branches/model/branch.model";
+import { BarberScheduleService } from "../../service/barber-schedule.service";
+import { isDefaultWeek } from "../../utils/barber-schedule.util";
 import { BarberForm } from "../../components/barber-form/barber-form";
 import {
   BarberBranchOption,
@@ -67,6 +72,8 @@ import { localizedBranchName, localizedName } from "@shared/utils/localized-name
     StatusBadgeComponent,
     AvatarComponent,
     SwitchComponent,
+    TabsComponent,
+    BarberSchedulePanel,
     DrawerComponent,
     ConfirmModalComponent,
     FailedStateComponent,
@@ -80,6 +87,7 @@ export class BarbersList implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly barbers = inject(BarbersService);
   private readonly branchesService = inject(BranchesService);
+  private readonly schedule = inject(BarberScheduleService);
   private readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
@@ -94,6 +102,9 @@ export class BarbersList implements OnInit {
   protected readonly canCreate = computed(() => this.auth.hasPermission(PERMISSIONS.Barber.Create));
   protected readonly canEdit = computed(() => this.auth.hasPermission(PERMISSIONS.Barber.Edit));
   protected readonly canDelete = computed(() => this.auth.hasPermission(PERMISSIONS.Barber.Delete));
+  protected readonly canSchedule = computed(() =>
+    this.auth.hasPermission(PERMISSIONS.Barber.Schedule),
+  );
 
   // ── Filters ──────────────────────────────────────────
   protected readonly branchList = signal<BarberBranchOption[]>([]);
@@ -125,6 +136,20 @@ export class BarbersList implements OnInit {
   protected readonly drawerLoading = signal(false);
   /** Bumped on every open so a late details response can't reopen a drawer the user already closed. */
   private drawerToken = 0;
+
+  /** The barber whose drawer is open (null while creating). */
+  protected readonly drawerBarber = signal<BarberListItem | null>(null);
+  protected readonly drawerTab = signal<"data" | "schedule">("data");
+  protected readonly drawerTabs = computed<TabItem[]>(() => {
+    this.language.currentLang();
+    return [
+      { value: "data", label: this.translate.instant("BARBERS.FORM.TAB_DATA") },
+      { value: "schedule", label: this.translate.instant("BARBERS.FORM.TAB_SCHEDULE") },
+    ];
+  });
+  /** Hours of the branch picked in the create form. */
+  protected readonly formBranchHours = signal<BranchWorkingHour[] | null>(null);
+  private formBranchId: number | null = null;
 
   // ── Delete confirmation ──────────────────────────────
   protected readonly pendingDelete = signal<BarberListItem[]>([]);
@@ -185,14 +210,20 @@ export class BarbersList implements OnInit {
     if (!this.canCreate()) return;
     this.drawerToken++;
     this.drawerMode.set("create");
+    this.drawerBarber.set(null);
+    this.drawerTab.set("data");
+    this.formBranchHours.set(null);
+    this.formBranchId = null;
     this.editDetails.set(null);
     this.drawerLoading.set(false);
     this.drawerOpen.set(true);
   }
 
   protected openEdit(barber: BarberListItem): void {
-    if (!this.canEdit()) return;
+    if (!this.canEdit() && !this.canSchedule()) return;
     const token = ++this.drawerToken;
+    this.drawerBarber.set(barber);
+    this.drawerTab.set(this.canEdit() ? "data" : "schedule");
     this.drawerMode.set("edit");
     this.editDetails.set(null);
     this.drawerLoading.set(true);
@@ -220,13 +251,32 @@ export class BarbersList implements OnInit {
 
     if (this.drawerMode() === "create") {
       if (!this.canCreate()) return;
-      this.barbers.createBarber(payload as CreateBarberPayload).subscribe(done);
+      const { workingDays } = payload as CreateBarberPayload;
+      this.barbers.createBarber(payload as CreateBarberPayload).subscribe((id) => {
+        done(id);
+        if (id === null || !workingDays || isDefaultWeek(workingDays)) return;
+        // The barber exists by now; a refused week was toasted and can be set from their drawer.
+        this.schedule.setWorkingHours(id, workingDays).subscribe({ error: () => undefined });
+      });
       return;
     }
 
     const details = this.editDetails();
     if (!details || !this.canEdit()) return;
     this.barbers.updateBarber(details.id, payload as UpdateBarberPayload).subscribe(done);
+  }
+
+  protected onBranchPicked(branchId: number): void {
+    if (!this.canSchedule()) return;
+    this.formBranchId = branchId;
+    this.formBranchHours.set(null);
+    this.branchesService.getBranch(branchId).subscribe((branch) => {
+      if (this.formBranchId === branchId) this.formBranchHours.set(branch?.workingHours ?? null);
+    });
+  }
+
+  protected onDrawerTab(tab: string): void {
+    this.drawerTab.set(tab === "schedule" ? "schedule" : "data");
   }
 
   // ── Status ───────────────────────────────────────────

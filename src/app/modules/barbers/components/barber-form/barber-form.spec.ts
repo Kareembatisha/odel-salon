@@ -28,6 +28,7 @@ const DETAILS: BarberDetails = {
   isActive: true,
   createdAt: "2026-11-02T15:02:40Z",
   updatedAt: null,
+  workingHours: [],
 };
 
 describe("BarberForm", () => {

@@ -214,11 +214,11 @@ describe("CustomerMockRepository", () => {
       }
     });
 
-    it("carries the refund of a Cancelled / Expired / Missed booking and none for the others", async () => {
+    it("carries the refund of a Cancelled / Missed booking and none for the others", async () => {
       for (const c of db.customers) {
         const p = await profile(c.id);
         for (const b of p.latestBookings) {
-          const owes = [BookingStatus.Cancelled, BookingStatus.Expired, BookingStatus.NoShow];
+          const owes = [BookingStatus.Cancelled, BookingStatus.NoShow];
           // paid fully with points → nothing was transferred, so nothing to give back
           expect(b.refund !== null).toBe(owes.includes(b.status) && b.totalPrice > 0);
         }

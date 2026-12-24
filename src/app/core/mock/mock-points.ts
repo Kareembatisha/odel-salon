@@ -69,14 +69,11 @@ export function pointsHistoryOf(
 
   for (const b of bookings.filter((x) => x.customerId === customer.id)) {
     if (b.pointsUsed > 0)
-      push(b.id * 10 + 1, PointsEntryType.Redeemed, -b.pointsUsed, b.submittedAt, b);
+      push(b.id * 10 + 1, PointsEntryType.Redeemed, -b.pointsUsed, b.createdAt, b);
 
-    const givenBack =
-      b.status === BookingStatus.Rejected ||
-      b.status === BookingStatus.Expired ||
-      b.status === BookingStatus.Cancelled;
+    const givenBack = b.status === BookingStatus.Cancelled;
     if (givenBack && b.pointsUsed > 0) {
-      const at = b.rejectedAt ?? b.cancellation?.cancelledAt ?? asUtc(b.startAt);
+      const at = b.cancellation?.cancelledAt ?? asUtc(b.startAt);
       push(b.id * 10 + 2, PointsEntryType.Returned, b.pointsUsed, at, b);
     }
 

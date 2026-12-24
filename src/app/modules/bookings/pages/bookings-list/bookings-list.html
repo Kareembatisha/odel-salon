@@ -63,33 +63,6 @@
         (changed)="onStatus($event)"
       />
 
-      <!-- One-click shortcut for the refund filter; the number is the branch's refunds still owed. -->
-      <button
-        type="button"
-        class="chip"
-        [class.chip--active]="refundWaitingActive()"
-        [attr.aria-pressed]="refundWaitingActive()"
-        (click)="toggleRefundWaiting()"
-      >
-        <i class="pi pi-wallet" aria-hidden="true"></i>
-        {{ 'BOOKINGS.FILTER.REFUND_WAITING' | translate }}
-        @if (refundWaitingCount() !== null) {
-          <span class="chip__count u-num">{{ digits(refundWaitingCount()!) }}</span>
-        }
-      </button>
-
-      <!-- A second built-in shortcut: today's bookings still waiting on a review decision. -->
-      <button
-        type="button"
-        class="chip"
-        [class.chip--active]="pendingReviewTodayActive()"
-        [attr.aria-pressed]="pendingReviewTodayActive()"
-        (click)="togglePendingReviewToday()"
-      >
-        <i class="pi pi-clock" aria-hidden="true"></i>
-        {{ 'BOOKINGS.FILTER.PENDING_TODAY' | translate }}
-      </button>
-
       <button
         type="button"
         class="chip"
@@ -127,6 +100,12 @@
           [options]="typeOptions()"
           [value]="typeValue()"
           (changed)="onType($event)"
+        />
+        <app-filter-select
+          [label]="'BOOKINGS.FILTER.PAYMENT_METHOD' | translate"
+          [options]="paymentMethodOptions()"
+          [value]="paymentMethodValue()"
+          (changed)="onPaymentMethod($event)"
         />
         <app-date-filter
           [label]="'BOOKINGS.FILTER.FROM' | translate"
@@ -209,12 +188,6 @@
           <ng-template odlCol="status" [label]="'BOOKINGS.COL.STATUS' | translate" width="190px" let-row>
             <span class="stack">
               <app-status-badge [variant]="row.statusVariant">{{ row.statusLabel }}</app-status-badge>
-              @if (row.refundText) {
-                <span class="refund" [class.refund--waiting]="row.refundWaiting">{{ row.refundText }}</span>
-              }
-              @if (row.feeText) {
-                <span class="muted fee">{{ row.feeText }}</span>
-              }
             </span>
           </ng-template>
 
@@ -246,15 +219,6 @@
                 <span class="muted method"><i [class]="row.methodIcon" aria-hidden="true"></i>{{ row.methodLabel }}</span>
               }
             </div>
-
-            @if (row.refundText) {
-              <div class="card__refund">
-                <span class="refund" [class.refund--waiting]="row.refundWaiting">{{ row.refundText }}</span>
-                @if (row.feeText) {
-                  <span class="muted fee">{{ row.feeText }}</span>
-                }
-              </div>
-            }
           </ng-template>
 
           @if (isFiltered()) {

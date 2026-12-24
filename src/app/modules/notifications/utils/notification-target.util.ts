@@ -23,12 +23,8 @@ export function notificationTargetRoute(
     case NotificationType.LowRating:
       return ctx.bookingId !== null ? `/main/bookings/${ctx.bookingId}` : "/main/reviews";
 
-    case NotificationType.PaymentReviewNeeded:
-    case NotificationType.NewPaymentProof:
-    case NotificationType.PaymentReviewLate:
-    case NotificationType.CardBookingConfirmed:
+    case NotificationType.NewBooking:
     case NotificationType.BookingCancelledByCustomer:
-    case NotificationType.BookingExpiredUnreviewed:
     case NotificationType.CardRefundFailed:
     default:
       return ctx.bookingId !== null ? `/main/bookings/${ctx.bookingId}` : null;

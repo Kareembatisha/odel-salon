@@ -6,7 +6,6 @@ import {
   BookingTab,
   BookingType,
   BookingsQuery,
-  RefundStatus,
 } from "./booking.model";
 import { BranchListItem } from "../../branches/model/branch.model";
 
@@ -18,19 +17,13 @@ export interface ReassignOption {
 
 export type ViewState = "loading" | "ready" | "notFound" | "failed";
 
-/** A state next to a card's title. */
-export interface BookingPill {
-  label: string;
-  variant: StatusBadgeVariant;
-}
-
 /** One step of the booking's life: "finished" is the last one, reached. */
 export interface BookingStep {
   label: string;
   state: "done" | "current" | "todo" | "finished";
 }
 
-/** The note shown for a booking that ended without being completed (cancelled, rejected…). */
+/** The note shown for a booking that ended without being completed (cancelled or missed). */
 export interface BookingAlert {
   tone: BannerTone;
   icon: string;
@@ -97,28 +90,26 @@ export interface BookingView {
   keptPct: number;
   missedPct: number;
 
-  /** InstaPay / wallet transfer — null for Points / Card (there is no proof to check). */
-  transfer: {
-    title: string;
-    status: BookingPill | null;
-    senderAccount: string | null;
-    senderPhone: string | null;
-    proofUrl: string | null;
-  } | null;
-  /** Card bookings only — null for InstaPay / wallet / points. */
+  /** Card / Wallet bookings (paid through Paymob) — null for a booking paid fully with points. */
   card: {
-    /** "Visa •••• 4242". */
+    /** "Card payment" / "Wallet payment". */
+    title: string;
+    /** "Card" / "Wallet" — the row's label. */
+    rowLabel: string;
+    /** "Visa •••• 4242", or the wallet type as the server sends it with the last 4 digits. */
     cardLabel: string;
     statusLabel: string;
     statusVariant: StatusBadgeVariant;
     /** Set only when the automatic refund to Paymob failed. */
     failureMessage: string | null;
-    refundAmount: string;
+    refundAmount: string | null;
+    /** What to search for in the Paymob dashboard. */
+    reference: string;
+    /** The refund failed and can only be done from the Paymob dashboard (no "Retry refund"). */
+    manualRefund: boolean;
   } | null;
   refundAmount: string | null;
 
-  /** Waiting for its payment review: the next step is the review queue. */
-  needsReview: boolean;
   // What the server allows right now (`actions.*`).
   canStart: boolean;
   canEnd: boolean;
@@ -126,9 +117,7 @@ export interface BookingView {
   canNoShow: boolean;
   canCancel: boolean;
   canReassign: boolean;
-  /** A refund is owed and the branch can record that it sent it. */
-  canRefund: boolean;
-  /** The automatic refund to Paymob failed: "Retry refund" and "Refunded from Paymob". */
+  /** The automatic refund to Paymob failed: "Retry refund" (not for a Paymob-dashboard-only wallet) and "Refunded from Paymob". */
   canRetryCardRefund: boolean;
   canMarkCardRefunded: boolean;
 }
@@ -153,11 +142,6 @@ export interface BookingRow {
   methodIcon: string;
   statusLabel: string;
   statusVariant: StatusBadgeVariant;
-  /** "Refund waiting · EGP 96" — Cancelled / Expired / Missed bookings only. */
-  refundText: string | null;
-  refundWaiting: boolean;
-  /** "EGP 24 fee" — missed bookings only. */
-  feeText: string | null;
 }
 
 /** What reading one booking can come to — "gone" is not the same as "couldn't load". */
@@ -171,13 +155,13 @@ interface BookingsPreset {
   tab?: BookingTab;
   statuses?: BookingStatus[];
   type?: BookingType;
-  refundStatus?: RefundStatus;
+  barberId?: number;
 }
 
 export type BookingFilters = Partial<
   Pick<
     BookingsQuery,
-    "tab" | "barberId" | "type" | "statuses" | "dateFrom" | "dateTo" | "refundStatus" | "search"
+    "tab" | "barberId" | "type" | "statuses" | "dateFrom" | "dateTo" | "paymentMethods" | "search"
   >
 >;
 
@@ -188,4 +172,3 @@ export interface BookingBarberOption {
   id: number;
   fullName: string;
 }
-

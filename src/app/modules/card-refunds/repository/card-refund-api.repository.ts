@@ -20,9 +20,7 @@ export class CardRefundApiRepository implements ICardRefundRepository {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/bookings`;
 
-  getFailedCardRefunds(
-    query: FailedCardRefundsQuery,
-  ): Observable<ApiResponse<FailedCardRefund[]>> {
+  getFailedCardRefunds(query: FailedCardRefundsQuery): Observable<ApiResponse<FailedCardRefund[]>> {
     return this.http.get<ApiResponse<FailedCardRefund[]>>(`${this.url}/card-refunds/failed`, {
       params: buildFailedCardRefundsParams(query),
     });

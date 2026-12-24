@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
-import { Params, RouterLink } from "@angular/router";
+import { ActivatedRoute, Params, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { PERMISSIONS } from "@core/auth/permissions";
@@ -27,7 +27,6 @@ import { formatSalonDate } from "@shared/utils/salon-date.util";
 import { HoursChartComponent } from "../../components/hours-chart/hours-chart.component";
 import {
   OverviewBarberStatus,
-  OverviewBookingStatus,
   OverviewBookingType,
   OverviewChairType,
   OverviewInSession,
@@ -50,6 +49,7 @@ import { count, hourLabel, money, percent, rating, signedPercent } from "@shared
 /** Shown instead of a real amount while "hide money" is on. Not a number, so odlCountUp leaves it as-is. */
 const MONEY_MASK = "•••";
 const MONEY_HIDDEN_KEY = "odl.overview.hideMoney";
+const BRANCH_KEY = "odl.overview.branchId";
 
 /**
  * Overview (`/main/overview`) — today's picture of ONE branch, read from `GET /overview`.
@@ -87,6 +87,8 @@ export class Overview {
   private readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   protected readonly overview = this.dashboard.overview;
   protected readonly loading = this.dashboard.loading;
@@ -144,15 +146,36 @@ export class Overview {
     this.branchesService.loadOptions().subscribe((list) => {
       this.branches.set(list);
       this.branchesLoading.set(false);
-      // Keep the branch picked earlier in this session; otherwise the first one.
-      const current = this.dashboard.branchId();
-      const first = list.find((b) => b.id === current) ?? list[0];
-      if (first) this.dashboard.selectBranch(first.id);
+      // The first of these that still exists: the branch the address asks for, the one picked
+      // earlier in this session, the one picked last on this device; otherwise the first.
+      const wanted = [
+        Number(this.route.snapshot.queryParamMap.get("branchId")),
+        this.dashboard.branchId(),
+        this.readBranch(),
+      ];
+      const found = wanted.map((id) => list.find((b) => b.id === id)).find((b) => !!b);
+      const branch = found ?? list[0];
+      if (branch) this.dashboard.selectBranch(branch.id);
     });
   }
 
+  private readBranch(): number | null {
+    if (typeof localStorage === "undefined") return null;
+    return Number(localStorage.getItem(BRANCH_KEY)) || null;
+  }
+
   protected onBranch(value: string): void {
-    if (value !== "") this.dashboard.selectBranch(Number(value));
+    if (value === "") return;
+    this.dashboard.selectBranch(Number(value));
+    if (typeof localStorage !== "undefined") localStorage.setItem(BRANCH_KEY, value);
+    // A branch in the address would win over this choice on the next reload.
+    if (this.route.snapshot.queryParamMap.has("branchId")) {
+      void this.router.navigate([], {
+        queryParams: { branchId: null },
+        queryParamsHandling: "merge",
+        replaceUrl: true,
+      });
+    }
   }
 
   protected reload(): void {
@@ -216,20 +239,6 @@ export class Overview {
     const n = o.needsAction;
     const BOOKING = PERMISSIONS.Booking.View;
 
-    const pay: string[] = [
-      this.t("OVERVIEW.ACTION.PAYMENTS_WAITING", { count: count(n.paymentReviews.count, lang) }),
-    ];
-    if (n.paymentReviews.lateCount > 0) {
-      pay.push(this.t("OVERVIEW.METRIC.LATE", { count: count(n.paymentReviews.lateCount, lang) }));
-    }
-    if (n.paymentReviews.oldestWaitingMinutes !== null) {
-      pay.push(
-        this.t("OVERVIEW.METRIC.OLDEST", {
-          minutes: count(n.paymentReviews.oldestWaitingMinutes, lang),
-        }),
-      );
-    }
-
     const visit: string[] = [];
     if (n.homeVisits.next) {
       visit.push(
@@ -240,34 +249,6 @@ export class Overview {
     }
 
     return [
-      {
-        id: "paymentReviews",
-        icon: "pi pi-credit-card",
-        tone:
-          n.paymentReviews.lateCount > 0
-            ? "danger"
-            : n.paymentReviews.count > 0
-              ? "warning"
-              : "neutral",
-        title: this.t("OVERVIEW.METRIC.PAYMENT_REVIEWS"),
-        sub: pay.join(" · "),
-        count: n.paymentReviews.count,
-        countText: count(n.paymentReviews.count, lang),
-        link: this.link(BOOKING, "/main/bookings/payment-reviews"),
-      },
-      {
-        id: "refunds",
-        icon: "pi pi-replay",
-        tone: n.refunds.count > 0 ? "warning" : "neutral",
-        title: this.t("OVERVIEW.METRIC.REFUNDS"),
-        sub: this.t("OVERVIEW.ACTION.REFUNDS_TO_SEND", {
-          count: count(n.refunds.count, lang),
-          amount: this.moneyText(n.refunds.amount, lang, currency),
-        }),
-        count: n.refunds.count,
-        countText: count(n.refunds.count, lang),
-        link: this.link(BOOKING, "/main/bookings", { refundStatus: 0 }),
-      },
       {
         id: "cardRefundIssues",
         icon: "pi pi-credit-card",
@@ -304,10 +285,10 @@ export class Overview {
     ];
   });
 
-  /** Payment reviews, refunds and low ratings are all at 0: nothing is waiting for the team. */
+  /** Failed refunds and low ratings are both at 0: nothing is waiting for the team. */
   protected readonly allClear = computed(() => {
     const n = this.overview()?.needsAction;
-    return !!n && n.paymentReviews.count === 0 && n.refunds.count === 0 && n.lowRatings.count === 0;
+    return !!n && n.cardRefundIssues.count === 0 && n.lowRatings.count === 0;
   });
 
   // ── 2 · Right now: one row per barber ────────────────
@@ -353,7 +334,6 @@ export class Overview {
       price: this.moneyText(b.totalPrice, lang, this.t("SERVICES.CURRENCY")),
       address: b.homeAddress,
       isLate: b.isLate,
-      pending: b.status === OverviewBookingStatus.PendingReview,
       canStart: b.canStart,
       link: this.bookingLink(b.bookingId),
     };
@@ -539,7 +519,7 @@ export class Overview {
 
     return {
       chairsLink: this.link(PERMISSIONS.Chair.View, "/main/chairs"),
-      barbersLink: this.link(PERMISSIONS.Barber.Attendance, "/main/barbers/attendance"),
+      barbersLink: this.link(PERMISSIONS.Barber.Schedule, "/main/barbers/schedule"),
       chairs: {
         busy: count(busy, lang),
         total: count(total, lang),

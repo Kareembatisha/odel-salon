@@ -39,11 +39,6 @@
         </div>
 
         <div class="stage__actions">
-          @if (view()!.needsReview && canReview()) {
-            <app-button variant="primary" iconClass="pi pi-wallet" [link]="reviewsRoute">
-              {{ 'BOOKINGS.DETAILS.REVIEW_PAYMENT' | translate }}
-            </app-button>
-          }
           @if (canManage()) {
             @if (view()!.canStart) {
               <app-button variant="primary" iconClass="pi pi-play" [disabled]="saving()" (clicked)="askStart()">
@@ -115,11 +110,6 @@
                 </dl>
               }
             </div>
-            @if (canManage() && view()!.canRefund) {
-              <app-button variant="primary" size="sm" iconClass="pi pi-check" [disabled]="saving()" (clicked)="askRefund()">
-                {{ 'BOOKINGS.DETAILS.REFUND_SENT' | translate }}
-              </app-button>
-            }
           </div>
         </app-status-banner>
       }
@@ -303,62 +293,24 @@
           }
         </section>
 
-        <!-- InstaPay / wallet: who sent the money, and the receipt -->
-        @if (view()!.transfer; as transfer) {
-          <app-details-section class="transfer" [title]="transfer.title">
-            @if (transfer.status; as status) {
-              <app-status-badge dsAction [variant]="status.variant">{{ status.label }}</app-status-badge>
-            }
-            <div class="stack">
-              @if (transfer.senderAccount || transfer.senderPhone) {
-                <dl class="pairs">
-                  @if (transfer.senderAccount) {
-                    <div>
-                      <dt>{{ 'BOOKINGS.DETAILS.SENDER_ACCOUNT' | translate }}</dt>
-                      <dd><bdi>{{ transfer.senderAccount }}</bdi></dd>
-                    </div>
-                  }
-                  @if (transfer.senderPhone) {
-                    <div>
-                      <dt>{{ 'BOOKINGS.DETAILS.SENDER_PHONE' | translate }}</dt>
-                      <dd class="u-num"><a class="link" dir="ltr" [href]="'tel:' + transfer.senderPhone">{{ transfer.senderPhone }}</a></dd>
-                    </div>
-                  }
-                </dl>
-              }
-              @if (transfer.proofUrl) {
-                <app-button
-                  variant="secondary"
-                  iconClass="pi pi-receipt"
-                  [fullWidth]="true"
-                  [ariaExpanded]="proofOpen()"
-                  (clicked)="proofOpen.set(!proofOpen())"
-                >
-                  {{ (proofOpen() ? 'BOOKINGS.DETAILS.HIDE_PROOF' : 'BOOKINGS.DETAILS.VIEW_PROOF') | translate }}
-                </app-button>
-                @if (proofOpen()) {
-                  <img class="receipt" [src]="transfer.proofUrl" [alt]="'BOOKINGS.DETAILS.PROOF_ALT' | translate" />
-                }
-              } @else {
-                <p class="hint">{{ 'BOOKINGS.DETAILS.NO_PROOF' | translate }}</p>
-              }
-            </div>
-          </app-details-section>
-        }
-
-        <!-- Card bookings: Paymob's own confirmation / refund status -->
+        <!-- Card / Wallet bookings: Paymob's own confirmation / refund status -->
         @if (view()!.card; as card) {
-          <app-details-section class="card-payment" [title]="'BOOKINGS.DETAILS.CARD_PAYMENT' | translate">
+          <app-details-section class="card-payment" [title]="card.title">
             <app-status-badge dsAction [variant]="card.statusVariant">{{ card.statusLabel }}</app-status-badge>
             <div class="stack">
               <dl class="pairs">
                 <div>
-                  <dt>{{ 'BOOKINGS.PAYMENT_METHOD.CARD' | translate }}</dt>
+                  <dt>{{ card.rowLabel }}</dt>
                   <dd class="u-num"><bdi dir="ltr">{{ card.cardLabel }}</bdi></dd>
                 </div>
               </dl>
               @if (card.failureMessage) {
-                <p class="failure">{{ card.failureMessage }}</p>
+                <p class="failure"><bdi>{{ card.failureMessage }}</bdi></p>
+              }
+              @if (card.manualRefund) {
+                <!-- Split around the reference so it never breaks at its hyphens. -->
+                @let hint = ('BOOKINGS.DETAILS.MANUAL_REFUND_HINT' | translate: { reference: '|' }).split('|');
+                <p class="hint">{{ hint[0] }}<bdi class="ref">{{ card.reference }}</bdi>{{ hint[1] }}</p>
               }
               @if (canManage() && (view()!.canRetryCardRefund || view()!.canMarkCardRefunded)) {
                 <div class="card-actions">
@@ -405,18 +357,6 @@
     [busy]="saving()"
     (confirm)="confirmEnd()"
     (cancel)="confirmOpen.set(false)"
-  />
-
-  <app-confirm-modal
-    [isOpen]="refundOpen()"
-    variant="primary"
-    [title]="'BOOKINGS.DETAILS.REFUND_TITLE' | translate"
-    [message]="refundMessage()"
-    [confirmLabel]="'BOOKINGS.DETAILS.REFUND_SENT' | translate"
-    [cancelLabel]="'COMMON.CANCEL' | translate"
-    [busy]="saving()"
-    (confirm)="confirmRefund()"
-    (cancel)="refundOpen.set(false)"
   />
 
   <app-confirm-modal

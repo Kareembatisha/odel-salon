@@ -329,7 +329,7 @@ describe("CustomerProfilePage", () => {
       expect(cells(bookingRows()[0])[4]).toBe("Started");
     });
 
-    it("says who cancelled a Cancelled booking and what is owed", async () => {
+    it("says only the status of a Cancelled booking, leaving the rest to its details", async () => {
       read = () =>
         of(
           ok(
@@ -352,33 +352,12 @@ describe("CustomerProfilePage", () => {
       await open();
 
       const [byBranch, byCustomer] = bookingRows().map((r) => cells(r)[4]);
-      expect(byBranch).toContain("Cancelled by the branch");
-      expect(byBranch).toContain("Refund waiting");
-      expect(byCustomer).toContain("Cancelled by the customer");
-      expect(byCustomer).toContain("Refund sent");
-      expect(bookingRows()[0].querySelector(".refund--waiting")).not.toBeNull();
+      expect(byBranch).toContain("Cancelled");
+      expect(byBranch).not.toContain("by the branch");
+      expect(byBranch).not.toContain("Refund");
+      expect(byCustomer).not.toContain("by the customer");
+      expect(byCustomer).not.toContain("Refund");
       expect(bookingRows()[1].querySelector(".refund--waiting")).toBeNull();
-    });
-
-    it("shows the fee of a missed booking", async () => {
-      read = () =>
-        of(
-          ok(
-            customer({
-              latestBookings: [
-                booking(1, {
-                  status: BookingStatus.NoShow,
-                  totalPrice: 350,
-                  refund: { status: RefundStatus.Sent, amount: 280, feeAmount: 70 },
-                }),
-              ],
-            }),
-          ),
-        );
-      await open();
-
-      expect(cells(bookingRows()[0])[4]).toContain("70");
-      expect(cells(bookingRows()[0])[4]).toContain("280");
     });
 
     it("says so, instead of an empty table, for a customer without bookings", async () => {

@@ -46,6 +46,9 @@ $neutral: (
   950: #141311,
 );
 
+// The mark is white: it is flipped to stay visible on light surfaces.
+$logo-filter-on-light: invert(1);
+
 // Brand display face (wordmark + page titles). Latin only — Arabic
 // falls back to the Arabic UI face so glyph weight stays consistent.
 $font-display: "Cormorant Garamond", "Times New Roman", serif;

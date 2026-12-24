@@ -156,7 +156,7 @@ export class BranchesService {
    * Capped at the API maximum page size (100); a failure yields an empty list.
    *
    * Shared and cached: nearly every module (services, offers, customers, barbers, bookings,
-   * payment reviews, card refunds, packages…) calls this once per page load for its branch
+   * card refunds, packages…) calls this once per page load for its branch
    * filter — before this cache, opening any of those pages re-fetched the full branches list
    * from scratch every time, even though it had just been read seconds earlier for another
    * page. `createBranch` / `updateBranch` / `remove` clear it since they can change what this

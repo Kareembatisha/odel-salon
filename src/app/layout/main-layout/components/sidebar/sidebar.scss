@@ -209,7 +209,7 @@
     white-space: nowrap;
   }
 
-  // Small count on a nav item (today's bookings, payment reviews, low ratings).
+  // Small count on a nav item (today's bookings, failed refunds, low ratings).
   &__badge {
     flex-shrink: 0;
     min-width: 20px;

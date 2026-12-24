@@ -1,5 +1,13 @@
 @use "styles/variables" as v;
 
+// Part of the drawer's column, so the body scrolls instead of being cut off.
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .bf {
   display: flex;
   flex-direction: column;
@@ -66,4 +74,16 @@
     font-size: v.$text-sm;
     text-align: start;
   }
+}
+
+.bf__week-title {
+  margin: 0;
+  font-size: v.$text-base;
+  font-weight: v.$fw-semibold;
+}
+
+.bf__error {
+  margin: 0;
+  color: v.$danger-text;
+  font-size: v.$text-sm;
 }

@@ -92,7 +92,8 @@
                   }
                 </ng-template>
                 <ng-template odlCol="when" [label]="'CUSTOMERS.PROFILE.COL_WHEN' | translate" width="22%" let-row>
-                  <span class="cell-text">{{ row.when }}</span>
+                  <span class="cell-text">{{ row.date }}</span>
+                  <span class="cell-sub u-num">{{ row.time }}</span>
                   <span class="cell-sub">{{ row.where }}</span>
                 </ng-template>
                 <ng-template odlCol="services" [label]="'CUSTOMERS.PROFILE.COL_SERVICES' | translate" let-row>
@@ -110,15 +111,6 @@
                 </ng-template>
                 <ng-template odlCol="status" [label]="'CUSTOMERS.PROFILE.COL_STATUS' | translate" width="22%" let-row>
                   <app-status-badge [variant]="row.statusVariant">{{ row.statusLabel }}</app-status-badge>
-                  @if (row.cancelledBy) {
-                    <span class="cell-sub">{{ row.cancelledBy }}</span>
-                  }
-                  @if (row.refundText) {
-                    <span class="cell-sub" [class.refund--waiting]="row.refundWaiting">{{ row.refundText }}</span>
-                  }
-                  @if (row.feeText) {
-                    <span class="cell-sub">{{ row.feeText }}</span>
-                  }
                 </ng-template>
 
                 <!-- Narrow viewport: the same row as a card -->
@@ -128,12 +120,9 @@
                     <app-status-badge [variant]="row.statusVariant">{{ row.statusLabel }}</app-status-badge>
                   </div>
                   <p class="card__line">{{ row.services }}</p>
-                  <p class="card__meta">{{ row.when }} · {{ row.where }}</p>
+                  <p class="card__meta">{{ row.date }} · {{ row.time }} · {{ row.where }}</p>
                   <p class="card__meta">
                     <span class="strong u-num">{{ row.amount }}</span>
-                    @if (row.refundText) {
-                      · <span [class.refund--waiting]="row.refundWaiting">{{ row.refundText }}</span>
-                    }
                   </p>
                 </ng-template>
               </app-data-table>

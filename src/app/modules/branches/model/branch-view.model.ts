@@ -13,10 +13,6 @@ export interface BranchFormValue {
     phone: string;
     mapUrl: string;
   };
-  payment: {
-    instaPayAccount: string;
-    walletNumber: string;
-  };
   bookingTypes: {
     allowsRegular: boolean;
     allowsVip: boolean;

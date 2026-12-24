@@ -53,6 +53,11 @@
       // Crumbs are keyed by label+route: only the ones that are new on a navigation fade in.
       animation: odl-fade v.$dur-base ease-out backwards;
     }
+    // A long page title on a phone ends with "…" instead of being cut mid-letter.
+    span[aria-current] {
+      @include p.truncate;
+      min-width: 0;
+    }
     a {
       color: v.$text-secondary;
       text-decoration: none;

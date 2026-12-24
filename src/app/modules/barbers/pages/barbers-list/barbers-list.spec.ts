@@ -97,7 +97,12 @@ class FakeBarberRepository {
   getBarberById(id: number): Observable<ApiResponse<BarberDetails>> {
     this.fetched.push(id);
     return of(
-      ok<BarberDetails>({ ...barber(id), createdAt: "2026-11-02T15:02:40Z", updatedAt: null }),
+      ok<BarberDetails>({
+        ...barber(id),
+        createdAt: "2026-11-02T15:02:40Z",
+        updatedAt: null,
+        workingHours: [],
+      }),
     );
   }
   createBarber(p: CreateBarberPayload) {

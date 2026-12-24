@@ -58,14 +58,9 @@ export class BookingDetailsService {
     return this.run(this.repository.completeBooking(id), "BOOKINGS.SESSION_ENDED");
   }
 
-  /** Confirmed → Missed (the customer didn't come); a refund minus the fee becomes owed. */
+  /** Confirmed → Missed (the customer didn't come); the price minus the fee is refunded automatically. */
   markNoShow(id: number): Observable<boolean> {
     return this.run(this.repository.markNoShow(id), "BOOKINGS.MARKED_NO_SHOW");
-  }
-
-  /** The branch returned the money outside the app: records it (`refund.status` becomes Sent). */
-  markRefunded(id: number): Observable<boolean> {
-    return this.run(this.repository.markRefunded(id), "BOOKINGS.REFUND_MARKED");
   }
 
   /** The BRANCH cancels the booking; `reason` is required and the customer sees it. */
@@ -80,12 +75,18 @@ export class BookingDetailsService {
 
   /** "Retry refund" on a Card booking whose automatic refund to Paymob failed. */
   retryCardRefund(paymentId: number): Observable<boolean> {
-    return this.run(this.cardRefundRepository.retryCardRefund(paymentId), "CARD_REFUNDS.RETRY_SUCCESS");
+    return this.run(
+      this.cardRefundRepository.retryCardRefund(paymentId),
+      "CARD_REFUNDS.RETRY_SUCCESS",
+    );
   }
 
   /** "Refunded from Paymob": records a refund already sent by hand; does not call Paymob. */
   markCardRefunded(paymentId: number): Observable<boolean> {
-    return this.run(this.cardRefundRepository.markCardRefunded(paymentId), "CARD_REFUNDS.MARK_SUCCESS");
+    return this.run(
+      this.cardRefundRepository.markCardRefunded(paymentId),
+      "CARD_REFUNDS.MARK_SUCCESS",
+    );
   }
 
   /**

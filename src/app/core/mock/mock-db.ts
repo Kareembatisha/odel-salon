@@ -32,6 +32,7 @@ import { buildMockBookingSeed, settleBookings, upcomingBookingsCount } from "./m
 import { ServiceBranchPayload } from "@modules/services/model/service.model";
 import { addDays, cairoToday } from "@shared/utils/salon-date.util";
 import type { ReviewReportReason } from "@modules/reviews/model/review.model";
+import type { BarberTimeOff, BarberWorkingDay } from "@modules/barbers/model/barber.model";
 
 // ============================================================
 // Types
@@ -67,7 +68,7 @@ export type MockBranch = BranchListItem & Omit<BranchDetails, "id">;
 export type MockChair = ChairDetails;
 
 /** A barber stored in the mock database (details shape, so the list and detail endpoints share it). */
-export type MockBarber = BarberDetails;
+export type MockBarber = Omit<BarberDetails, "workingHours">;
 
 /**
  * A service stored in the mock database: one record with a price row per branch.
@@ -267,40 +268,19 @@ export interface MockBooking {
   pointsUsed: number;
   /** The discount those points gave, in EGP — fixed when the booking was made (0 = none). */
   pointsDiscount: number;
-  /** How much LESS than the amount due the transfer screenshot shows (0 = the exact amount). */
-  proofShortfall: number;
   /** Home bookings only. */
   homeAddress: string | null;
   /** Home bookings only: the customer's notes for the barber (null when none). */
   homeAddressNotes: string | null;
   /** Home bookings only: the map pin (null when the customer sent none). */
   homeLocation: { latitude: number; longitude: number } | null;
-  /** UTC ISO — when the customer sent the payment proof (the "waiting" clock of the review queue). */
-  submittedAt: string;
-  /** UTC ISO — when an admin approved it, else null. */
-  approvedAt: string | null;
-  /** UTC ISO — when an admin rejected it, else null. */
-  rejectedAt: string | null;
-  /** Shown to the customer; set with `rejectedAt`. */
-  rejectionReason: string | null;
-  /** InstaPay / wallet only; null for Points / Card. */
-  senderAccount: string | null;
-  /** InstaPay / wallet only; null for Points / Card. */
-  senderPhone: string | null;
-  /** How many times the customer has resent proof after a non-final reject. */
-  proofResubmitCount: number;
-  /** Cairo wall clock, no offset; set only while `status` is PaymentRejected. */
-  newProofDeadlineAt: string | null;
-  /**
-   * Whether the customer sent a screenshot with the transfer (InstaPay / wallet only) — some send
-   * only the sender account/phone. Always true for Points / Card (no screenshot applies).
-   */
-  hasProofScreenshot: boolean;
-  /** Cancelled / Expired / NoShow bookings only. */
+  /** UTC ISO — when the booking was made (the payment is taken first, so it is confirmed at once). */
+  createdAt: string;
+  /** Cancelled / NoShow bookings with money paid only. */
   refund: BookingRefund | null;
   /** Cancelled bookings only: who cancelled it and why. */
   cancellation: BookingCancellation | null;
-  /** Set only when `paymentMethod` is Card. */
+  /** The Paymob payment: set when `paymentMethod` is Card or Wallet. */
   cardPayment: BookingCardPayment | null;
   /** Mock-only bookkeeping (not part of the API shape): when a card refund last failed, for the
    * "Failed card refunds" list's sort order; null once it is retried / marked refunded. */
@@ -314,7 +294,6 @@ export interface MockBooking {
 /** Permissions granted to the `BranchManager` role. */
 export const MOCK_MANAGER_PERMISSIONS: string[] = [
   "Booking.View",
-  "Booking.Review",
   "Booking.Manage",
   "Booking.Cancel",
   "Customer.View",
@@ -326,7 +305,7 @@ export const MOCK_MANAGER_PERMISSIONS: string[] = [
   "Package.View",
   "Offer.View",
   "Barber.View",
-  "Barber.Attendance",
+  "Barber.Schedule",
   "Chair.View",
   "Offer.View",
   "Review.View",
@@ -598,11 +577,12 @@ export class MockDb {
    */
   barbers: MockBarber[] = this.seedBarbers();
 
-  /**
-   * Today's attendance sheet. A barber counts as present only if marked present on TODAY's Cairo
-   * date, so an old entry silently expires at midnight, like the real API's daily sheet.
-   */
-  barberAttendance: Record<number, { date: string; isPresent: boolean }> = this.seedAttendance();
+  /** A barber without an entry works every day at the branch hours, like the real API. */
+  barberWorkingHours: Record<number, BarberWorkingDay[]> = {};
+
+  /** Barbers' leave; ids come from {@link nextTimeOffId}. */
+  barberTimeOff: Array<BarberTimeOff & { barberId: number }> = this.seedTimeOff();
+  nextTimeOffId = 2;
 
   // ----------------------------------------------------------
   // Services (menu & pricing)
@@ -654,11 +634,10 @@ export class MockDb {
 
   /**
    * Seeded after barbers, chairs and services (it needs them), with dates relative to NOW in Cairo
-   * so every tab and status shows up: pending payment reviews waiting different times (some late),
-   * confirmed bookings, one in progress, completed / cancelled / missed / rejected / expired ones
-   * with their refunds, and Home bookings in the branches that allow them. Every read and write goes
-   * through {@link settleBookings} first, so unreviewed bookings expire at their start time and open
-   * Confirmed ones complete 2 hours after they end — like the real backend.
+   * so every tab and status shows up: confirmed bookings (one in progress), completed, cancelled and
+   * missed ones with their refunds, and card / wallet / points payments. Every read and write goes
+   * through {@link settleBookings} first, so open Confirmed bookings complete 2 hours after they
+   * end — like the real backend.
    */
   bookings: MockBooking[] = this.bookingSeed.bookings;
 
@@ -1038,14 +1017,24 @@ export class MockDb {
     return offers;
   }
 
-  /**
-   * The first active barber (who has upcoming bookings in the seeded bookings) starts the day
-   * PRESENT, so the locked switch ("can't be marked absent") shows on the attendance page the
-   * moment it opens.
-   */
-  private seedAttendance(): Record<number, { date: string; isPresent: boolean }> {
-    const first = this.barbers.find((b) => b.isActive);
-    return first ? { [first.id]: { date: cairoToday(), isPresent: true } } : {};
+  /** One planned leave next week, so the leave list isn't empty the first time it opens. */
+  private seedTimeOff(): Array<BarberTimeOff & { barberId: number }> {
+    const last = [...this.barbers].reverse().find((b) => b.isActive);
+    const date = addDays(cairoToday(), 7);
+    return last
+      ? [
+          {
+            id: 1,
+            barberId: last.id,
+            fromDate: date,
+            toDate: date,
+            startTime: null,
+            endTime: null,
+            reason: null,
+            createdAt: new Date().toISOString(),
+          },
+        ]
+      : [];
   }
 
   private seedBarbers(): MockBarber[] {
@@ -1167,8 +1156,6 @@ export class MockDb {
       regularChairsCount: counts[1],
       vipChairsCount: counts[2],
       mapUrl: null,
-      instaPayAccount: null,
-      walletNumber: null,
       workingHours: DEFAULT_WORKING_HOURS.map((hour) => ({ ...hour })),
       createdAt: new Date().toISOString(),
       updatedAt: null,

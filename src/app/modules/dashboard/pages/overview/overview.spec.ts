@@ -87,7 +87,7 @@ function data(over: Partial<OverviewData> = {}): OverviewData {
       {
         bookingId: 1314,
         bookingNumber: "OD-001314",
-        status: OverviewBookingStatus.PendingReview,
+        status: OverviewBookingStatus.Confirmed,
         type: OverviewBookingType.Vip,
         customerName: "Sherif Nabil",
         barberId: 4,
@@ -102,8 +102,6 @@ function data(over: Partial<OverviewData> = {}): OverviewData {
       },
     ],
     needsAction: {
-      paymentReviews: { count: 5, lateCount: 2, oldestWaitingMinutes: 39, targetMinutes: 30 },
-      refunds: { count: 3, amount: 376 },
       cardRefundIssues: { count: 1, amount: 95 },
       lowRatings: { count: 2, days: 7 },
       homeVisits: { count: 0, next: null },
@@ -141,6 +139,7 @@ describe("Overview", () => {
   let current: OverviewData;
   let granted: string[];
   let getOverview: ReturnType<typeof vi.fn>;
+  let branches: Array<{ id: number; nameAr: string; nameEn: string }>;
   let bookings: { start: ReturnType<typeof vi.fn>; complete: ReturnType<typeof vi.fn> };
 
   const el = () => fixture.nativeElement as HTMLElement;
@@ -168,13 +167,14 @@ describe("Overview", () => {
 
   beforeEach(() => {
     current = data();
+    branches = [{ id: 1, nameAr: "نصر", nameEn: "Nasr City" }];
     granted = [
       "Overview.View",
       "Booking.View",
       "Booking.Manage",
       "Review.View",
       "Barber.View",
-      "Barber.Attendance",
+      "Barber.Schedule",
       "Chair.View",
       "Report.View",
     ];
@@ -193,7 +193,7 @@ describe("Overview", () => {
         },
         {
           provide: BranchesService,
-          useValue: { loadOptions: () => of([{ id: 1, nameAr: "نصر", nameEn: "Nasr City" }]) },
+          useValue: { loadOptions: () => of(branches) },
         },
         { provide: AuthService, useValue: { hasPermission: (p: string) => granted.includes(p) } },
       ],
@@ -214,6 +214,32 @@ describe("Overview", () => {
     );
   });
 
+  it("opens on the branch picked last on this device", async () => {
+    branches.push({ id: 2, nameAr: "المعادي", nameEn: "Maadi" });
+    localStorage.setItem("odl.overview.branchId", "2");
+    await open();
+
+    expect(getOverview).toHaveBeenCalledWith(2);
+    expect(getOverview).not.toHaveBeenCalledWith(1);
+  });
+
+  it("falls back to the first branch when the remembered one is not offered", async () => {
+    localStorage.setItem("odl.overview.branchId", "9");
+    await open();
+
+    expect(getOverview).toHaveBeenCalledWith(1);
+  });
+
+  it("remembers the branch that is picked", async () => {
+    branches.push({ id: 2, nameAr: "المعادي", nameEn: "Maadi" });
+    await open();
+    const select = el().querySelector<HTMLSelectElement>("app-filter-select select")!;
+    select.value = "2";
+    select.dispatchEvent(new Event("change"));
+
+    expect(localStorage.getItem("odl.overview.branchId")).toBe("2");
+  });
+
   it("says the branch is closed when the response has no working hours", async () => {
     current = data({
       hours: { openTime: null, closeTime: null, items: [], peakHour: null, peakCount: null },
@@ -232,7 +258,7 @@ describe("Overview", () => {
 
     expect(
       Array.from(el().querySelectorAll(".chip__count")).map((c) => c.textContent?.trim()),
-    ).toEqual(["٥", "٣", "١", "٢"]);
+    ).toEqual(["١", "٢"]);
     expect(el().querySelector(".hours")?.textContent).toMatch(/[٠-٩]/);
     // No Western digit is left in a number the page formats itself (booking numbers are codes).
     const formatted =
@@ -245,22 +271,18 @@ describe("Overview", () => {
   it("puts what is waiting first, each item opening its page with the filters", async () => {
     await open();
 
-    expect(el().querySelectorAll(".attention .chip")).toHaveLength(4);
+    expect(el().querySelectorAll(".attention .chip")).toHaveLength(2);
     expect(hrefs(".attention a.chip")).toEqual([
-      "/main/bookings/payment-reviews?branchId=1",
-      "/main/bookings?branchId=1&refundStatus=0",
       "/main/bookings/card-refunds?branchId=1",
       "/main/reviews?branchId=1&lowRatingOnly=true",
     ]);
-    // Late payment reviews make that chip the red one.
+    // Failed refunds make that chip the red one.
     expect(el().querySelector(".attention .chip")?.className).toContain("chip--danger");
   });
 
   it("folds the strip into one calm line when nothing is waiting", async () => {
     current = data({
       needsAction: {
-        paymentReviews: { count: 0, lateCount: 0, oldestWaitingMinutes: null, targetMinutes: 30 },
-        refunds: { count: 0, amount: 0 },
         cardRefundIssues: { count: 0, amount: 0 },
         lowRatings: { count: 0, days: 7 },
         homeVisits: { count: 0, next: null },
@@ -311,7 +333,7 @@ describe("Overview", () => {
     expect(ready.disabled).toBe(false);
     expect(notReady.disabled).toBe(true);
     expect(text()).toContain("Ready to start");
-    expect(text()).toContain("Awaiting payment review");
+    expect(text()).toContain("Not ready");
 
     ready.click();
     expect(bookings.start).toHaveBeenCalledWith(1310);
@@ -388,7 +410,7 @@ describe("Overview", () => {
     expect(meters).toContain("VIP chairs");
     expect(hrefs(".meter a.go")).toEqual([
       "/main/chairs?branchId=1",
-      "/main/barbers/attendance?branchId=1",
+      "/main/barbers/schedule?branchId=1",
     ]);
   });
 

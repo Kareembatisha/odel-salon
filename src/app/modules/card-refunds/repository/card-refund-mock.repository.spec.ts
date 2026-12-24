@@ -7,7 +7,7 @@ import en from "../../../../assets/i18n/en.json";
 import { MockBooking, MockDb } from "@core/mock/mock-db";
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
-import { CardPaymentStatus, RefundStatus } from "../../bookings/model/booking.model";
+import { CardPaymentStatus, PaymentMethod, RefundStatus } from "../../bookings/model/booking.model";
 import { FailedCardRefund } from "../model/card-refund.model";
 import { CardRefundMockRepository } from "./card-refund-mock.repository";
 
@@ -52,24 +52,36 @@ describe("CardRefundMockRepository", () => {
   afterEach(() => vi.useRealTimers());
 
   describe("getFailedCardRefunds", () => {
-    it("lists only card payments still owed back (RefundFailed), seeded as booking 414", async () => {
+    it("lists only online payments still owed back (RefundFailed): a manual-only wallet (407) and a card (411)", async () => {
       const res = (await settle(
         repo.getFailedCardRefunds({ pageNumber: 1, pageSize: 20 }),
       )) as ApiResponse<FailedCardRefund[]>;
 
       expect(res.status).toBe(true);
-      expect(res.data).toHaveLength(1);
-      expect(res.data![0].bookingId).toBe(414);
-      expect(res.data![0].bookingNumber).toBe("OD-000414");
-      expect(res.data![0].failureMessage).toBeTruthy();
-      expect(res.meta!.additionalData).toEqual({ count: 1, amount: res.data![0].amount });
+      expect(res.data).toHaveLength(2);
+      const byId = (id: number) => res.data!.find((r) => r.bookingId === id)!;
+      expect(byId(411)).toMatchObject({
+        bookingNumber: "OD-000411",
+        paymentMethod: PaymentMethod.Card,
+        manualRefundOnly: false,
+      });
+      expect(byId(407)).toMatchObject({
+        paymentMethod: PaymentMethod.Wallet,
+        manualRefundOnly: true,
+        cardBrand: "VodafoneCash",
+      });
+      expect(byId(411).failureMessage).toBeTruthy();
+      expect(res.meta!.additionalData).toEqual({
+        count: 2,
+        amount: res.data!.reduce((t, r) => t + r.amount, 0),
+      });
     });
 
     it("narrows by branch (every seeded booking is branch 1)", async () => {
       const inBranch1 = (await settle(
         repo.getFailedCardRefunds({ pageNumber: 1, pageSize: 20, branchId: 1 }),
       )) as ApiResponse<FailedCardRefund[]>;
-      expect(inBranch1.data).toHaveLength(1);
+      expect(inBranch1.data).toHaveLength(2);
 
       const inBranch2 = (await settle(
         repo.getFailedCardRefunds({ pageNumber: 1, pageSize: 20, branchId: 2 }),
@@ -84,7 +96,7 @@ describe("CardRefundMockRepository", () => {
       )) as ApiResponse<FailedCardRefund[]>;
       const row = res.data![0];
 
-      const booking = stored(414);
+      const booking = stored(row.bookingId);
       const branch = db.branches.find((b) => b.id === booking.branchId)!;
       const customer = db.customers.find((c) => c.id === booking.customerId)!;
 
@@ -93,13 +105,13 @@ describe("CardRefundMockRepository", () => {
       expect(row.customer.phoneNumber).toBe(customer.phoneNumber);
     });
 
-    it("paginates (page size 1 splits the one seeded row across two empty-ish pages)", async () => {
+    it("paginates (page size 1 splits the seeded rows across pages)", async () => {
       // Add a second failed row so paging has something to split.
       db.bookings.push({
-        ...stored(414),
+        ...stored(411),
         id: 9201,
         bookingNumber: "OD-009201",
-        cardPayment: { ...stored(414).cardPayment!, paymentId: 92010 },
+        cardPayment: { ...stored(411).cardPayment!, paymentId: 92010 },
         cardRefundFailedAt: "2026-11-12T09:00:00.000Z",
       });
 
@@ -107,27 +119,27 @@ describe("CardRefundMockRepository", () => {
         repo.getFailedCardRefunds({ pageNumber: 1, pageSize: 1 }),
       )) as ApiResponse<FailedCardRefund[]>;
       expect(page1.data).toHaveLength(1);
-      expect(page1.meta!.totalPages).toBe(2);
+      expect(page1.meta!.totalPages).toBe(3);
       expect(page1.meta!.hasNextPage).toBe(true);
 
       const page2 = (await settle(
         repo.getFailedCardRefunds({ pageNumber: 2, pageSize: 1 }),
       )) as ApiResponse<FailedCardRefund[]>;
       expect(page2.data).toHaveLength(1);
-      expect(page2.meta!.hasNextPage).toBe(false);
+      expect(page2.meta!.hasNextPage).toBe(true);
       expect(page2.data![0].bookingId).not.toBe(page1.data![0].bookingId);
     });
   });
 
   describe("retryCardRefund", () => {
     it("settles the payment (status Refunded, no longer owed, refund marked Sent)", async () => {
-      const before = stored(414);
+      const before = stored(411);
       const paymentId = before.cardPayment!.paymentId;
 
       const res = (await settle(repo.retryCardRefund(paymentId))) as ApiResponse<null>;
       expect(res.status).toBe(true);
 
-      const after = stored(414);
+      const after = stored(411);
       expect(after.cardPayment!.status).toBe(CardPaymentStatus.Refunded);
       expect(after.cardPayment!.failureMessage).toBeNull();
       expect(after.cardRefundFailedAt).toBeNull();
@@ -137,7 +149,7 @@ describe("CardRefundMockRepository", () => {
       const list = (await settle(
         repo.getFailedCardRefunds({ pageNumber: 1, pageSize: 20 }),
       )) as ApiResponse<FailedCardRefund[]>;
-      expect(list.data).toHaveLength(0);
+      expect(list.data!.map((r) => r.bookingId)).toEqual([407]);
     });
 
     it("fails with 404 for an unknown payment id", async () => {
@@ -147,19 +159,37 @@ describe("CardRefundMockRepository", () => {
     });
 
     it("fails with 409 for a payment that isn't waiting on a refund anymore", async () => {
-      const paid413 = stored(413); // Confirmed, paid by Card, never failed.
-      const err = await failure(repo.retryCardRefund(paid413.cardPayment!.paymentId));
+      const paid = stored(401); // Confirmed, paid by Card, never failed.
+      const err = await failure(repo.retryCardRefund(paid.cardPayment!.paymentId));
       expect(err.status).toBe(409);
+    });
+  });
+
+  describe("a manual-only wallet (407)", () => {
+    it("can't be retried: 409 — staff refund it in the Paymob dashboard", async () => {
+      const err = await failure(repo.retryCardRefund(stored(407).cardPayment!.paymentId));
+
+      expect(err.status).toBe(409);
+      expect(stored(407).cardPayment!.status).toBe(CardPaymentStatus.RefundFailed);
+    });
+
+    it("can be marked refunded once staff did it there", async () => {
+      const res = (await settle(
+        repo.markCardRefunded(stored(407).cardPayment!.paymentId),
+      )) as ApiResponse<null>;
+
+      expect(res.status).toBe(true);
+      expect(stored(407).cardPayment!.status).toBe(CardPaymentStatus.Refunded);
     });
   });
 
   describe("markCardRefunded", () => {
     it("settles the payment the same way retry does, without touching Paymob", async () => {
-      const paymentId = stored(414).cardPayment!.paymentId;
+      const paymentId = stored(411).cardPayment!.paymentId;
 
       const res = (await settle(repo.markCardRefunded(paymentId))) as ApiResponse<null>;
       expect(res.status).toBe(true);
-      expect(stored(414).cardPayment!.status).toBe(CardPaymentStatus.Refunded);
+      expect(stored(411).cardPayment!.status).toBe(CardPaymentStatus.Refunded);
     });
 
     it("fails with 404 for an unknown payment id", async () => {

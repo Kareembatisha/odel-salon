@@ -9,11 +9,7 @@ export interface NavItem {
   icon: string;
   route?: string;
   /** The sidebar badge this item carries (a field of `GET /overview/counters`). */
-  counter?:
-    | "todayBookingsCount"
-    | "paymentReviewsCount"
-    | "lowRatingsCount"
-    | "cardRefundIssuesCount";
+  counter?: "todayBookingsCount" | "lowRatingsCount" | "cardRefundIssuesCount";
   /**
    * The permission that already guards this item's route (see modules/main.routes.ts).
    * The sidebar hides items the user can't open; the route guard stays the real boundary.
@@ -58,14 +54,6 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: "pi pi-calendar",
         route: "/main/bookings",
         counter: "todayBookingsCount",
-        permission: PERMISSIONS.Booking.View,
-      },
-      {
-        id: "payment-reviews",
-        labelKey: "LAYOUT.NAV.PAYMENT_REVIEWS",
-        icon: "pi pi-credit-card",
-        route: "/main/bookings/payment-reviews",
-        counter: "paymentReviewsCount",
         permission: PERMISSIONS.Booking.View,
       },
       {
@@ -119,11 +107,11 @@ export const NAV_SECTIONS: NavSection[] = [
         permission: PERMISSIONS.Barber.View,
       },
       {
-        id: "barber-attendance",
-        labelKey: "LAYOUT.NAV.BARBER_ATTENDANCE",
-        icon: "pi pi-check-square",
-        route: "/main/barbers/attendance",
-        permission: PERMISSIONS.Barber.Attendance,
+        id: "barber-schedule",
+        labelKey: "LAYOUT.NAV.BARBER_SCHEDULE",
+        icon: "pi pi-calendar-clock",
+        route: "/main/barbers/schedule",
+        permission: PERMISSIONS.Barber.Schedule,
       },
       {
         id: "services",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BookingStatus, BookingTab, BookingType, RefundStatus } from "../model/booking.model";
+import { BookingStatus, BookingTab, BookingType, PaymentMethod } from "../model/booking.model";
 import { buildBookingsParams } from "./booking-query";
 
 describe("buildBookingsParams", () => {
@@ -22,7 +22,7 @@ describe("buildBookingsParams", () => {
       type: BookingType.Vip,
       dateFrom: "2026-11-12",
       dateTo: "2026-11-13",
-      refundStatus: RefundStatus.Sent,
+      paymentMethods: [PaymentMethod.Wallet],
       search: "OD-000482",
     });
 
@@ -32,7 +32,7 @@ describe("buildBookingsParams", () => {
     expect(p.get("type")).toBe("1");
     expect(p.get("dateFrom")).toBe("2026-11-12");
     expect(p.get("dateTo")).toBe("2026-11-13");
-    expect(p.get("refundStatus")).toBe("1");
+    expect(p.getAll("paymentMethods")).toEqual(["1"]);
     expect(p.get("search")).toBe("OD-000482");
   });
 
@@ -57,20 +57,18 @@ describe("buildBookingsParams", () => {
     expect(p.getAll("statuses")).toEqual(["1"]);
   });
 
-  it("sends zero-valued filters: tab=0 (All), type=0 (Regular), refundStatus=0 (Waiting), status 0", () => {
+  it("sends zero-valued filters: tab=0 (All), type=0 (Regular), paymentMethods=0 (Card)", () => {
     const p = buildBookingsParams({
       pageNumber: 1,
       pageSize: 20,
       tab: BookingTab.All,
       type: BookingType.Regular,
-      refundStatus: RefundStatus.Waiting,
-      statuses: [BookingStatus.PendingReview],
+      paymentMethods: [PaymentMethod.Card],
     });
 
     expect(p.get("tab")).toBe("0");
     expect(p.get("type")).toBe("0");
-    expect(p.get("refundStatus")).toBe("0");
-    expect(p.getAll("statuses")).toEqual(["0"]);
+    expect(p.getAll("paymentMethods")).toEqual(["0"]);
   });
 
   it("omits unset filters, an empty status list, empty dates and a blank search", () => {

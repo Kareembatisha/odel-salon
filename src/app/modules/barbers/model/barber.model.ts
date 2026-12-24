@@ -25,41 +25,76 @@ export interface BarberListItem {
 
 /** GET /barbers/{id}. `createdAt` / `updatedAt` are UTC ISO strings. */
 export interface BarberDetails extends BarberListItem {
+  /** Always 7 days, Saturday first. */
+  workingHours: BarberWorkingDay[];
   createdAt: string;
   updatedAt: string | null;
 }
 
 /**
- * GET /barbers/attendance?branchId → data[] — today's sheet (Cairo date) for the branch's ACTIVE
- * barbers, ordered by name (suspended barbers are not listed).
+ * One day of a barber's week. Both times null = the branch hours of that day (the default).
+ * An `endTime` at or before `startTime` runs past midnight.
  */
-export interface BarberAttendanceRow {
+export interface BarberWorkingDay {
+  /** 0 Sunday … 6 Saturday. */
+  dayOfWeek: number;
+  /** false = the barber's weekly day off. */
+  isWorking: boolean;
+  /** "HH:mm:ss" */
+  startTime: string | null;
+  endTime: string | null;
+}
+
+/** `status` of GET /barbers/schedule-today. */
+export enum BarberDayStatus {
+  Working = 0,
+  /** Weekly day off, or the branch is closed today. */
+  DayOff = 1,
+  /** A whole-day leave covers today. */
+  OnLeave = 2,
+}
+
+/** Salon-local "yyyy-MM-ddTHH:mm:ss". */
+export interface BarberTimeWindow {
+  startAt: string;
+  endAt: string;
+}
+
+/**
+ * GET /barbers/schedule-today?branchId → data[] — the branch's ACTIVE barbers, ordered by name.
+ */
+export interface BarberScheduleRow {
   /** Note: `barberId`, not `id`. */
   barberId: number;
   fullName: string;
   imageUrl: string | null;
-  /** False until the barber has been marked present today. Only present barbers are bookable. */
-  isPresent: boolean;
-  /**
-   * Pending / confirmed bookings that haven't ended. While above 0 a present barber can't be
-   * marked absent (409), so the UI disables Absent and shows this count.
-   */
+  status: BarberDayStatus;
+  /** Today's bookable hours; a leave of some hours splits the day. Empty unless Working. */
+  windows: BarberTimeWindow[];
   upcomingBookingsCount: number;
 }
 
-/** One barber's attendance for today, as sent to PUT /barbers/attendance. */
-export interface BarberAttendanceItem {
-  barberId: number;
-  isPresent: boolean;
+/**
+ * POST /barbers/{id}/time-off. Whole days: no times. Some hours: `fromDate === toDate` with both
+ * times (the hours the barber is NOT there).
+ */
+export interface CreateBarberTimeOffRequest {
+  fromDate: string;
+  toDate: string;
+  startTime: string | null;
+  endTime: string | null;
+  reason: string | null;
 }
 
-/**
- * PUT /barbers/attendance body. Always applies to today; only the barbers sent change; each
- * `barberId` at most once; all-or-nothing (404 unknown id, 409 absent-with-bookings).
- */
-export interface SetBarberAttendanceRequest {
-  barbers: BarberAttendanceItem[];
+/** GET /barbers/{id}/time-off → data[] (current and upcoming only, soonest first). */
+export interface BarberTimeOff extends CreateBarberTimeOffRequest {
+  id: number;
+  /** UTC. */
+  createdAt: string;
 }
+
+/** Max length of a leave's reason. */
+export const BARBER_LEAVE_REASON_MAX_LENGTH = 200;
 
 /** GET /barbers query. All optional on the backend (defaults: page 1, size 20, max 100). */
 export interface BarbersQuery {
@@ -85,6 +120,8 @@ export interface CreateBarberPayload {
   phone: string;
   /** Optional photo: JPG / PNG / WEBP up to 5 MB. */
   image?: File | null;
+  /** Not part of the multipart body: saved right after with PUT /barbers/{id}/working-hours. */
+  workingDays?: BarberWorkingDay[];
 }
 
 /**

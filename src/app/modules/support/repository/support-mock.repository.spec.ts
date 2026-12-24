@@ -69,9 +69,9 @@ describe("SupportMockRepository", () => {
     const byName = await list({ search: target.customerName.toUpperCase() });
     expect(byName.data!.some((m) => m.id === target.id)).toBe(true);
 
-    const byText = await list({ search: "InstaPay" });
+    const byText = await list({ search: "wallet" });
     expect(byText.data!.length).toBeGreaterThan(0);
-    expect(byText.data!.every((m) => m.message.includes("InstaPay"))).toBe(true);
+    expect(byText.data!.every((m) => m.message.includes("wallet"))).toBe(true);
 
     const meta = byText.meta!.additionalData as { newCount: number; handledCount: number };
     expect(meta.newCount + meta.handledCount).toBe(byText.data!.length);

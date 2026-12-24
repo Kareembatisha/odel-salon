@@ -3,8 +3,9 @@
  * Mirrors API Contract — Admin Bookings (GET /bookings, GET /bookings/{id},
  * PATCH /bookings/{id}/complete) and its additions: Admin Booking Cancellation (PATCH
  * /bookings/{id}/cancel) and Admin Booking Actions (PATCH /bookings/{id}/no-show, PATCH
- * /bookings/{id}/barber). The payment-review queue and the "Failed card refunds" screen share
- * these enums and building blocks (see `modules/payment-reviews` and `modules/card-refunds`).
+ * /bookings/{id}/barber). The "Failed refunds" screen shares these enums and building blocks (see
+ * `modules/card-refunds`). Online payments (Card or Wallet, both through Paymob) confirm the booking
+ * by themselves, so there is no payment review step.
  *
  * `startAt` is salon-local (Cairo) time WITHOUT an offset (`yyyy-MM-ddTHH:mm:ss`): never feed it to
  * `new Date()` — use `utils/booking-dates.util.ts`.
@@ -18,7 +19,7 @@ export enum BookingTab {
   All = 0,
   /** Today's branch working day. */
   Today = 1,
-  /** PendingReview / Confirmed that haven't ended yet. */
+  /** Confirmed bookings that haven't ended yet. */
   Upcoming = 2,
   /** Everything else. */
   Past = 3,
@@ -26,22 +27,18 @@ export enum BookingTab {
 
 /** BookingStatusEnum. Shown as "Started" instead of Confirmed when `isInProgress` is true. */
 export enum BookingStatus {
-  /** "Waiting for branch" — payment proof not reviewed yet. */
-  PendingReview = 0,
   Confirmed = 1,
-  Rejected = 2,
-  /** Not reviewed before its start time. */
-  Expired = 3,
   Completed = 4,
   /** "Missed" — the customer didn't come. */
   NoShow = 5,
   /** Cancelled — by the customer before the start time, or by the branch (see `cancellation`). */
   Cancelled = 6,
   /**
-   * A reject that is not final: the branch asked for a new proof. The slot, coupon and points stay
-   * held until `newProofDeadlineAt` (15 minutes); shown as "Upcoming" until then.
+   * Never reach GET /bookings: the customer hasn't paid yet / the payment window ran out. They can
+   * still appear as the `bookingStatus` of a failed-refund row (a payment that came too late).
    */
-  PaymentRejected = 9,
+  AwaitingPayment = 7,
+  PaymentExpired = 8,
 }
 
 /** BookingTypeEnum. */
@@ -53,15 +50,15 @@ export enum BookingType {
 
 /** PaymentMethodEnum. */
 export enum PaymentMethod {
-  InstaPay = 0,
-  MobileWallet = 1,
-  /** Paid fully with loyalty points: nothing was transferred (`totalPrice` 0) and there is no proof. */
+  /** Visa / Mastercard / Meeza via Paymob — see `payment.card`. */
+  Card = 0,
+  /** A mobile wallet via Paymob — see `payment.card` (`cardBrand` = the wallet, `cardLast4` = its number). */
+  Wallet = 1,
+  /** Paid fully with loyalty points: nothing was paid online (`totalPrice` 0) and there is no `payment.card`. */
   Points = 2,
-  /** Visa / Mastercard / Meeza via Paymob. Confirmed and refunded automatically — see `payment.card`. */
-  Card = 3,
 }
 
-/** `payment.card.status` — set only when `payment.method` is Card. */
+/** `payment.card.status` — set for every booking paid online (Card or Wallet). */
 export enum CardPaymentStatus {
   Paid = 1,
   /** Refunded back to the card. */
@@ -70,7 +67,7 @@ export enum CardPaymentStatus {
   RefundFailed = 4,
 }
 
-/** RefundStatusEnum — also the `refundStatus` filter of GET /bookings. */
+/** RefundStatusEnum. */
 export enum RefundStatus {
   /** Refund still owed. */
   Waiting = 0,
@@ -91,7 +88,8 @@ export interface BookingItemName {
 }
 
 /**
- * The actual refund of a Cancelled / Expired / NoShow booking (null for every other booking).
+ * The actual refund of a Cancelled / NoShow booking with money paid (null for every other booking).
+ * `Waiting` = not back yet (e.g. a failed card refund).
  * `feeAmount` ("EGP 24 fee") is set for NoShow only.
  */
 export interface BookingRefund {
@@ -102,11 +100,15 @@ export interface BookingRefund {
 
 export interface BookingListPayment {
   method: PaymentMethod;
-  /** What the customer TRANSFERRED (after any coupon and points discount). 0 = paid fully with points. */
+  /** What the customer PAID (after any coupon and points discount). 0 = paid fully with points. */
   totalPrice: number;
 }
 
-/** `payment.card` — set only when `payment.method` is Card, otherwise null. */
+/**
+ * `payment.card` — the Paymob payment of an online booking (Card or Wallet); null when paid fully
+ * with points. For a Wallet: `cardBrand` is the wallet type and `cardLast4` the last 4 digits of
+ * the wallet number.
+ */
 export interface BookingCardPayment {
   /** What the retry / mark-refunded actions and the failed-refunds list use. */
   paymentId: number;
@@ -118,7 +120,7 @@ export interface BookingCardPayment {
   /** UTC ISO (an audit timestamp, unlike the salon-local `startAt`). */
   paidAt: string;
   status: CardPaymentStatus;
-  refundAmount: number;
+  refundAmount: number | null;
   /** UTC ISO; null until refunded. */
   refundedAt: string | null;
   /** Set only when `status` is RefundFailed. */
@@ -151,8 +153,6 @@ export interface BookingListItem {
 export interface BookingCounters {
   /** "Today 42". */
   todayCount: number;
-  /** "Waiting 3" — refunds still owed. */
-  refundWaitingCount: number;
 }
 
 /** GET /bookings query. Every filter is optional (defaults: tab All, page 1, size 20, max 100). */
@@ -168,9 +168,7 @@ export interface BookingsQuery {
   /** Inclusive branch working days (`yyyy-MM-dd`); `dateTo` must be >= `dateFrom`. */
   dateFrom?: string;
   dateTo?: string;
-  /** 0 (Waiting) is a real filter — omit the field for "all bookings". */
-  refundStatus?: RefundStatus;
-  /** Repeated in the query string: `?paymentMethods=0&paymentMethods=3`. Empty/omitted = every method. */
+  /** Repeated in the query string: `?paymentMethods=0&paymentMethods=1`. Empty/omitted = every method. */
   paymentMethods?: PaymentMethod[];
   /** Booking number (`#OD-000482`, `OD-000482` or `482`), customer name or phone. */
   search?: string;
@@ -204,21 +202,8 @@ export interface BookingDetailsPayment extends BookingListPayment {
   pointsUsed: number;
   /** The discount those points gave, in EGP (0 when none). */
   pointsDiscount: number;
-  /** Set only when `method` is Card, otherwise null. */
+  /** The Paymob payment (Card or Wallet); null when paid fully with points. */
   card: BookingCardPayment | null;
-  /**
-   * The payment screenshot (InstaPay / wallet only); null when the customer sent only sender
-   * details, or on Points / Card bookings.
-   */
-  proofUrl: string | null;
-  /** InstaPay / wallet only; null for Points / Card. */
-  senderAccount: string | null;
-  /** InstaPay / wallet only; null for Points / Card. */
-  senderPhone: string | null;
-  /** How many times the customer has resent proof after a non-final reject. */
-  proofResubmitCount: number;
-  /** Salon-local, no offset; set only while `status` is PaymentRejected. */
-  newProofDeadlineAt: string | null;
 }
 
 export interface BookingDetailsCustomer extends BookingCustomerSummary {
@@ -264,23 +249,16 @@ export interface BookingActions {
   /** Shows "Missed" (Mark Booking No-Show): refused (409) once the session was started. */
   canNoShow: boolean;
   /**
-   * Shows "Refund sent" (Mark Booking Refunded): a refund is owed (`refund.status` is Waiting).
-   * Always false for a Card booking — its refund is automatic (see `canRetryCardRefund` instead).
+   * Shows "Retry refund" when the automatic refund failed. False for a wallet that can only be
+   * refunded from the Paymob dashboard (a server setting): use `canMarkCardRefunded` then.
    */
-  canMarkRefunded: boolean;
-  /** Shows "Retry refund" on a Card booking whose automatic refund failed. */
   canRetryCardRefund: boolean;
-  /** Shows "Refunded from Paymob" on a Card booking whose automatic refund failed. */
+  /** Shows "Refunded from Paymob" when the automatic refund failed. */
   canMarkCardRefunded: boolean;
-  /** Shows "Cancel booking": PendingReview / Confirmed and not ended yet. */
+  /** Shows "Cancel booking": Confirmed and not ended yet. */
   canCancel: boolean;
-  /** Shows "Change barber" (PATCH /bookings/{id}/barber): PendingReview / Confirmed, not ended — always equals `canCancel`. */
+  /** Shows "Change barber" (PATCH /bookings/{id}/barber): Confirmed, not ended — always equals `canCancel`. */
   canReassign: boolean;
-  /**
-   * Whether a reject can offer "ask for a new proof" instead of only "reject for good": false when
-   * paid fully with points, already resubmitted twice, or the start time has passed.
-   */
-  canRequestNewProof: boolean;
 }
 
 /** The map pin of a Home booking. */
@@ -324,7 +302,5 @@ export interface BookingDetails {
   refund: BookingRefund | null;
   /** Cancelled bookings only. */
   cancellation: BookingCancellation | null;
-  /** Set for Rejected and PaymentRejected bookings only. */
-  rejectionReason: string | null;
   actions: BookingActions;
 }

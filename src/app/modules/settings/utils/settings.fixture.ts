@@ -25,11 +25,8 @@ export const settingsFixture = (over: Partial<SettingsData> = {}): SettingsData 
   ],
   noShowAlertEnabled: true,
   noShowAlertThreshold: 3,
-  instaPayEnabled: true,
-  walletsEnabled: true,
   cardEnabled: true,
-  cardGatewayConfigured: true,
-  paymentReviewMinutes: 30,
+  walletEnabled: true,
   updatedAt: "2026-11-26T10:15:00Z",
   ...over,
 });

@@ -60,7 +60,12 @@ const CREATE: CreateBarberPayload = {
   phone: "+201001234567",
 };
 const UPDATE: UpdateBarberPayload = { ...CREATE, removeImage: false };
-const DETAILS: BarberDetails = { ...barber(7), createdAt: "2026-11-02T15:02:40Z", updatedAt: null };
+const DETAILS: BarberDetails = {
+  ...barber(7),
+  createdAt: "2026-11-02T15:02:40Z",
+  updatedAt: null,
+  workingHours: [],
+};
 
 /** Repository double: list calls return a Subject the test resolves by hand; the rest answer from `next`. */
 class FakeRepository {
