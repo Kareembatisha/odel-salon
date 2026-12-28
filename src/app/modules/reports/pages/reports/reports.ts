@@ -178,13 +178,16 @@ export class ReportsPage implements OnInit {
     })),
   ]);
 
-  protected readonly typeOptions = computed<FilterOption[]>(() => [
+  protected readonly typeOptions = computed<FilterOption[]>(() => {
+    this.language.currentLang(); // re-translate when the language changes
+    return [
     { value: "", label: this.translate.instant("REPORTS.FILTER.ALL_TYPES") },
     ...TYPES.map(([value, key]) => ({
       value: String(value),
       label: this.translate.instant(`REPORTS.TYPE.${key}`),
     })),
-  ]);
+    ];
+  });
 
   protected readonly periodOptions = computed<SegmentOption[]>(() => {
     this.language.currentLang();

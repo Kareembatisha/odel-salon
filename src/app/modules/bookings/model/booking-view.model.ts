@@ -80,6 +80,8 @@ export interface BookingView {
   totalLabel: string;
   total: string;
   methodLabel: string;
+  /** "Paid EGP 90" / "Paid with points", for the confirm dialogs. */
+  paid: string;
 
   customerId: number;
   customerName: string;
@@ -117,6 +119,8 @@ export interface BookingView {
   canNoShow: boolean;
   canCancel: boolean;
   canReassign: boolean;
+  /** Upcoming, not startable yet. */
+  showStartHint: boolean;
   /** The automatic refund to Paymob failed: "Retry refund" (not for a Paymob-dashboard-only wallet) and "Refunded from Paymob". */
   canRetryCardRefund: boolean;
   canMarkCardRefunded: boolean;

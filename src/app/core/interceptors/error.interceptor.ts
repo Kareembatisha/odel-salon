@@ -154,6 +154,10 @@ function handleUnauthorized(
   return authService.refreshToken().pipe(
     switchMap((success) => {
       if (!success) {
+        // Offline at the moment of renewing: stay signed in, the next request tries again.
+        if (authService.refreshUnreachable) {
+          return throwError(() => new HttpErrorResponse({ status: 0 }));
+        }
         forceLogout(notify, router, authService);
         return throwError(
           () => new HttpErrorResponse({ status: HttpStatusCode.Unauthorized }),

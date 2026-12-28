@@ -1,12 +1,17 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
-import { of, throwError } from "rxjs";
+import { of, throwError, Subject } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ar from "../../../../../assets/i18n/ar.json";
 import en from "../../../../../assets/i18n/en.json";
 import { LanguageService } from "@core/services/language.service";
+import {
+  NotificationCreatedEvent,
+  NotificationType,
+} from "@modules/notifications/model/notification.model";
+import { NOTIFICATION_HUB } from "@modules/notifications/service/notification-hub";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { AuthService } from "../../../auth/service/auth.service";
 import { BookingDetailsService } from "../../../bookings/service/booking-details.service";
@@ -141,6 +146,7 @@ describe("Overview", () => {
   let getOverview: ReturnType<typeof vi.fn>;
   let branches: Array<{ id: number; nameAr: string; nameEn: string }>;
   let bookings: { start: ReturnType<typeof vi.fn>; complete: ReturnType<typeof vi.fn> };
+  let alerts: Subject<NotificationCreatedEvent>;
 
   const el = () => fixture.nativeElement as HTMLElement;
   const text = () => el().textContent ?? "";
@@ -150,6 +156,7 @@ describe("Overview", () => {
     );
   const buttons = (selector: string) =>
     Array.from(el().querySelectorAll<HTMLButtonElement>(`${selector} app-button button`));
+  const confirm = () => buttons('[role="alertdialog"]')[1].click();
   const barberRow = (name: string) =>
     Array.from(el().querySelectorAll<HTMLElement>("li.barber")).find((r) =>
       r.querySelector(".barber__who strong")?.textContent?.includes(name),
@@ -167,6 +174,7 @@ describe("Overview", () => {
 
   beforeEach(() => {
     current = data();
+    alerts = new Subject();
     branches = [{ id: 1, nameAr: "نصر", nameEn: "Nasr City" }];
     granted = [
       "Overview.View",
@@ -186,6 +194,10 @@ describe("Overview", () => {
       providers: [
         provideRouter([]),
         { provide: DASHBOARD_REPOSITORY, useValue: { getOverview } },
+        {
+          provide: NOTIFICATION_HUB,
+          useValue: { notificationCreated$: alerts, reconnected$: new Subject<void>() },
+        },
         { provide: BookingDetailsService, useValue: bookings },
         {
           provide: OverviewCountersService,
@@ -216,7 +228,7 @@ describe("Overview", () => {
 
   it("opens on the branch picked last on this device", async () => {
     branches.push({ id: 2, nameAr: "المعادي", nameEn: "Maadi" });
-    localStorage.setItem("odl.overview.branchId", "2");
+    localStorage.setItem("odl.lastBranchId", "2");
     await open();
 
     expect(getOverview).toHaveBeenCalledWith(2);
@@ -224,7 +236,7 @@ describe("Overview", () => {
   });
 
   it("falls back to the first branch when the remembered one is not offered", async () => {
-    localStorage.setItem("odl.overview.branchId", "9");
+    localStorage.setItem("odl.lastBranchId", "9");
     await open();
 
     expect(getOverview).toHaveBeenCalledWith(1);
@@ -237,7 +249,7 @@ describe("Overview", () => {
     select.value = "2";
     select.dispatchEvent(new Event("change"));
 
-    expect(localStorage.getItem("odl.overview.branchId")).toBe("2");
+    expect(localStorage.getItem("odl.lastBranchId")).toBe("2");
   });
 
   it("says the branch is closed when the response has no working hours", async () => {
@@ -333,9 +345,12 @@ describe("Overview", () => {
     expect(ready.disabled).toBe(false);
     expect(notReady.disabled).toBe(true);
     expect(text()).toContain("Ready to start");
-    expect(text()).toContain("Not ready");
+    expect(text()).toContain("Opens at 8:05 PM (15 minutes before)");
 
     ready.click();
+    expect(bookings.start).not.toHaveBeenCalled(); // asks first
+    fixture.detectChanges();
+    confirm();
     expect(bookings.start).toHaveBeenCalledWith(1310);
     expect(getOverview).toHaveBeenCalledTimes(2); // read again after the action
   });
@@ -343,8 +358,44 @@ describe("Overview", () => {
   it("ends a session in progress", async () => {
     await open();
     buttons(".job--live")[0].click();
+    fixture.detectChanges();
+    expect(bookings.complete).not.toHaveBeenCalled();
+    expect(el().querySelector('[role="alertdialog"]')!.textContent).toContain("OD-001301");
 
+    confirm();
     expect(bookings.complete).toHaveBeenCalledWith(1301);
+  });
+
+  it("does nothing when the confirmation is dismissed", async () => {
+    await open();
+    buttons(".job--live")[0].click();
+    fixture.detectChanges();
+    buttons('[role="alertdialog"]')[0].click();
+    fixture.detectChanges();
+
+    expect(el().querySelector('[role="alertdialog"]')).toBeNull();
+    expect(bookings.complete).not.toHaveBeenCalled();
+  });
+
+  it("says when Start opens for a booking that is only too early", async () => {
+    current = data({
+      generatedAt: "2026-10-18T19:00:00",
+      next: [{ ...data().next[0], startAt: "2026-10-18T19:45:00", canStart: false, isLate: false }],
+    });
+    await open();
+
+    expect(text()).toContain("Opens at 7:30 PM (15 minutes before)");
+  });
+
+  it("reads again on a booking alert of the shown branch only", async () => {
+    await open();
+    const alert = (branchId: number) =>
+      alerts.next({ type: NotificationType.NewBooking, branchId } as NotificationCreatedEvent);
+
+    alert(99);
+    expect(getOverview).toHaveBeenCalledTimes(1);
+    alert(1);
+    expect(getOverview).toHaveBeenCalledTimes(2);
   });
 
   it("hides Start and End without Booking.Manage", async () => {

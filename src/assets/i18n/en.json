@@ -126,7 +126,13 @@
     "SELECTED": "{{count}} selected",
     "CLEAR_SELECTION": "Clear selection",
     "SELECT_ALL": "Select all rows",
-    "SELECT_ROW": "Select row"
+    "SELECT_ROW": "Select row",
+    "DISCARD": {
+      "TITLE": "Close without saving?",
+      "MESSAGE": "What you entered isn’t saved and will be lost.",
+      "CONFIRM": "Discard",
+      "STAY": "Keep editing"
+    }
   },
   "LAYOUT": {
     "TOGGLE_SIDEBAR": "Toggle sidebar",
@@ -356,6 +362,11 @@
     }
   },
   "BRANCHES": {
+    "HIDE": {
+      "TITLE": "Hide this branch from the app?",
+      "MESSAGE": "Customers won’t see “{{name}}” in the app or be able to book it. Existing bookings are kept.",
+      "CONFIRM": "Hide"
+    },
     "TITLE": "Branches",
     "SUBTITLE": "Your salon locations, what each one offers, and how many barbers and chairs it has.",
     "NEW": "Add branch",
@@ -527,7 +538,8 @@
       "OUTSIDE_BRANCH_HOURS_ON": "{{day}}: the hours must be inside the branch hours.",
       "LEAVE_DATES": "Check the leave dates.",
       "REASON_TOO_LONG": "The reason can be 200 characters at most.",
-      "SCHEDULE_HAS_BOOKINGS": "{{name}} has upcoming bookings in that time ({{count}}). Move them to another barber first."
+      "SCHEDULE_HAS_BOOKINGS": "{{name}} has upcoming bookings in that time ({{count}}). Move them to another barber first.",
+      "LEAVE_PAST": "Leave can’t be added on a past day."
     },
     "TITLE": "Barbers",
     "SUBTITLE": "The team that works in each branch, and who is available to book.",
@@ -629,7 +641,17 @@
       "PICK_WHEN": "Choose when the leave is.",
       "SHOW_BOOKINGS": "Show this barber’s bookings",
       "TODAY_SHORT": "Today",
-      "TOMORROW": "Tomorrow"
+      "TOMORROW": "Tomorrow",
+      "LEAVE_DELETE": {
+        "TITLE": "Delete this leave?",
+        "MESSAGE": "{{when}}: the barber can be booked at this time again."
+      },
+      "LEAVE_FAILED": "Couldn’t load the leave list."
+    },
+    "SUSPEND_CONFIRM": {
+      "TITLE": "Suspend {{name}}?",
+      "MESSAGE": "They won’t take new bookings until you activate them again.",
+      "CONFIRM": "Suspend"
     }
   },
   "CHAIRS": {
@@ -709,6 +731,11 @@
       "LAST_ACTIVE_VIP": "{{name}} is the last active VIP chair in a visible branch that offers VIP booking. Hide the branch or disable VIP booking first.",
       "LAST_ACTIVE_REGULAR": "{{name}} is the last active Regular chair in a visible branch that offers Regular booking. Hide the branch or disable Regular booking first.",
       "TYPE_INVALID": "Choose a valid chair type."
+    },
+    "DEACTIVATE": {
+      "TITLE": "Turn off chair “{{name}}”?",
+      "MESSAGE": "It won’t be used for any new bookings until you turn it on again.",
+      "CONFIRM": "Turn off"
     }
   },
   "SERVICES": {
@@ -882,7 +909,14 @@
       "IN_BRANCHES": "In these branches",
       "ALL_BRANCHES": "All branches",
       "STATUS_WARNING": "A service must already have a price in every branch you choose. A visible branch always needs at least one active service.",
-      "BECOMES": "becomes"
+      "BECOMES": "becomes",
+      "CONFIRM_TITLE": "Change prices?",
+      "CONFIRM_MESSAGE": "Prices of {{count}} services in {{branch}} will change by {{percentage}}%. There is no automatic undo."
+    },
+    "DEACTIVATE": {
+      "TITLE": "Turn off “{{name}}” in {{branch}}?",
+      "MESSAGE": "Customers won’t be able to book this service in this branch until you turn it on again.",
+      "CONFIRM": "Turn off"
     }
   },
   "SERVICE_PICKER": {
@@ -981,6 +1015,11 @@
       "PRICE_REQUIRED": "Price is required",
       "PRICE_INVALID": "Enter a price above 0 and up to 100,000, with at most 2 decimals",
       "PRICE_TOO_HIGH": "The price must be lower than the “Before discount” total"
+    },
+    "DEACTIVATE": {
+      "TITLE": "Deactivate “{{name}}”?",
+      "MESSAGE": "Customers won’t be able to book this package until you activate it again.",
+      "CONFIRM": "Deactivate"
     }
   },
   "OFFERS": {
@@ -1110,7 +1149,8 @@
       "HOME_UNAVAILABLE": "A home visit price is available only when every selected service supports home visits.",
       "PRICE_REQUIRED": "Price is required",
       "PRICE_INVALID": "Enter a price above 0 and up to 100,000, with at most 2 decimals",
-      "PRICE_TOO_HIGH": "The price must be lower than the “Before discount” total"
+      "PRICE_TOO_HIGH": "The price must be lower than the “Before discount” total",
+      "END_PAST_WARNING": "This date has passed: the offer ends as soon as you save."
     },
     "RESULTS": "Showing {{count}} of {{total}} offers",
     "RESULTS_NONE": "No offers found"
@@ -1197,6 +1237,12 @@
     "EMPTY_TEXT": "Bookings made by customers will appear here.",
     "NO_RESULTS_TITLE": "No bookings match",
     "NO_RESULTS_TEXT": "Try another tab or clear the filters.",
+    "EMPTY_TODAY_TITLE": "No bookings today",
+    "EMPTY_TODAY_TEXT": "Bookings for today will appear here.",
+    "EMPTY_UPCOMING_TITLE": "No upcoming bookings",
+    "EMPTY_UPCOMING_TEXT": "New bookings will appear here.",
+    "EMPTY_PAST_TITLE": "No past bookings",
+    "EMPTY_PAST_TEXT": "Finished bookings will appear here.",
     "CLEAR_FILTERS": "Clear filters",
     "RESULTS": "Showing {{count}} of {{total}} bookings",
     "RESULTS_NONE": "No bookings found",
@@ -1310,12 +1356,16 @@
       "END_AFTER_START": "You can end the session or mark it as missed once it starts.",
       "NO_SHOW": "Mark as missed",
       "NO_SHOW_TITLE": "Mark as missed?",
-      "NO_SHOW_MESSAGE": "{{number}} for {{name}} will be marked as missed. A refund minus the missed-booking fee will be owed to the customer.",
+      "NO_SHOW_MESSAGE": "{{number}} for {{name}} ({{paid}}) will be marked as missed. A refund minus the missed-booking fee will be owed to the customer.",
       "CHANGE_BARBER": "Change barber",
       "CANCEL_BOOKING": "Cancel booking",
       "KEEP_BOOKING": "Keep booking",
       "CANCEL_TITLE": "Cancel this booking?",
       "CANCEL_HINT": "The customer sees this reason and is owed a full refund. They aren’t notified automatically, so call them.",
+      "CANCEL_SUMMARY": "Booking {{number}} — {{name}} — {{paid}}.",
+      "NO_SHOW_CONFIRM": "Mark as missed",
+      "PAID_AMOUNT": "paid {{amount}}",
+      "START_HINT": "“Start session” appears 15 minutes before the booked time.",
       "CANCEL_REASON_LABEL": "Reason",
       "CANCEL_REASON_PLACEHOLDER": "e.g. The barber is sick and no other barber is available",
       "CANCEL_REASON_REQUIRED": "Write the reason for cancelling.",
@@ -1324,6 +1374,7 @@
       "REASSIGN_LABEL": "Barbers of this branch",
       "REASSIGN_LOADING": "Loading barbers…",
       "REASSIGN_EMPTY": "This branch has no other active barber.",
+      "REASSIGN_FAILED": "The barbers couldn’t be loaded.",
       "REASSIGN_CONFIRM": "Change barber",
       "CANCELLED_AT": "Cancelled on",
       "CANCEL_REASON": "Reason",
@@ -1413,7 +1464,7 @@
     "RETRY": "Retry via Paymob",
     "MARK_REFUNDED": "Mark as refunded manually",
     "RETRY_TITLE": "Retry this refund via Paymob?",
-    "RETRY_MESSAGE": "This sends a new refund request to Paymob for this payment.",
+    "RETRY_MESSAGE": "This sends a new refund request of {{amount}} to Paymob for {{name}}, booking {{number}}.",
     "RETRY_CONFIRM": "Yes, retry",
     "MARK_TITLE": "Did you refund this payment from the Paymob dashboard?",
     "MARK_MESSAGE": "This records {{amount}} as refunded to {{name}} for booking {{number}}. The dashboard itself isn’t touched — only confirm once you already sent the money there.",
@@ -1648,7 +1699,7 @@
       "BACK": "Back to customers",
       "NOT_FOUND_TITLE": "This customer doesn’t exist",
       "NOT_FOUND_TEXT": "Go back to the customers list.",
-      "SINCE": "Customer since {{date}}",
+      "SINCE": "Customer since {{date}} · figures cover all branches",
       "STATS": "Visits and missed bookings",
       "VISITS": "Completed visits",
       "MISSED": "Missed bookings",
@@ -1888,6 +1939,10 @@
     }
   },
   "REVIEWS": {
+    "SHOW_CONFIRM": {
+      "TITLE": "Show it again?",
+      "MESSAGE": "Customers will see it and it counts in the averages again."
+    },
     "TITLE": "Reviews",
     "SUBTITLE": "What customers say about their barber and the branch. Every review is published at once.",
     "SEARCH": "Search by customer or comment…",
@@ -2146,6 +2201,7 @@
       "START_SESSION": "Start session",
       "READY": "Ready to start",
       "NOT_READY": "Not ready",
+      "STARTS_FROM": "Opens at {{time}} (15 minutes before)",
       "LATE": "Late",
       "VIEW_ALL": "View all bookings"
     },

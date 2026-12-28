@@ -231,7 +231,7 @@ describe("BranchesForm", () => {
       it("explains a wrongly formatted phone and map link", async () => {
         await setup();
         const [, , , phone, map] = textFields();
-        type(phone, "01001102194");
+        type(phone, "0100110219");
         phone.dispatchEvent(new Event("blur"));
         type(map, "not a link");
         map.dispatchEvent(new Event("blur"));

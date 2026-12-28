@@ -1,5 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from "@angular/core";
-import { RouterOutlet } from "@angular/router";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  OnInit,
+  DestroyRef,
+} from "@angular/core";
+import { NavigationEnd, Router, RouterOutlet } from "@angular/router";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { filter, map, of, switchMap } from "rxjs";
 import { Title } from "@angular/platform-browser";
 import { TranslateService } from "@ngx-translate/core";
 
@@ -18,6 +26,8 @@ export class AppComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   private readonly languageService = inject(LanguageService);
   private readonly title = inject(Title);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   // Injected for its side effect: applies the persisted theme on startup.
   private readonly theme = inject(ThemeService);
 
@@ -27,5 +37,24 @@ export class AppComponent implements OnInit {
     // first render reflects the persisted language/direction.
     this.languageService.applyLang(this.languageService.currentLang());
     this.title.setTitle(`${BRAND.name} — Admin`);
+    this.nameTabAfterPage();
+  }
+
+  /** The browser tab says which page it is; `stream` re-translates on a language change. */
+  private nameTabAfterPage(): void {
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        map(() => {
+          let route = this.router.routerState.snapshot.root;
+          while (route.firstChild) route = route.firstChild;
+          return [route.data["breadcrumb"]].flat().at(-1) as string | undefined;
+        }),
+        switchMap((key) => (key ? this.translate.stream(key) : of(""))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((name) =>
+        this.title.setTitle(name ? `${name} — ${BRAND.name}` : `${BRAND.name} — Admin`),
+      );
   }
 }

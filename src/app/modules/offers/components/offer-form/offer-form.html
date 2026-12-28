@@ -67,7 +67,7 @@
       <app-float-label-input label="OFFERS.FORM.START_DATE" type="date" [ltr]="true" [min]="startMin()"
         [errorMessage]="startError()" formControlName="startDate" />
       <app-float-label-input label="OFFERS.FORM.END_DATE" type="date" [ltr]="true" [min]="endMin()"
-        hint="OFFERS.FORM.END_HINT" [errorMessage]="endError()" formControlName="endDate" />
+        [hint]="endsNow() ? 'OFFERS.FORM.END_PAST_WARNING' : 'OFFERS.FORM.END_HINT'" [errorMessage]="endError()" formControlName="endDate" />
     </div>
 
     <app-float-label-input label="OFFERS.FORM.MAX_BOOKINGS" type="number" iconLeft="pi pi-users" [ltr]="true"

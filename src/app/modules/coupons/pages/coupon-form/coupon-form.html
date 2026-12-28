@@ -194,3 +194,13 @@
     </form>
   }
 </div>
+
+<app-confirm-modal
+  [isOpen]="leaveOpen()"
+  [title]="'COMMON.DISCARD.TITLE' | translate"
+  [message]="'COMMON.DISCARD.MESSAGE' | translate"
+  [confirmLabel]="'COMMON.DISCARD.CONFIRM' | translate"
+  [cancelLabel]="'COMMON.DISCARD.STAY' | translate"
+  (confirm)="settleLeave(true)"
+  (cancel)="settleLeave(false)"
+/>

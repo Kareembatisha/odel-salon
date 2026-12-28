@@ -6,10 +6,12 @@ import {
   inject,
   signal,
 } from "@angular/core";
-import { Router, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
+import { PERMISSIONS } from "@core/auth/permissions";
 import { LanguageService } from "@core/services/language.service";
+import { AuthService } from "../../../auth/service/auth.service";
 import { AppButtonComponent } from "@shared/components/app-button/app-button.component";
 import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
 import {
@@ -65,8 +67,15 @@ import { CardRefundsService } from "../../service/card-refunds.service";
 export class CardRefundsPage implements OnInit {
   private readonly service = inject(CardRefundsService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
+  private readonly auth = inject(AuthService);
+
+  /** Retrying or recording a refund is money: `Booking.Manage`, as on the booking's page. */
+  protected readonly canManage = computed(() =>
+    this.auth.hasPermission(PERMISSIONS.Booking.Manage),
+  );
 
   protected readonly rows = this.service.rows;
   protected readonly meta = this.service.meta;
@@ -110,6 +119,14 @@ export class CardRefundsPage implements OnInit {
     return formatPrice(c.amount, lang, currency);
   });
 
+  /** Nothing owed: no red banner to worry about. */
+  protected readonly hasOwed = computed(() => (this.counters()?.count ?? 0) > 0);
+
+  /** `CARD_REFUNDS.*` key stem of the empty list: a quiet branch says so, not "all went through". */
+  protected readonly emptyKey = computed(() =>
+    this.branchId() === undefined ? "EMPTY" : "NO_RESULTS",
+  );
+
   /** "N cases" — the badge beside the headline figure. */
   protected readonly totalOwedCasesText = computed(() => {
     const c = this.counters();
@@ -135,7 +152,9 @@ export class CardRefundsPage implements OnInit {
   protected readonly retryTarget = signal<CardRefundRow | null>(null);
 
   ngOnInit(): void {
-    this.service.initialize();
+    // The Overview links here for the branch it shows.
+    const branchId = Number(this.route.snapshot.queryParamMap.get("branchId"));
+    this.service.initialize(Number.isInteger(branchId) && branchId > 0 ? branchId : undefined);
   }
 
   protected onBranch(value: string): void {
@@ -155,6 +174,7 @@ export class CardRefundsPage implements OnInit {
   }
 
   protected askRetry(row: CardRefundRow): void {
+    if (!this.canManage()) return;
     this.retryTarget.set(row);
   }
 
@@ -169,6 +189,7 @@ export class CardRefundsPage implements OnInit {
   }
 
   protected askMarkRefunded(row: CardRefundRow): void {
+    if (!this.canManage()) return;
     this.markTarget.set(row);
   }
 
@@ -180,6 +201,16 @@ export class CardRefundsPage implements OnInit {
     const row = this.markTarget();
     if (!row) return;
     this.service.markRefunded(row.paymentId).subscribe(() => this.markTarget.set(null));
+  }
+
+  protected retryMessage(): string {
+    const row = this.retryTarget();
+    if (!row) return "";
+    return this.translate.instant("CARD_REFUNDS.RETRY_MESSAGE", {
+      amount: row.amount,
+      name: row.customerName,
+      number: row.bookingNumber,
+    });
   }
 
   protected markMessage(): string {

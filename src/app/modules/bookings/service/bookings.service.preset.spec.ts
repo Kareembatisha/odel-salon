@@ -7,6 +7,7 @@ import { BARBER_REPOSITORY } from "../../barbers/repository/barber.repository";
 import { BranchesService } from "../../branches/service/branches.service";
 import { BookingStatus, BookingTab, BookingType } from "../model/booking.model";
 import { BOOKING_REPOSITORY } from "../repository/booking.repository";
+import { OverviewCountersService } from "../../dashboard/service/overview-counters.service";
 import { BookingsService } from "./bookings.service";
 
 const ok = <T>(data: T): ApiResponse<T> => ({
@@ -23,10 +24,12 @@ describe("BookingsService — presets from a link", () => {
   let getBookings: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    localStorage.removeItem("odl.lastBranchId");
     getBookings = vi.fn(() => of(ok([])));
     TestBed.configureTestingModule({
       providers: [
         { provide: BOOKING_REPOSITORY, useValue: { getBookings } },
+        { provide: OverviewCountersService, useValue: { setBranch: vi.fn() } },
         { provide: BARBER_REPOSITORY, useValue: { getBarbers: () => of(ok([])) } },
         {
           provide: BranchesService,

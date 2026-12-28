@@ -96,6 +96,7 @@
   [title]="drawerTitleKey() | translate"
   [subtitle]="drawerSubtitleKey() | translate"
   [closeLabel]="'COMMON.CLOSE' | translate"
+  [isDirty]="drawerDirty"
   (closed)="closeDrawer()"
 >
   @if (drawerOpen()) {

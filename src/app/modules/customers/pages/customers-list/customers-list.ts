@@ -25,6 +25,7 @@ import { CustomerListItem, CustomerTab } from "../../model/customer.model";
 import { CustomersService } from "../../service/customers.service";
 import { CUSTOMER_TABS, lastVisitKey, lastVisitOf } from "../../utils/customer-labels.util";
 import { CustomerRow } from "../../model/customer-view.model";
+import { cameFrom } from "@shared/utils/came-from.util";
 
 /** The one panel the tabs control (`aria-controls` / `aria-labelledby`). */
 const PANEL_ID = "customers-panel";
@@ -63,6 +64,7 @@ const ALL_BRANCHES = "";
 export class CustomersList implements OnInit {
   private readonly service = inject(CustomersService);
   private readonly router = inject(Router);
+  private readonly fromProfile = cameFrom(this.router, /^\/main\/customers\/\d+(\?|$)/);
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
 
@@ -134,7 +136,7 @@ export class CustomersList implements OnInit {
   });
 
   ngOnInit(): void {
-    this.service.initialize();
+    this.service.initialize(this.fromProfile);
   }
 
   // ── Filtering / paging ───────────────────────────────

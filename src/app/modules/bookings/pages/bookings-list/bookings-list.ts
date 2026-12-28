@@ -66,6 +66,7 @@ import {
 } from "../../utils/booking-labels.util";
 import { BookingRow, BookingsPreset } from "../../model/booking-view.model";
 import { formatPrice } from "@shared/utils/price.util";
+import { toWesternDigits } from "@shared/utils/digits.util";
 
 /** The one panel the tabs control (`aria-controls` / `aria-labelledby`). */
 const PANEL_ID = "bookings-panel";
@@ -76,6 +77,16 @@ const BOOKING_ALERTS: ReadonlySet<NotificationType> = new Set([
   NotificationType.BookingCancelledByCustomer,
   NotificationType.CardRefundFailed,
 ]);
+
+/** Empty-list copy of the tabs that have their own. */
+const EMPTY_KEYS: Partial<Record<BookingTab, string>> = {
+  [BookingTab.Today]: "EMPTY_TODAY",
+  [BookingTab.Upcoming]: "EMPTY_UPCOMING",
+  [BookingTab.Past]: "EMPTY_PAST",
+};
+
+/** The booking details pages: coming back from one keeps the list as it was left. */
+const DETAILS_URL = /^\/main\/bookings\/\d+/;
 
 /** `BOOKINGS.TAB.*` key of each tab, in display order. */
 const TABS: ReadonlyArray<[BookingTab, string]> = [
@@ -126,6 +137,10 @@ export class BookingsList implements OnInit {
   protected readonly digits = localDigits;
   private readonly service = inject(BookingsService);
   private readonly router = inject(Router);
+  /** Read while the page is being created: the navigation is over by the first render. */
+  private readonly fromDetails = DETAILS_URL.test(
+    this.router.currentNavigation()?.previousNavigation?.finalUrl?.toString() ?? "",
+  );
   private readonly route = inject(ActivatedRoute);
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
@@ -259,11 +274,10 @@ export class BookingsList implements OnInit {
     this.moreFiltersOpen.update((open) => !open);
   }
 
-  /** Any tab other than All, filter or search is active → an empty result means "no matches". */
+  /** A filter or search is active → an empty result means "no matches" (a quiet tab is not one). */
   protected readonly isFiltered = computed(() => {
     const q = this.query();
     return (
-      this.tab() !== BookingTab.All ||
       !!q.search ||
       q.barberId !== undefined ||
       q.type !== undefined ||
@@ -272,6 +286,12 @@ export class BookingsList implements OnInit {
       !!q.dateTo ||
       !!q.paymentMethods?.length
     );
+  });
+
+  /** `BOOKINGS.*` key stem of the empty list: no matches, or a tab with nothing in it. */
+  protected readonly emptyKey = computed(() => {
+    if (this.isFiltered()) return "NO_RESULTS";
+    return EMPTY_KEYS[this.tab()] ?? "EMPTY";
   });
 
   protected readonly tableRows = computed<BookingRow[]>(() => {
@@ -302,9 +322,14 @@ export class BookingsList implements OnInit {
       const n = Number(this.route.snapshot.queryParamMap.get(key));
       return Number.isInteger(n) && n > 0 ? n : undefined;
     };
-    const couponId = positive("couponId");
-    this.service.initialize(positive("customerId"), couponId, this.presetFromUrl());
-    this.loadCouponCode(couponId);
+    this.service.initialize(
+      positive("customerId"),
+      positive("couponId"),
+      this.presetFromUrl(),
+      this.fromDetails,
+    );
+    this.moreFiltersOpen.set(this.moreFiltersActiveCount() > 0);
+    this.loadCouponCode(this.couponId());
     this.stayCurrent();
   }
 
@@ -379,8 +404,9 @@ export class BookingsList implements OnInit {
 
   protected onSearch(term: string): void {
     // Ignore emissions that change nothing (e.g. typing then deleting a trailing space).
-    if ((term.trim() || undefined) === this.query().search) return;
-    this.service.setFilters({ search: term.trim() || undefined });
+    const search = toWesternDigits(term.trim()) || undefined;
+    if (search === this.query().search) return;
+    this.service.setFilters({ search });
   }
 
   protected onBarber(value: string): void {

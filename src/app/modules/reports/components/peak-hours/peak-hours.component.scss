@@ -5,6 +5,8 @@
 }
 
 .scroll {
+  // Holds the screen-reader spans of the table; without it they stretch the whole page.
+  position: relative;
   overflow-x: auto;
 }
 

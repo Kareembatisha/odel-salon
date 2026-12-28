@@ -51,6 +51,12 @@ export class AuthService {
   private readonly _permissions = signal<string[]>([]);
   /** The in-flight shared refresh call, while one is running — see refreshToken(). */
   private _refreshInFlight: Observable<boolean> | null = null;
+  private _refreshUnreachable = false;
+
+  /** The last refresh failed because the server could not be reached — not because it said no. */
+  get refreshUnreachable(): boolean {
+    return this._refreshUnreachable;
+  }
 
   // UI state signals - exposed as readonly for components
   readonly loading = this._loading.asReadonly();
@@ -155,6 +161,7 @@ export class AuthService {
     }
 
     this.beginRequest();
+    this._refreshUnreachable = false;
     const shared = this.repository.refreshToken({ refreshToken }).pipe(
       map((res) => {
         // Same class of bug as login(): mapToSuccessFlag() would report
@@ -177,7 +184,9 @@ export class AuthService {
         this._hasError.set(false);
         return true;
       }),
-      catchError(() => {
+      catchError((err: { status?: number }) => {
+        // No network, a timeout or a server fault says nothing about the session itself.
+        this._refreshUnreachable = err?.status === 0 || (err?.status ?? 0) >= 500;
         this._hasError.set(true);
         return of(false);
       }),

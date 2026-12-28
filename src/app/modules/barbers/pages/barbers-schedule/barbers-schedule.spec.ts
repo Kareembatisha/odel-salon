@@ -1,3 +1,4 @@
+import { of } from "rxjs";
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { ActivatedRoute, convertToParamMap } from "@angular/router";
@@ -6,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "../../../../../assets/i18n/en.json";
 import { BarberDayStatus, BarberScheduleRow } from "../../model/barber.model";
+import { BranchesService } from "../../../branches/service/branches.service";
 import { BarberScheduleService } from "../../service/barber-schedule.service";
 import { BarbersSchedule } from "./barbers-schedule";
 
@@ -38,6 +40,7 @@ describe("BarbersSchedule", () => {
       imports: [BarbersSchedule, TranslateModule.forRoot()],
       providers: [
         { provide: BarberScheduleService, useValue: service },
+        { provide: BranchesService, useValue: { getBranch: () => of(null) } },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { queryParamMap: convertToParamMap({ branchId: "1" }) } },

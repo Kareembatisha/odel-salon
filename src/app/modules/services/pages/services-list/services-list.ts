@@ -5,7 +5,10 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from "@angular/core";
+import { cameFrom } from "@shared/utils/came-from.util";
+import { formatCount } from "@shared/utils/price.util";
 import { Router } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -180,9 +183,32 @@ export class ServicesList implements OnInit {
       : this.translate.instant("SERVICES.DELETE.MESSAGE_MANY", { count: items.length });
   });
 
+  /** Turning a service off hides it from this branch's customers, so it asks first. */
+  protected readonly pendingOff = signal<ServiceListItem | null>(null);
+  protected readonly offTitle = computed(() => {
+    const row = this.pendingOff();
+    if (!row) return "";
+    this.language.currentLang();
+    return this.translate.instant("SERVICES.DEACTIVATE.TITLE", {
+      name: this.name(row),
+      branch: this.statsHint(),
+    });
+  });
+
+  private readonly adjustForm = viewChild(AdjustPricesForm);
+  private readonly copyForm = viewChild(CopyPricesForm);
+  private readonly statusForm = viewChild(BulkStatusForm);
+  protected readonly drawerDirty = (): boolean =>
+    (this.adjustForm()?.isDirty() ?? false) ||
+    (this.copyForm()?.isDirty() ?? false) ||
+    (this.statusForm()?.isDirty() ?? false);
+
+  /** Back from a service's own page: the search, filters and page stay. */
+  private readonly returning = cameFrom(this.router, /\/main\/services\/(new|\d+\/edit)/);
+
   ngOnInit(): void {
     this.selection.set([]);
-    this.servicesService.initialize();
+    this.servicesService.initialize(this.returning);
   }
 
   // ── Labels ───────────────────────────────────────────
@@ -266,7 +292,24 @@ export class ServicesList implements OnInit {
   protected toggle(row: ServiceListItem, isActive: boolean): void {
     const branchId = this.branchId();
     if (!this.canEdit() || branchId === null || this.saving() || !row.pricing.isPriced) return;
+    if (!isActive) {
+      this.pendingOff.set(row);
+      return;
+    }
     this.servicesService.setStatusInBranch(row.id, branchId, isActive).subscribe();
+  }
+
+  protected confirmOff(): void {
+    const row = this.pendingOff();
+    const branchId = this.branchId();
+    if (!row || branchId === null || this.saving()) return;
+    this.servicesService
+      .setStatusInBranch(row.id, branchId, false)
+      .subscribe((ok) => ok && this.pendingOff.set(null));
+  }
+
+  protected count(value: number): string {
+    return formatCount(value, this.language.currentLang());
   }
 
   // ── Bulk tools ───────────────────────────────────────

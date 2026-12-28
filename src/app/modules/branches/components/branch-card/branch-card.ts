@@ -7,6 +7,7 @@ import { SwitchComponent } from "@shared/components/switch/switch.component";
 import { StatusBadgeComponent } from "@shared/components/status-badge/status-badge.component";
 import { activeBadgeVariant } from "@shared/utils/status-badge.util";
 import { BranchListItem } from "../../model/branch.model";
+import { formatCount } from "@shared/utils/price.util";
 
 /**
  * BranchCard — one branch in the list grid. Presentational: it shows the action buttons it is
@@ -49,6 +50,16 @@ export class BranchCard {
   );
   protected readonly primaryLang = computed(() => (this.isArabic() ? "ar" : "en"));
   protected readonly secondaryLang = computed(() => (this.isArabic() ? "en" : "ar"));
+
+  protected readonly counts = computed(() => {
+    const lang = this.language.currentLang();
+    const b = this.branch();
+    return {
+      barbers: formatCount(b.barbersCount, lang),
+      regular: formatCount(b.regularChairsCount, lang),
+      vip: formatCount(b.vipChairsCount, lang),
+    };
+  });
 
   protected readonly visibilityVariant = computed(() =>
     activeBadgeVariant(this.branch().isVisible),

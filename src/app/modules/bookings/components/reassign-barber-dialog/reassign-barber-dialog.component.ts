@@ -38,6 +38,13 @@ import { ReassignOption } from "../../model/booking-view.model";
 
           @if (loading()) {
             <p class="dialog__empty" role="status">{{ loadingMessage() }}</p>
+          } @else if (failed()) {
+            <p class="dialog__empty" role="alert">{{ errorMessage() }}</p>
+            <div class="dialog__retry">
+              <app-button variant="secondary" size="sm" iconClass="pi pi-refresh" (clicked)="retry.emit()">
+                {{ retryLabel() }}
+              </app-button>
+            </div>
           } @else if (!options().length) {
             <p class="dialog__empty">{{ emptyMessage() }}</p>
           } @else {
@@ -91,6 +98,11 @@ export class ReassignBarberDialogComponent {
   /** The barbers are still being read. */
   readonly loading = input<boolean>(false);
   readonly busy = input<boolean>(false);
+  /** Reading the barbers failed — not the same as "there is no other barber". */
+  readonly failed = input<boolean>(false);
+  readonly errorMessage = input<string>("");
+  readonly retryLabel = input<string>("");
+  readonly retry = output<void>();
 
   /** The id of the chosen barber. */
   readonly confirm = output<number>();

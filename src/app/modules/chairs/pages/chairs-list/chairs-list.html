@@ -10,9 +10,9 @@
   <!-- Summary cards: counted by the backend over the selected branch (or all), ignoring type / status / search. -->
   @if (showStats()) {
     <section class="stats" [attr.aria-label]="'CHAIRS.STATS.LABEL' | translate">
-      <app-stat-card [label]="'CHAIRS.STATS.REGULAR_ACTIVE' | translate" [value]="summary().regularActive" icon="pi pi-stop" tone="info" [hint]="statsHint()" />
-      <app-stat-card [label]="'CHAIRS.STATS.VIP_ACTIVE' | translate" [value]="summary().vipActive" icon="pi pi-star" tone="gold" [hint]="statsHint()" />
-      <app-stat-card [label]="'CHAIRS.STATS.INACTIVE' | translate" [value]="summary().inactive" icon="pi pi-ban" tone="neutral" [hint]="statsHint()" />
+      <app-stat-card [label]="'CHAIRS.STATS.REGULAR_ACTIVE' | translate" [value]="count(summary().regularActive)" icon="pi pi-stop" tone="info" [hint]="statsHint()" />
+      <app-stat-card [label]="'CHAIRS.STATS.VIP_ACTIVE' | translate" [value]="count(summary().vipActive)" icon="pi pi-star" tone="gold" [hint]="statsHint()" />
+      <app-stat-card [label]="'CHAIRS.STATS.INACTIVE' | translate" [value]="count(summary().inactive)" icon="pi pi-ban" tone="neutral" [hint]="statsHint()" />
     </section>
   } @else if (loading()) {
     <div class="stats" aria-busy="true">
@@ -96,6 +96,7 @@
   [title]="(drawerMode() === 'create' ? 'CHAIRS.FORM.CREATE_TITLE' : 'CHAIRS.FORM.EDIT_TITLE') | translate"
   [subtitle]="(drawerMode() === 'create' ? 'CHAIRS.FORM.CREATE_SUBTITLE' : 'CHAIRS.FORM.EDIT_SUBTITLE') | translate"
   [closeLabel]="'COMMON.CLOSE' | translate"
+  [isDirty]="drawerDirty"
   (closed)="closeDrawer()"
 >
   @if (drawerOpen()) {
@@ -126,6 +127,18 @@
   [busy]="saving()"
   (confirm)="confirmDelete()"
   (cancel)="pendingDelete.set(null)"
+/>
+
+<app-confirm-modal
+  icon="pi pi-ban"
+  [isOpen]="pendingOff() !== null"
+  [title]="'CHAIRS.DEACTIVATE.TITLE' | translate: { name: pendingOff()?.name }"
+  [message]="'CHAIRS.DEACTIVATE.MESSAGE' | translate"
+  [confirmLabel]="'CHAIRS.DEACTIVATE.CONFIRM' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [busy]="saving()"
+  (confirm)="confirmOff()"
+  (cancel)="pendingOff.set(null)"
 />
 
 <app-confirm-modal

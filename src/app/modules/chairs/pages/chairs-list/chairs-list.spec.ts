@@ -382,19 +382,22 @@ describe("ChairsList", () => {
       expect(repo.toggled).toEqual([2]);
     });
 
-    it("does not open the edit drawer or a dialog", async () => {
+    it("asks before turning a chair off, without opening the edit drawer", async () => {
       await setupWithRows(ALL_PERMS);
       cardSwitch(cards()[0])!.click();
       await settle();
 
       expect(drawer()).toBeNull();
-      expect(dialog()).toBeNull();
+      expect(dialog()).not.toBeNull();
+      expect(repo.toggled).toEqual([]);
     });
 
     it("reloads the list afterwards so the summary cards refresh", async () => {
       await setupWithRows(ALL_PERMS);
       const before = repo.calls.length;
       cardSwitch(cards()[0])!.click();
+      await settle();
+      el().querySelectorAll<HTMLButtonElement>("app-confirm-modal app-button button")[1].click();
 
       expect(repo.calls.length).toBe(before + 1);
     });
@@ -403,6 +406,8 @@ describe("ChairsList", () => {
       await setupWithRows(ALL_PERMS);
       repo.next = () => new Subject<ApiResponse<null>>();
       cardSwitch(cards()[0])!.click();
+      await settle();
+      el().querySelectorAll<HTMLButtonElement>("app-confirm-modal app-button button")[1].click();
       await settle();
 
       expect(cards().every((c) => cardSwitch(c)!.disabled)).toBe(true);

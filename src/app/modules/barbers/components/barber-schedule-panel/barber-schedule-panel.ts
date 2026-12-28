@@ -8,6 +8,7 @@ import {
   output,
   signal,
 } from "@angular/core";
+import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
 import { RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -55,6 +56,7 @@ interface Refusal {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: "app-barber-schedule-panel",
   imports: [
+    ConfirmModalComponent,
     RouterLink,
     TranslateModule,
     AppButtonComponent,
@@ -88,6 +90,10 @@ export class BarberSchedulePanel implements OnInit {
 
   protected readonly weekRefusal = signal<Refusal | null>(null);
   protected readonly leaveRefusal = signal<Refusal | null>(null);
+  /** The list could not be read — never to be shown as "no leave". */
+  protected readonly leavesFailed = signal(false);
+  /** Leave waiting for "yes, delete". */
+  protected readonly pendingLeave = signal<{ id: number; when: string } | null>(null);
 
   // ── Add-leave form ───────────────────────────────────
   protected readonly adding = signal(false);
@@ -139,10 +145,20 @@ export class BarberSchedulePanel implements OnInit {
     this.loadLeaves();
   }
 
-  private loadLeaves(): void {
+  protected loadLeaves(): void {
+    this.leavesFailed.set(false);
     this.schedule.getTimeOff(this.barberId()).subscribe((leaves) => {
       if (leaves) this.leaves.set(leaves);
+      else this.leavesFailed.set(true);
     });
+  }
+
+  /** Edited week, or a leave being written, that closing would throw away. */
+  isDirty(): boolean {
+    return (
+      this.weekChanged() ||
+      (this.adding() && !!(this.reason().trim() || this.fromTime() || this.toTime()))
+    );
   }
 
   // ── Week ─────────────────────────────────────────────
@@ -207,6 +223,7 @@ export class BarberSchedulePanel implements OnInit {
 
   protected removeLeave(id: number): void {
     if (this.saving()) return;
+    this.pendingLeave.set(null);
     this.run(this.schedule.deleteTimeOff(id), this.leaveRefusal, () => {
       this.leaves.update((list) => list.filter((l) => l.id !== id));
     });
@@ -222,6 +239,8 @@ export class BarberSchedulePanel implements OnInit {
       when === "today" ? today : when === "tomorrow" ? addDays(today, 1) : this.fromDate();
     const toDate = when === "days" ? this.toDate() || fromDate : fromDate;
     if (!fromDate || toDate < fromDate) return "BARBERS.ERRORS.LEAVE_DATES";
+    // `min` on the date box does not stop a typed date.
+    if (fromDate < today) return "BARBERS.ERRORS.LEAVE_PAST";
 
     let startTime: string | null = null;
     let endTime: string | null = null;

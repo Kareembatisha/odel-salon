@@ -4,7 +4,9 @@ import { Subscription, catchError, finalize, map, of } from "rxjs";
 import { PaginationMeta } from "@shared/model/api_response.model";
 import { BARBER_REPOSITORY } from "../../barbers/repository/barber.repository";
 
+import { defaultBranch, readLastBranch, writeLastBranch } from "@shared/utils/branch-choice.util";
 import { BranchesService } from "../../branches/service/branches.service";
+import { OverviewCountersService } from "../../dashboard/service/overview-counters.service";
 import { BookingListItem, BookingTab, BookingsQuery } from "../model/booking.model";
 import { BOOKING_REPOSITORY } from "../repository/booking.repository";
 import { readBookingCounters } from "../utils/booking-counters.util";
@@ -54,12 +56,13 @@ export class BookingsService {
   private readonly repository = inject(BOOKING_REPOSITORY);
   private readonly barberRepository = inject(BARBER_REPOSITORY);
   private readonly branchesService = inject(BranchesService);
+  private readonly sidebarCounters = inject(OverviewCountersService);
 
   private readonly _bookings = signal<BookingListItem[]>([]);
   private readonly _meta = signal<PaginationMeta | null>(null);
   private readonly _query = signal<BookingsQuery>(this.freshQuery());
   private readonly _branches = signal<BookingBranchOption[]>([]);
-  private readonly _branchId = signal<number | null>(null);
+  private readonly _branchId = signal<number | null>(readLastBranch());
   private readonly _barbers = signal<BookingBarberOption[]>([]);
   private readonly _loading = signal(false);
   private readonly _branchesLoading = signal(false);
@@ -114,17 +117,31 @@ export class BookingsService {
   // ----------------------------------------------------------
 
   /**
-   * Called every time the page opens. The service outlives the page but the filter widgets start
-   * empty, so the tab, search, filters and paging are RESET (what you see is what is applied); only
-   * the selected branch is kept between visits. Then it loads the branch options once, falls back
+   * Called every time the page opens. The tab, search, filters and paging are RESET, except when
+   * coming back from a booking's details (`keep`), which shows the list as it was left. The selected
+   * branch is always kept. Then it loads the branch options once, falls back
    * to the oldest branch when the selected one is gone, and loads its barbers and bookings.
    *
    * With a `customerId` the list shows that customer's bookings instead (all branches); with a
    * `couponId`, the bookings made with that coupon (all branches too).
    */
-  initialize(customerId?: number, couponId?: number, preset?: BookingsPreset): void {
-    this.presetBranchId = preset?.branchId;
-    this.resetFilters(customerId, couponId, preset);
+  initialize(
+    customerId?: number,
+    couponId?: number,
+    preset?: BookingsPreset,
+    keep = false,
+  ): void {
+    // The breadcrumb carries no `?customerId=` / `?couponId=`: none means "the same list".
+    const q = this._query();
+    const sameList =
+      (customerId === undefined || customerId === q.customerId) &&
+      (couponId === undefined || couponId === q.couponId);
+    if (keep && sameList) {
+      this.presetBranchId = undefined;
+    } else {
+      this.presetBranchId = preset?.branchId;
+      this.resetFilters(customerId, couponId, preset);
+    }
 
     // Asked on every visit: BranchesService caches the answer until a branch is added, edited or deleted.
     this._branchesLoading.set(true);
@@ -217,6 +234,7 @@ export class BookingsService {
     this._branchId.set(branchId);
     this._query.update((q) => ({ ...q, barberId: undefined, pageNumber: 1 }));
     this.resetResults();
+    this.rememberBranch(branchId);
     this.loadBarbers(branchId);
     this.load();
   }
@@ -308,9 +326,17 @@ export class BookingsService {
     if (wasFiltered) this._bookings.set([]);
   }
 
-  /** Keep the selected branch if it still exists, otherwise take the first; then load. */
+  /** Keep the picked branch if it still exists, otherwise take the default; then load. */
   private ensureBranchAndLoad(): void {
     const options = this._branches();
+
+    // Another page may have picked a branch since this service was last on screen.
+    const stored = readLastBranch();
+    if (stored !== null && stored !== this._branchId() && options.some((b) => b.id === stored)) {
+      this._branchId.set(stored);
+      this._query.update((q) => ({ ...q, barberId: undefined, pageNumber: 1 }));
+      this.resetResults();
+    }
 
     // A link can ask for a branch (the Overview does): take it once, if it exists.
     const wanted = this.presetBranchId;
@@ -330,8 +356,9 @@ export class BookingsService {
 
     if (current === null || !options.some((b) => b.id === current)) {
       // The first branch of a visit keeps the link's barber when the link named this branch.
-      const keep = wanted !== undefined && wanted === options[0]?.id;
-      this._branchId.set(options[0]?.id ?? null);
+      const fallback = defaultBranch(options)?.id;
+      const keep = wanted !== undefined && wanted === fallback;
+      this._branchId.set(fallback ?? null);
       this._query.update((q) => ({ ...q, barberId: keep ? q.barberId : undefined, pageNumber: 1 }));
       this.resetResults();
     }
@@ -345,8 +372,15 @@ export class BookingsService {
       return;
     }
 
+    this.rememberBranch(branchId);
     this.loadBarbers(branchId);
     this.load();
+  }
+
+  /** Kept for the next reload; the sidebar badges follow the branch on screen. */
+  private rememberBranch(branchId: number): void {
+    writeLastBranch(branchId);
+    this.sidebarCounters.setBranch(branchId);
   }
 
   /** Rows and counters of the branch that was left must not show under the new one. */

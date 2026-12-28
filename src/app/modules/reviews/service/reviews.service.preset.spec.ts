@@ -39,6 +39,14 @@ describe("ReviewsService — presets from a link", () => {
     );
   });
 
+  it("loads the barbers of the branch a link asks for", () => {
+    const getBarbers = vi.spyOn(TestBed.inject(BARBER_REPOSITORY), "getBarbers");
+
+    service.initialize({ branchId: 4 });
+
+    expect(getBarbers).toHaveBeenCalledWith(expect.objectContaining({ branchId: 4 }));
+  });
+
   it("opens with no filters when nothing was asked", () => {
     service.initialize({ branchId: 4, lowRatingOnly: true });
     service.initialize();

@@ -84,7 +84,7 @@ export class ReviewsService {
     this._barbers.set([]);
     this._reviews.set([]);
     this._meta.set(null);
-    this.barbersRequestId++;
+    this.loadBarbers(preset.branchId);
     this.load();
   }
 

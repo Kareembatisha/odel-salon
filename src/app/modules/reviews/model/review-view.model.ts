@@ -24,6 +24,10 @@ export interface ReviewCard {
   date: string;
   barberName: string;
   barberRating: number;
+  /** The two scores and "/5" in the language's digits. */
+  barberScore: string;
+  branchScore: string;
+  outOf: string;
   branchName: string;
   branchRating: number;
   barberStarsLabel: string;

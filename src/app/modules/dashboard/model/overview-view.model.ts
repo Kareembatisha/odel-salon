@@ -55,6 +55,8 @@ export interface NextVm {
   address: string | null;
   isLate: boolean;
   canStart: boolean;
+  /** "Ready to start", when it opens, or "Not ready". */
+  readiness: string;
   link: Link | null;
 }
 

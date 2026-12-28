@@ -8,7 +8,7 @@
   </app-page-header>
 
   <div class="toolbar">
-    <app-search-input [placeholder]="'BRANCHES.SEARCH' | translate" [clearLabel]="'COMMON.CLEAR' | translate" (search)="onSearch($event)" />
+    <app-search-input [placeholder]="'BRANCHES.SEARCH' | translate" [clearLabel]="'COMMON.CLEAR' | translate" [term]="query().search ?? ''" (search)="onSearch($event)" />
     <app-filter-select [label]="'BRANCHES.FILTER.VISIBILITY' | translate" [options]="visibilityFilterOptions()"
       [value]="query().isVisible === undefined ? '' : '' + query().isVisible" (changed)="onVisibilityFilter($event)" />
   </div>
@@ -72,4 +72,17 @@
   [busy]="saving()"
   (confirm)="confirmDelete()"
   (cancel)="pendingDelete.set(null)"
+/>
+
+<app-confirm-modal
+  [isOpen]="pendingHide() !== null"
+  variant="danger"
+  icon="pi pi-eye-slash"
+  [title]="'BRANCHES.HIDE.TITLE' | translate"
+  [message]="'BRANCHES.HIDE.MESSAGE' | translate: { name: pendingHideName() }"
+  [confirmLabel]="'BRANCHES.HIDE.CONFIRM' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [busy]="saving()"
+  (confirm)="confirmHide()"
+  (cancel)="pendingHide.set(null)"
 />

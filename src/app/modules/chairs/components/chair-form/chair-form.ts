@@ -143,6 +143,10 @@ export class ChairForm implements OnInit {
     }
   }
 
+  isDirty(): boolean {
+    return this.form.dirty;
+  }
+
   protected error(name: "branchId" | "name"): string {
     const c = this.form.controls[name];
     if (!c.touched) return "";

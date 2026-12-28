@@ -54,6 +54,7 @@
       <app-search-input
         [placeholder]="'BOOKINGS.SEARCH' | translate"
         [clearLabel]="'COMMON.CLEAR' | translate"
+        [term]="query().search ?? ''"
         (search)="onSearch($event)"
       />
       <app-filter-select
@@ -147,8 +148,8 @@
           [loading]="busy()"
           minWidth="1100px"
           [caption]="'BOOKINGS.TITLE' | translate"
-          [emptyTitle]="(isFiltered() ? 'BOOKINGS.NO_RESULTS_TITLE' : 'BOOKINGS.EMPTY_TITLE') | translate"
-          [emptyDescription]="(isFiltered() ? 'BOOKINGS.NO_RESULTS_TEXT' : 'BOOKINGS.EMPTY_TEXT') | translate"
+          [emptyTitle]="'BOOKINGS.' + emptyKey() + '_TITLE' | translate"
+          [emptyDescription]="'BOOKINGS.' + emptyKey() + '_TEXT' | translate"
           emptyIcon="pi pi-calendar"
           (pageChange)="onPage($event)"
           [clickable]="true"

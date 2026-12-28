@@ -1,10 +1,11 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from "@angular/forms";
 
+import { westernNumber } from "./service-number.util";
 import { isValidDuration, isValidPrice } from "./service-price.util";
 
 /** Number typed into a text field → `NaN` when empty or not a number (never 0 for ""). */
 function toNumber(value: unknown): number {
-  const text = String(value ?? "").trim();
+  const text = westernNumber(value);
   return text === "" ? NaN : Number(text);
 }
 

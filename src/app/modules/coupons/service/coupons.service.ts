@@ -63,11 +63,13 @@ export class CouponsService {
   // ----------------------------------------------------------
 
   /** Open the screen on "All", page 1, no search or branch filter — and load it. */
-  initialize(): void {
-    this._tab.set("all");
-    this._query.set({ pageNumber: 1, pageSize: TABLE_PAGE_SIZE });
-    this._coupons.set([]);
-    this._meta.set(null);
+  initialize(keep = false): void {
+    if (!keep) {
+      this._tab.set("all");
+      this._query.set({ pageNumber: 1, pageSize: TABLE_PAGE_SIZE });
+      this._coupons.set([]);
+      this._meta.set(null);
+    }
     this.load();
   }
 

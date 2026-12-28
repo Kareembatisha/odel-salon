@@ -101,3 +101,8 @@
     color: v.$primary-text;
   }
 }
+
+.dialog__retry {
+  display: flex;
+  justify-content: center;
+}

@@ -9,6 +9,7 @@ import {
 } from "../model/service.model";
 import { branchesArray, createBranchPricingGroup } from "./service-form.factory";
 import { ServiceFormValue } from "../model/service-view.model";
+import { westernNumber } from "./service-number.util";
 
 const text = (value: number | null): string => (value === null ? "" : String(value));
 
@@ -21,8 +22,9 @@ const PLACEHOLDER_PRICE = 1;
  * `""`. This never shows in the form: it is a number invented only for the outgoing request.
  */
 function numberOrPlaceholder(value: string, placeholder: number): number {
-  const n = Number(value);
-  return Number.isFinite(n) && value.trim() !== "" ? n : placeholder;
+  const typed = westernNumber(value);
+  const n = Number(typed);
+  return Number.isFinite(n) && typed !== "" ? n : placeholder;
 }
 
 /**

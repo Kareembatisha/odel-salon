@@ -32,10 +32,12 @@ export class LanguageService {
     localStorage.setItem(STORAGE_KEY, lang);
     // The signal changes only once the translations are in: screens rebuild their labels with
     // `instant()` when it changes, and would otherwise keep the previous language's text.
-    this.applyLang(lang).subscribe({
-      next: () => this._currentLang.set(lang),
-      error: () => this._currentLang.set(lang),
-    });
+    // The direction flips together with the words, not before they arrive.
+    const show = (): void => {
+      this.setDocumentLang(lang);
+      this._currentLang.set(lang);
+    };
+    this.translate.use(lang).subscribe({ next: show, error: show });
   }
 
   /**
@@ -45,8 +47,12 @@ export class LanguageService {
    */
   applyLang(lang: AppLang): Observable<unknown> {
     const loaded = this.translate.use(lang);
+    this.setDocumentLang(lang);
+    return loaded;
+  }
+
+  private setDocumentLang(lang: AppLang): void {
     document.documentElement.setAttribute("lang", lang);
     document.documentElement.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
-    return loaded;
   }
 }

@@ -214,6 +214,19 @@ describe("AuthService", () => {
   });
 
   describe("refreshToken", () => {
+    it("tells an unreachable server apart from a refused session", async () => {
+      localStorage.setItem(REFRESH, "ref-1");
+      const s = service();
+
+      repo.refreshToken.mockReturnValue(throwError(() => ({ status: 0 })));
+      await firstValueFrom(s.refreshToken());
+      expect(s.refreshUnreachable).toBe(true);
+
+      repo.refreshToken.mockReturnValue(throwError(() => ({ status: 401 })));
+      await firstValueFrom(s.refreshToken());
+      expect(s.refreshUnreachable).toBe(false);
+    });
+
     it("fails without a stored refresh token", async () => {
       const s = service();
       expect(await firstValueFrom(s.refreshToken())).toBe(false);

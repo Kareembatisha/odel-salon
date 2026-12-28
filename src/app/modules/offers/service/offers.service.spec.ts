@@ -120,6 +120,7 @@ describe("OffersService", () => {
   let success: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    localStorage.clear(); // the branch picked last is remembered across pages
     repo = new FakeRepository();
     success = vi.fn();
     TestBed.configureTestingModule({

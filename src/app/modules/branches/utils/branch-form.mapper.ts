@@ -2,6 +2,7 @@ import { FormArray, FormGroup } from "@angular/forms";
 
 import { BranchDetails, BranchPayload } from "../model/branch.model";
 import { BranchFormValue } from "../model/branch-view.model";
+import { normalizeEgyptPhone } from "./branch-form.validators";
 
 /** API `HH:mm:ss` → time input `HH:mm`. */
 export function toFormTime(time: string | null): string | null {
@@ -21,7 +22,7 @@ export function buildBranchPayload(value: BranchFormValue): BranchPayload {
     nameAr: basicInfo.nameAr.trim(),
     nameEn: basicInfo.nameEn.trim(),
     address: basicInfo.address.trim(),
-    phone: basicInfo.phone.trim(),
+    phone: normalizeEgyptPhone(basicInfo.phone.trim()),
     mapUrl: (basicInfo.mapUrl ?? "").trim() || null,
 
     allowsRegular: bookingTypes.allowsRegular,

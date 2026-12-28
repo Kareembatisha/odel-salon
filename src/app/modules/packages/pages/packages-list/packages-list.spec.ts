@@ -383,6 +383,9 @@ describe("PackagesList", () => {
 
       cardSwitch(cards()[0])!.click();
       await settle();
+      expect(repo.toggled).toEqual([]); // turning off asks first
+      el().querySelectorAll<HTMLButtonElement>("app-confirm-modal app-button button")[1].click();
+      await settle();
 
       expect(repo.toggled).toEqual([1]);
       expect(repo.calls.length).toBe(before + 1);
@@ -394,6 +397,8 @@ describe("PackagesList", () => {
       repo.next = () => held;
 
       cardSwitch(cards()[0])!.click();
+      await settle();
+      el().querySelectorAll<HTMLButtonElement>("app-confirm-modal app-button button")[1].click();
       await settle();
       cardSwitch(cards()[1])!.click();
       await settle();

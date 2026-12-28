@@ -2,7 +2,7 @@
   <div class="bf__body">
     <app-float-label-select label="SERVICES.BULK.BRANCH" [options]="branchOptions()" formControlName="branchId" />
 
-    <app-float-label-input label="SERVICES.BULK.PERCENTAGE" type="number" iconLeft="pi pi-percentage" [ltr]="true"
+    <app-float-label-input label="SERVICES.BULK.PERCENTAGE" type="text" iconLeft="pi pi-percentage" [ltr]="true"
       hint="SERVICES.BULK.PERCENTAGE_HINT" [errorMessage]="percentageError()" formControlName="percentage" />
 
     @if (canScopeToSelection()) {
@@ -55,3 +55,15 @@
     <app-button type="submit" variant="primary" [loading]="saving()" [disabled]="!canSubmit()">{{ 'SERVICES.BULK.APPLY' | translate }}</app-button>
   </footer>
 </form>
+
+<app-confirm-modal
+  variant="primary"
+  [isOpen]="confirming()"
+  [title]="'SERVICES.BULK.CONFIRM_TITLE' | translate"
+  [message]="confirmMessage()"
+  [confirmLabel]="'SERVICES.BULK.APPLY' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [busy]="saving()"
+  (confirm)="apply()"
+  (cancel)="confirming.set(false)"
+/>

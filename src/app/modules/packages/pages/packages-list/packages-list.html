@@ -15,9 +15,9 @@
     <!-- Summary cards: counted by the backend over the WHOLE selected branch, ignoring search and status. -->
     @if (showStats()) {
       <section class="stats" [attr.aria-label]="'PACKAGES.STATS.LABEL' | translate">
-        <app-stat-card [label]="'PACKAGES.STATS.TOTAL' | translate" [value]="summary().total" icon="pi pi-box" tone="neutral" [hint]="branchName()" />
-        <app-stat-card [label]="'PACKAGES.STATS.ACTIVE' | translate" [value]="summary().active" icon="pi pi-check-circle" tone="success" [hint]="branchName()" />
-        <app-stat-card [label]="'PACKAGES.STATS.INACTIVE' | translate" [value]="inactiveCount()" icon="pi pi-ban" tone="neutral" [hint]="branchName()" />
+        <app-stat-card [label]="'PACKAGES.STATS.TOTAL' | translate" [value]="count(summary().total)" icon="pi pi-box" tone="neutral" [hint]="branchName()" />
+        <app-stat-card [label]="'PACKAGES.STATS.ACTIVE' | translate" [value]="count(summary().active)" icon="pi pi-check-circle" tone="success" [hint]="branchName()" />
+        <app-stat-card [label]="'PACKAGES.STATS.INACTIVE' | translate" [value]="count(inactiveCount())" icon="pi pi-ban" tone="neutral" [hint]="branchName()" />
       </section>
     } @else if (loading()) {
       <div class="stats" aria-busy="true">
@@ -102,6 +102,7 @@
   [title]="(drawerMode() === 'create' ? 'PACKAGES.FORM.CREATE_TITLE' : 'PACKAGES.FORM.EDIT_TITLE') | translate"
   [subtitle]="(drawerMode() === 'create' ? 'PACKAGES.FORM.CREATE_SUBTITLE' : 'PACKAGES.FORM.EDIT_SUBTITLE') | translate"
   [closeLabel]="'COMMON.CLOSE' | translate"
+  [isDirty]="drawerDirty"
   (closed)="closeDrawer()"
 >
   @if (drawerOpen()) {
@@ -123,6 +124,18 @@
     }
   }
 </app-drawer>
+
+<app-confirm-modal
+  icon="pi pi-ban"
+  [isOpen]="pendingOff() !== null"
+  [title]="'PACKAGES.DEACTIVATE.TITLE' | translate: { name: offName() }"
+  [message]="'PACKAGES.DEACTIVATE.MESSAGE' | translate"
+  [confirmLabel]="'PACKAGES.DEACTIVATE.CONFIRM' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [busy]="saving()"
+  (confirm)="confirmOff()"
+  (cancel)="pendingOff.set(null)"
+/>
 
 <app-confirm-modal
   [isOpen]="pendingDelete() !== null"

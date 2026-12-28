@@ -25,10 +25,10 @@
     <!-- Summary cards: counted by the backend over the WHOLE selected branch, ignoring search and filters. -->
     @if (showStats()) {
       <section class="stats" [attr.aria-label]="'SERVICES.STATS.LABEL' | translate">
-        <app-stat-card [label]="'SERVICES.STATS.TOTAL' | translate" [value]="summary().total" icon="pi pi-list" tone="neutral" [hint]="statsHint()" />
-        <app-stat-card [label]="'SERVICES.STATS.ACTIVE' | translate" [value]="summary().active" icon="pi pi-check-circle" tone="success" [hint]="statsHint()" />
-        <app-stat-card [label]="'SERVICES.STATS.HOME' | translate" [value]="summary().homeAvailable" icon="pi pi-home" tone="info" [hint]="statsHint()" />
-        <app-stat-card [label]="'SERVICES.STATS.UNPRICED' | translate" [value]="summary().unpriced" icon="pi pi-tag" tone="warning" [hint]="statsHint()" />
+        <app-stat-card [label]="'SERVICES.STATS.TOTAL' | translate" [value]="count(summary().total)" icon="pi pi-list" tone="neutral" [hint]="statsHint()" />
+        <app-stat-card [label]="'SERVICES.STATS.ACTIVE' | translate" [value]="count(summary().active)" icon="pi pi-check-circle" tone="success" [hint]="statsHint()" />
+        <app-stat-card [label]="'SERVICES.STATS.HOME' | translate" [value]="count(summary().homeAvailable)" icon="pi pi-home" tone="info" [hint]="statsHint()" />
+        <app-stat-card [label]="'SERVICES.STATS.UNPRICED' | translate" [value]="count(summary().unpriced)" icon="pi pi-tag" tone="warning" [hint]="statsHint()" />
       </section>
     } @else if (loading()) {
       <div class="stats" aria-busy="true">
@@ -45,7 +45,7 @@
     <div class="toolbar">
       <app-filter-select class="toolbar__branch" [label]="'SERVICES.FILTER.BRANCH' | translate" [options]="branchOptions()"
         [value]="branchId() !== null ? '' + branchId() : ''" (changed)="onBranch($event)" />
-      <app-search-input [placeholder]="'SERVICES.SEARCH' | translate" [clearLabel]="'COMMON.CLEAR' | translate" (search)="onSearch($event)" />
+      <app-search-input [placeholder]="'SERVICES.SEARCH' | translate" [clearLabel]="'COMMON.CLEAR' | translate" [term]="query().search ?? ''" (search)="onSearch($event)" />
       <app-filter-select [label]="'SERVICES.FILTER.STATUS' | translate" [options]="statusFilterOptions()"
         [value]="query().isActive === undefined ? '' : '' + query().isActive" (changed)="onStatusFilter($event)" />
       <app-filter-select [label]="'SERVICES.FILTER.HOME' | translate" [options]="homeFilterOptions()"
@@ -90,24 +90,24 @@
           <span class="svc">
             <span class="cell-text svc__name" [attr.title]="name(row)">{{ name(row) }}</span>
             <span class="cell-text svc__other" [attr.title]="otherName(row)">
-              {{ otherName(row) }} &middot; {{ duration(row.pricing.durationMinutes) }}
+              <bdi>{{ otherName(row) }}</bdi> &middot; {{ duration(row.pricing.durationMinutes) }}
             </span>
           </span>
         </ng-template>
-        <ng-template odlCol="regular" [label]="'SERVICES.COL.REGULAR' | translate" width="120px" let-row>
+        <ng-template odlCol="regular" [label]="'SERVICES.COL.REGULAR' | translate" width="104px" let-row>
           <span class="num" [class.muted]="!row.pricing.isPriced">{{ price(row.pricing.regularPrice) }}</span>
         </ng-template>
-        <ng-template odlCol="vip" [label]="'SERVICES.COL.VIP' | translate" width="120px" let-row>
+        <ng-template odlCol="vip" [label]="'SERVICES.COL.VIP' | translate" width="104px" let-row>
           <span class="num" [class.muted]="!row.pricing.isPriced">{{ price(row.pricing.vipPrice) }}</span>
         </ng-template>
-        <ng-template odlCol="home" [label]="'SERVICES.COL.HOME' | translate" width="140px" let-row>
+        <ng-template odlCol="home" [label]="'SERVICES.COL.HOME' | translate" width="124px" let-row>
           @if (row.pricing.isPriced && !row.pricing.isHomeAvailable) {
             <span class="muted">{{ 'SERVICES.IN_BRANCH_ONLY' | translate }}</span>
           } @else {
             <span class="num" [class.muted]="!row.pricing.isPriced">{{ price(row.pricing.homePrice) }}</span>
           }
         </ng-template>
-        <ng-template odlCol="status" [label]="'SERVICES.COL.STATUS' | translate" width="190px" let-row>
+        <ng-template odlCol="status" [label]="'SERVICES.COL.STATUS' | translate" width="164px" let-row>
           <span class="status" (click)="$event.stopPropagation()">
             @if (!row.pricing.isPriced) {
               <app-status-badge variant="warning">{{ 'SERVICES.STATUS.NOT_PRICED' | translate }}</app-status-badge>
@@ -123,7 +123,7 @@
             }
           </span>
         </ng-template>
-        <ng-template odlCol="actions" label="" align="end" width="150px" let-row>
+        <ng-template odlCol="actions" label="" align="end" width="132px" let-row>
           <span class="row-actions" (click)="$event.stopPropagation()">
             @if (canEdit()) {
               @if (row.pricing.isPriced) {
@@ -193,6 +193,18 @@
 </div>
 
 <app-confirm-modal
+  icon="pi pi-eye-slash"
+  [isOpen]="pendingOff() !== null"
+  [title]="offTitle()"
+  [message]="'SERVICES.DEACTIVATE.MESSAGE' | translate"
+  [confirmLabel]="'SERVICES.DEACTIVATE.CONFIRM' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [busy]="saving()"
+  (confirm)="confirmOff()"
+  (cancel)="pendingOff.set(null)"
+/>
+
+<app-confirm-modal
   [isOpen]="pendingDelete().length > 0"
   [title]="(pendingDelete().length > 1 ? 'SERVICES.DELETE.TITLE_MANY' : 'SERVICES.DELETE.TITLE_ONE') | translate"
   [message]="deleteMessage()"
@@ -208,6 +220,7 @@
   [title]="'SERVICES.BULK.ADJUST' | translate"
   [subtitle]="'SERVICES.BULK.ADJUST_SUBTITLE' | translate"
   [closeLabel]="'COMMON.CLOSE' | translate"
+  [isDirty]="drawerDirty"
   (closed)="closeTool()"
 >
   @if (tool() === 'adjust') {
@@ -221,6 +234,7 @@
   [title]="'SERVICES.BULK.COPY_FROM' | translate"
   [subtitle]="'SERVICES.BULK.COPY_SUBTITLE' | translate"
   [closeLabel]="'COMMON.CLOSE' | translate"
+  [isDirty]="drawerDirty"
   (closed)="closeTool()"
 >
   @if (tool() === 'copy') {
@@ -233,6 +247,7 @@
   [title]="'SERVICES.BULK.SET_STATUS' | translate"
   [subtitle]="'SERVICES.BULK.STATUS_SUBTITLE' | translate"
   [closeLabel]="'COMMON.CLOSE' | translate"
+  [isDirty]="drawerDirty"
   (closed)="closeTool()"
 >
   @if (tool() === 'status') {

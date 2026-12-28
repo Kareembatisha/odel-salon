@@ -18,7 +18,7 @@
   />
 
   <div class="toolbar">
-    <app-search-input [placeholder]="'COUPONS.SEARCH' | translate" [clearLabel]="'COMMON.CLEAR' | translate" (search)="onSearch($event)" />
+    <app-search-input [placeholder]="'COUPONS.SEARCH' | translate" [clearLabel]="'COMMON.CLEAR' | translate" [term]="query().search ?? ''" (search)="onSearch($event)" />
     <app-filter-select [label]="'COUPONS.FILTER.BRANCH' | translate" [options]="branchFilterOptions()"
       [value]="query().branchId !== undefined ? '' + query().branchId : ''" (changed)="onBranchFilter($event)" />
 

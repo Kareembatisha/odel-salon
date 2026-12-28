@@ -167,6 +167,16 @@ describe("CustomersService", () => {
     });
   });
 
+  it("keeps the tab, search and page when coming back from a profile", () => {
+    service.initialize();
+    service.setTab(CustomerTab.HasMissedBookings);
+    service.setSearch("ahmed");
+
+    service.initialize(true);
+
+    expect(repo.last).toMatchObject({ tab: CustomerTab.HasMissedBookings, search: "ahmed" });
+  });
+
   describe("counters", () => {
     it("is null before the first response and the count of every tab after", () => {
       expect(service.counters()).toBeNull();

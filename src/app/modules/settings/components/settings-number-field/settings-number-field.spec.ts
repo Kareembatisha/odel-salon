@@ -57,7 +57,7 @@ describe("SettingsNumberField", () => {
   it("shows the number, the translated label and the unit", async () => {
     const { el, input } = await mount();
 
-    expect(input().type).toBe("number");
+    expect(input().getAttribute("inputmode")).toBe("decimal");
     expect(input().value).toBe("30");
     expect(el.querySelector(".fli__label")?.textContent).toBe("Time slots every");
     expect(el.querySelector(".fli__suffix")?.textContent).toBe("min");

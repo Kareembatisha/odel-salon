@@ -172,7 +172,12 @@ export class ChairsService {
   toggleStatus(id: number): Observable<boolean> {
     return this.mutate(this.repository.toggleChairStatus(id), "CHAIRS.STATUS_UPDATED").pipe(
       map((res) => res !== null),
-      tap((ok) => ok && this.load()),
+      // Under a status filter the card leaves the list, which can empty the page.
+      tap((ok) => {
+        if (!ok) return;
+        if (this._query().isActive === undefined) this.load();
+        else this.reloadAfterRemoval(1);
+      }),
     );
   }
 

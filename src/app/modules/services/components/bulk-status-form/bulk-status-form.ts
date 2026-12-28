@@ -59,6 +59,10 @@ export class BulkStatusForm {
     () => this.chosen().length > 0 && this.serviceIds().length > 0,
   );
 
+  isDirty(): boolean {
+    return this.chosen().length > 0;
+  }
+
   protected toggle(id: number): void {
     this.chosen.update((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   }

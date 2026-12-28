@@ -26,6 +26,8 @@ export class ConfirmModalComponent {
   confirmLabel = input<string>("Confirm");
   cancelLabel = input<string>("Cancel");
   variant = input<ConfirmModalVariant>("danger");
+  /** Overrides the variant's icon — a bin reads as "delete", which not every danger is. */
+  icon = input<string>("");
   /** Disable + spin the confirm button while a request is in flight. */
   busy = input<boolean>(false);
 

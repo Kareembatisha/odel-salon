@@ -8,6 +8,8 @@ import {
   output,
   signal,
 } from "@angular/core";
+import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
+import { westernNumber } from "../../utils/service-number.util";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
@@ -58,6 +60,7 @@ const NO_PRICE: PreviewPrice = { from: "", to: "" };
   selector: "app-adjust-prices-form",
   standalone: true,
   imports: [
+    ConfirmModalComponent,
     ReactiveFormsModule,
     TranslateModule,
     AppButtonComponent,
@@ -141,7 +144,7 @@ export class AdjustPricesForm implements OnInit {
   });
 
   private readonly percentage = computed<number | null>(() => {
-    const text = String(this.value().percentage ?? "").trim();
+    const text = westernNumber(this.value().percentage);
     return text !== "" && isValidPercentage(Number(text)) ? Number(text) : null;
   });
 
@@ -225,6 +228,24 @@ export class AdjustPricesForm implements OnInit {
     return c.hasError("percentage") ? "SERVICES.BULK.PERCENTAGE_INVALID" : "";
   }
 
+  /** Every price of the branch moves and nothing undoes it, so the button asks first. */
+  protected readonly confirming = signal(false);
+
+  protected readonly confirmMessage = computed(() => {
+    if (!this.confirming()) return "";
+    const lang = this.language.currentLang();
+    const branch = this.branches().find((b) => String(b.id) === this.value().branchId);
+    return this.translate.instant("SERVICES.BULK.CONFIRM_MESSAGE", {
+      count: this.targetCount(),
+      branch: branch ? localizedName(branch.nameAr, branch.nameEn, lang) : "",
+      percentage: this.percentage(),
+    });
+  });
+
+  isDirty(): boolean {
+    return this.form.controls.percentage.value !== "";
+  }
+
   protected submit(): void {
     if (this.saving()) return;
     const percentage = this.percentage();
@@ -233,6 +254,13 @@ export class AdjustPricesForm implements OnInit {
       return;
     }
 
+    this.confirming.set(true);
+  }
+
+  protected apply(): void {
+    const percentage = this.percentage();
+    if (this.saving() || percentage === null) return;
+
     this.servicesService
       .adjustPrices({
         branchId: Number(this.form.controls.branchId.value),
@@ -240,6 +268,7 @@ export class AdjustPricesForm implements OnInit {
         serviceIds: this.useSelection() ? this.selectedIds() : [],
       })
       .subscribe((ok) => {
+        this.confirming.set(false);
         if (ok) this.done.emit();
       });
   }

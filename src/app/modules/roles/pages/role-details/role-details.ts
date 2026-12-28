@@ -169,7 +169,12 @@ export class RoleDetails implements OnInit, HasUnsavedChanges {
     this.roles.rename(role.id, name).subscribe((ok) => {
       if (!ok) return;
       this.renameOpen.set(false);
-      this.applyRole({ ...role, name, modules: this.matrix() });
+      // Only the name changed: unsaved ticks stay unsaved.
+      this.role.set({ ...role, name });
+      this.breadcrumbs.setBreadcrumbs([
+        { label: "LAYOUT.NAV.ROLES_PERMISSIONS", route: "/main/roles" },
+        { label: name },
+      ]);
     });
   }
 

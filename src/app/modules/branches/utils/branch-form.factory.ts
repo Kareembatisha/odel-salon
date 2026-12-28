@@ -5,7 +5,7 @@ import { BranchDayOfWeek } from "@modules/branches/model/branch.model";
 import { maxTrimmedLength, notBlank } from "@shared/validators/text.validators";
 import {
   atLeastOneBookingTypeValidator,
-  EGYPT_INTL_MOBILE,
+  egyptMobileValidator,
   optionalUrlValidator,
   workingHourValidator,
 } from "./branch-form.validators";
@@ -52,7 +52,7 @@ export function createBranchForm(fb: FormBuilder): FormGroup {
 
       address: ["", [notBlank, maxTrimmedLength(250)]],
 
-      phone: ["", [Validators.required, Validators.pattern(EGYPT_INTL_MOBILE)]],
+      phone: ["", [Validators.required, egyptMobileValidator()]],
 
       mapUrl: ["", [optionalUrlValidator()]],
     }),

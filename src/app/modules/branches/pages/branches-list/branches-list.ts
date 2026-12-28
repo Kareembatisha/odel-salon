@@ -27,6 +27,7 @@ import { BranchCard } from "../../components/branch-card/branch-card";
 import { BranchListItem } from "../../model/branch.model";
 import { BranchesService } from "../../service/branches.service";
 import { Router } from "@angular/router";
+import { cameFrom } from "@shared/utils/came-from.util";
 
 /** Cards shown as placeholders while the list loads. */
 const SKELETON_CARDS = 6;
@@ -56,6 +57,7 @@ export class BranchesList implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
+  private readonly fromDetails = cameFrom(this.router, /^\/main\/branches\/\d+(\/edit)?(\?|$)/);
   private readonly language = inject(LanguageService);
 
   /** Lazy on purpose: reading PERMISSIONS in a field initializer came back undefined in combined test runs. */
@@ -91,6 +93,10 @@ export class BranchesList implements OnInit {
   );
 
   ngOnInit(): void {
+    if (this.fromDetails) {
+      this.branchesService.load(); // back from a branch: the list as it was left
+      return;
+    }
     // The service outlives the page but the search box starts empty — reset so what you see is what is applied.
     this.branchesService.setFilters({
       search: undefined,
@@ -132,11 +138,29 @@ export class BranchesList implements OnInit {
     this.router.navigate(["/main/branches", branch.id, "edit"]);
   }
 
-  /** Flip visibility; the service toasts the result and reloads the list. */
+  /** Branch waiting for "hide from the app" to be confirmed (null = dialog closed). */
+  protected readonly pendingHide = signal<BranchListItem | null>(null);
+  protected readonly pendingHideName = computed(() => {
+    const b = this.pendingHide();
+    if (!b) return "";
+    return this.language.currentLang() === "ar" ? b.nameAr : b.nameEn;
+  });
+
+  /** Showing is immediate; hiding takes the branch away from customers, so it asks first. */
   protected toggleBranchStatus(branch: BranchListItem): void {
     if (!this.canEdit() || this.saving()) return;
 
-    this.branchesService.toggleStatus(branch.id).subscribe();
+    if (branch.isVisible) this.pendingHide.set(branch);
+    else this.branchesService.toggleStatus(branch.id).subscribe();
+  }
+
+  protected confirmHide(): void {
+    const branch = this.pendingHide();
+    if (!branch || !this.canEdit() || this.saving()) return;
+
+    this.branchesService.toggleStatus(branch.id).subscribe((ok) => {
+      if (ok) this.pendingHide.set(null);
+    });
   }
 
   protected deleteBranch(branch: BranchListItem): void {

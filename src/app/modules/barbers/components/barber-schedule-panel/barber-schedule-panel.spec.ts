@@ -108,9 +108,20 @@ describe("BarberSchedulePanel", () => {
     );
   });
 
+  it("never reads a failed leave list as \"no leave\"", () => {
+    service.getTimeOff.mockReturnValue(of(null));
+    const { el } = open();
+
+    expect(el.textContent).toContain("Couldn’t load the leave list.");
+    expect(el.textContent).not.toContain("No current or upcoming leave.");
+  });
+
   it("removes a deleted leave", () => {
     const { el, fixture } = open();
     el.querySelector<HTMLButtonElement>(".sp__leave button")!.click();
+    fixture.detectChanges();
+    expect(service.deleteTimeOff).not.toHaveBeenCalled(); // asks first
+    el.querySelectorAll<HTMLButtonElement>("app-confirm-modal app-button button")[1].click();
     fixture.detectChanges();
 
     expect(service.deleteTimeOff).toHaveBeenCalledWith(31);

@@ -85,10 +85,13 @@ export class UserForm implements OnInit {
     countryOptions(this.language.currentLang(), this.details()?.countryCode),
   );
 
-  protected readonly roleOptions = computed<SelectOption[]>(() => [
-    { value: "", label: this.translate.instant("USERS.FORM.ROLE_PLACEHOLDER") },
-    ...this.roles().map((r) => ({ value: String(r.id), label: r.name })),
-  ]);
+  protected readonly roleOptions = computed<SelectOption[]>(() => {
+    this.language.currentLang(); // re-translate when the language changes
+    return [
+      { value: "", label: this.translate.instant("USERS.FORM.ROLE_PLACEHOLDER") },
+      ...this.roles().map((r) => ({ value: String(r.id), label: r.name })),
+    ];
+  });
 
   ngOnInit(): void {
     const d = this.details();

@@ -336,11 +336,17 @@ describe("BranchDetails page", () => {
       expect(statusSwitch()?.getAttribute("aria-checked")).toBe("true");
     });
 
+    const confirmHide = () =>
+      el().querySelectorAll<HTMLButtonElement>("app-confirm-modal app-button button")[1].click();
+
     it("toggles the branch, then re-reads it so the badge reflects the server", async () => {
       await setup();
       repo.byId.mockReturnValue(of(ok({ ...BRANCH, isVisible: false })));
 
       statusSwitch()!.click();
+      await settle();
+      expect(repo.toggle).not.toHaveBeenCalled(); // hiding asks first
+      confirmHide();
       await settle();
 
       expect(repo.toggle).toHaveBeenCalledWith(5);
@@ -357,6 +363,8 @@ describe("BranchDetails page", () => {
 
       statusSwitch()!.click();
       await settle();
+      confirmHide();
+      await settle();
 
       expect(repo.byId).toHaveBeenCalledTimes(1);
       expect(statusSwitch()?.getAttribute("aria-checked")).toBe("true");
@@ -368,7 +376,9 @@ describe("BranchDetails page", () => {
       repo.toggle.mockReturnValue(pending);
 
       statusSwitch()!.click();
-      statusSwitch()!.click();
+      await settle();
+      confirmHide();
+      confirmHide();
 
       expect(repo.toggle).toHaveBeenCalledTimes(1);
     });
