@@ -4,6 +4,7 @@ import { Observable, catchError, finalize, map, of, shareReplay, tap } from "rxj
 
 import { ApiResponse } from "@shared/model/api_response.model";
 import { NotificationService } from "@core/services/notification.service";
+import { checkShape } from "@shared/utils/check-data";
 
 import {
   AuthUser,
@@ -13,6 +14,7 @@ import {
   ResetPasswordRequest,
   VerifyPasswordCodeRequest,
 } from "../model/auth.model";
+import { AuthUserSchema, PermissionsSchema } from "../model/auth.schema";
 import { AUTH_REPOSITORY } from "../repository/auth.repository";
 
 const ACCESS_TOKEN_KEY = "odl_access_token";
@@ -431,7 +433,9 @@ export class AuthService {
 
     if (rawUser) {
       try {
-        this._currentUser.set(JSON.parse(rawUser) as AuthUser);
+        const user: unknown = JSON.parse(rawUser);
+        checkShape(AuthUserSchema, user, "stored user");
+        this._currentUser.set(user as AuthUser);
       } catch {
         // Corrupted value — don't leave a half-restored session (token +
         // role/permissions persisted, but no user) sitting around forever.
@@ -447,7 +451,9 @@ export class AuthService {
 
     if (rawPermissions) {
       try {
-        this._permissions.set(JSON.parse(rawPermissions) as string[]);
+        const permissions: unknown = JSON.parse(rawPermissions);
+        checkShape(PermissionsSchema, permissions, "stored permissions");
+        this._permissions.set(permissions as string[]);
       } catch {
         // Corrupted value — ignore, permissions stay empty.
       }

@@ -4,6 +4,7 @@ import { Observable } from "rxjs";
 
 import { environment } from "@env/environment";
 import { ApiResponse } from "@shared/model/api_response.model";
+import { checkData } from "@shared/utils/check-data";
 import {
   ChangePasswordRequest,
   ForgotPasswordRequest,
@@ -17,6 +18,7 @@ import {
   VerifyPasswordCodeRequest,
   VerifyPasswordCodeResponseData,
 } from "../model/auth.model";
+import { LoginDataSchema, RefreshDataSchema } from "../model/auth.schema";
 import { IAuthRepository } from "./auth.repository";
 
 /**
@@ -32,7 +34,9 @@ export class AuthApiRepository implements IAuthRepository {
   private readonly baseUrl = `${environment.apiUrl}/auth`;
 
   login(payload: LoginRequest): Observable<ApiResponse<LoginResponseData>> {
-    return this.http.post<ApiResponse<LoginResponseData>>(`${this.baseUrl}/login`, payload);
+    return this.http
+      .post<ApiResponse<unknown>>(`${this.baseUrl}/login`, payload)
+      .pipe(checkData(LoginDataSchema, "login"));
   }
 
   logout(payload: LogoutRequest): Observable<ApiResponse<null>> {
@@ -40,10 +44,9 @@ export class AuthApiRepository implements IAuthRepository {
   }
 
   refreshToken(payload: RefreshTokenRequest): Observable<ApiResponse<RefreshTokenResponseData>> {
-    return this.http.post<ApiResponse<RefreshTokenResponseData>>(
-      `${this.baseUrl}/refresh-token`,
-      payload,
-    );
+    return this.http
+      .post<ApiResponse<unknown>>(`${this.baseUrl}/refresh-token`, payload)
+      .pipe(checkData(RefreshDataSchema, "refresh-token"));
   }
 
   /** PATCH /auth/password/change — requires the Bearer token (attached by tokenInterceptor). */

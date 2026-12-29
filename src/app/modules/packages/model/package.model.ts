@@ -6,16 +6,20 @@
  * type (regular / VIP / home). Packages never move between branches. All prices are EGP.
  */
 
+import type * as z from "zod/mini";
+
+import type {
+  PackageDetailsSchema,
+  PackageListItemSchema,
+  PackageServiceRefSchema,
+} from "./package.schema";
+
 // ============================================================
 // Read models
 // ============================================================
 
 /** One service inside a package (names only — prices come from the branch's price table). */
-export interface PackageServiceRef {
-  serviceId: number;
-  nameAr: string;
-  nameEn: string;
-}
+export type PackageServiceRef = z.infer<typeof PackageServiceRefSchema>;
 
 /**
  * GET /packages → data[]
@@ -25,21 +29,7 @@ export interface PackageServiceRef {
  * service isn't available for home visits. `homePrice` null means "In branch only".
  * `durationMinutes` is the sum of the services' durations — the booking buffer is NOT included.
  */
-export interface PackageListItem {
-  id: number;
-  branchId: number;
-  nameAr: string;
-  nameEn: string;
-  regularPrice: number;
-  vipPrice: number;
-  homePrice: number | null;
-  isActive: boolean;
-  services: PackageServiceRef[];
-  originalRegularPrice: number;
-  originalVipPrice: number;
-  originalHomePrice: number | null;
-  durationMinutes: number;
-}
+export type PackageListItem = z.infer<typeof PackageListItemSchema>;
 
 /** GET /packages query. `branchId` is required (404 if the branch doesn't exist). */
 export interface PackagesQuery {
@@ -64,12 +54,7 @@ export interface PackagesSummary {
 }
 
 /** GET /packages/{id}. `createdAt` / `updatedAt` are UTC ISO strings. */
-export interface PackageDetails extends PackageListItem {
-  branchNameAr: string;
-  branchNameEn: string;
-  createdAt: string;
-  updatedAt: string | null;
-}
+export type PackageDetails = z.infer<typeof PackageDetailsSchema>;
 
 // ============================================================
 // Write models

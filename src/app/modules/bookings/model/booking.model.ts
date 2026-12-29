@@ -14,6 +14,24 @@
  * from the first design sketch. The enum below is the API's and is the one to use.
  */
 
+import type * as z from "zod/mini";
+
+import type {
+  BookingActionsSchema,
+  BookingCancellationSchema,
+  BookingCardPaymentSchema,
+  BookingCustomerSummarySchema,
+  BookingDetailsCustomerSchema,
+  BookingDetailsItemSchema,
+  BookingDetailsPaymentSchema,
+  BookingDetailsSchema,
+  BookingHomeLocationSchema,
+  BookingItemNameSchema,
+  BookingListItemSchema,
+  BookingListPaymentSchema,
+  BookingRefundSchema,
+} from "./booking.schema";
+
 /** `tab` of GET /bookings. 0 is the default. */
 export enum BookingTab {
   All = 0,
@@ -75,76 +93,29 @@ export enum RefundStatus {
   Sent = 1,
 }
 
-export interface BookingCustomerSummary {
-  fullName: string;
-  /** Egyptian mobile, `+201XXXXXXXXX`. */
-  phoneNumber: string;
-}
+export type BookingCustomerSummary = z.infer<typeof BookingCustomerSummarySchema>;
 
 /** A service of the booking, named in both languages. */
-export interface BookingItemName {
-  nameAr: string;
-  nameEn: string;
-}
+export type BookingItemName = z.infer<typeof BookingItemNameSchema>;
 
 /**
  * The actual refund of a Cancelled / NoShow booking with money paid (null for every other booking).
  * `Waiting` = not back yet (e.g. a failed card refund).
  * `feeAmount` ("EGP 24 fee") is set for NoShow only.
  */
-export interface BookingRefund {
-  status: RefundStatus;
-  amount: number;
-  feeAmount: number | null;
-}
+export type BookingRefund = z.infer<typeof BookingRefundSchema>;
 
-export interface BookingListPayment {
-  method: PaymentMethod;
-  /** What the customer PAID (after any coupon and points discount). 0 = paid fully with points. */
-  totalPrice: number;
-}
+export type BookingListPayment = z.infer<typeof BookingListPaymentSchema>;
 
 /**
  * `payment.card` — the Paymob payment of an online booking (Card or Wallet); null when paid fully
  * with points. For a Wallet: `cardBrand` is the wallet type and `cardLast4` the last 4 digits of
  * the wallet number.
  */
-export interface BookingCardPayment {
-  /** What the retry / mark-refunded actions and the failed-refunds list use. */
-  paymentId: number;
-  /** What to search for in the Paymob dashboard, along with `transactionId`. */
-  reference: string;
-  transactionId: number;
-  cardBrand: string;
-  cardLast4: string;
-  /** UTC ISO (an audit timestamp, unlike the salon-local `startAt`). */
-  paidAt: string;
-  status: CardPaymentStatus;
-  refundAmount: number | null;
-  /** UTC ISO; null until refunded. */
-  refundedAt: string | null;
-  /** Set only when `status` is RefundFailed. */
-  failureMessage: string | null;
-}
+export type BookingCardPayment = z.infer<typeof BookingCardPaymentSchema>;
 
 /** GET /bookings → data[] */
-export interface BookingListItem {
-  /** Opens GET /bookings/{id}. */
-  id: number;
-  /** `OD-000482`. */
-  bookingNumber: string;
-  /** Salon-local, no offset. */
-  startAt: string;
-  customer: BookingCustomerSummary;
-  items: BookingItemName[];
-  barber: { fullName: string };
-  type: BookingType;
-  status: BookingStatus;
-  /** Show "Started" instead of the status when true. */
-  isInProgress: boolean;
-  payment: BookingListPayment;
-  refund: BookingRefund | null;
-}
+export type BookingListItem = z.infer<typeof BookingListItemSchema>;
 
 /**
  * `meta.additionalData` of GET /bookings, for the SELECTED BRANCH only — the other filters and the
@@ -181,39 +152,11 @@ export interface BookingsQuery {
   couponId?: number;
 }
 
-export interface BookingDetailsItem extends BookingItemName {
-  /** Duration at booking time. */
-  durationMinutes: number;
-  /** Price at booking time. */
-  price: number;
-}
+export type BookingDetailsItem = z.infer<typeof BookingDetailsItemSchema>;
 
-export interface BookingDetailsPayment extends BookingListPayment {
-  /**
-   * The services' total, before any discount.
-   * `totalPrice` = `subtotal` - `couponDiscount` - `pointsDiscount`.
-   */
-  subtotal: number;
-  /** The code of the coupon the customer used; null when none. */
-  couponCode: string | null;
-  /** The discount that coupon gave, in EGP (0 when none). */
-  couponDiscount: number;
-  /** Points the customer used on this booking (0 when none). */
-  pointsUsed: number;
-  /** The discount those points gave, in EGP (0 when none). */
-  pointsDiscount: number;
-  /** The Paymob payment (Card or Wallet); null when paid fully with points. */
-  card: BookingCardPayment | null;
-}
+export type BookingDetailsPayment = z.infer<typeof BookingDetailsPaymentSchema>;
 
-export interface BookingDetailsCustomer extends BookingCustomerSummary {
-  /** For the "Customer profile" link. */
-  id: number;
-  /** Completed bookings, across all branches. */
-  visitsCount: number;
-  /** "Missed" bookings, across all branches. */
-  noShowCount: number;
-}
+export type BookingDetailsCustomer = z.infer<typeof BookingDetailsCustomerSchema>;
 
 /** CancellationReasonEnum — why a CUSTOMER cancelled from the app (may be null). */
 export enum CancelReason {
@@ -224,83 +167,13 @@ export enum CancelReason {
 }
 
 /** Set for Cancelled bookings only. */
-export interface BookingCancellation {
-  /** UTC ISO (an audit timestamp, unlike the salon-local `startAt`). */
-  cancelledAt: string;
-  /** true = staff cancelled it (show `note` and `cancelledByName`); false = the customer did. */
-  cancelledByBranch: boolean;
-  /** The staff member who cancelled; null when the customer did. */
-  cancelledByName: string | null;
-  /** Customer cancellations only (may be null). */
-  reason: CancelReason | null;
-  /** The reason the staff wrote — branch cancellations only. */
-  note: string | null;
-}
+export type BookingCancellation = z.infer<typeof BookingCancellationSchema>;
 
 /** What the admin may do with the booking right now — computed by the server. */
-export interface BookingActions {
-  /**
-   * Shows "Start session" (PATCH /bookings/{id}/start): Confirmed, not started yet, from 15 minutes
-   * before its time until its end.
-   */
-  canStart: boolean;
-  /** Shows "End session" (Complete Booking): works for a started booking, or once its time has passed. */
-  canComplete: boolean;
-  /** Shows "Missed" (Mark Booking No-Show): refused (409) once the session was started. */
-  canNoShow: boolean;
-  /**
-   * Shows "Retry refund" when the automatic refund failed. False for a wallet that can only be
-   * refunded from the Paymob dashboard (a server setting): use `canMarkCardRefunded` then.
-   */
-  canRetryCardRefund: boolean;
-  /** Shows "Refunded from Paymob" when the automatic refund failed. */
-  canMarkCardRefunded: boolean;
-  /** Shows "Cancel booking": Confirmed and not ended yet. */
-  canCancel: boolean;
-  /** Shows "Change barber" (PATCH /bookings/{id}/barber): Confirmed, not ended — always equals `canCancel`. */
-  canReassign: boolean;
-}
+export type BookingActions = z.infer<typeof BookingActionsSchema>;
 
 /** The map pin of a Home booking. */
-export interface BookingHomeLocation {
-  latitude: number;
-  longitude: number;
-}
+export type BookingHomeLocation = z.infer<typeof BookingHomeLocationSchema>;
 
 /** GET /bookings/{id} (404 when the booking doesn't exist). */
-export interface BookingDetails {
-  id: number;
-  bookingNumber: string;
-  status: BookingStatus;
-  isInProgress: boolean;
-  type: BookingType;
-  /** Salon-local, no offset. */
-  startAt: string;
-  /** Salon-local, no offset: when "Start session" was pressed; `null` = not started. */
-  startedAt: string | null;
-  /** Sum of the services' durations. */
-  durationMinutes: number;
-  /** `id` is the barber's id ("Change barber" excludes and sends it); `averageRating` is null until reviews exist. */
-  barber: { id: number; fullName: string; averageRating: number | null };
-  /** `id` is the chair's id. Null for Home bookings (type 2). */
-  chair: { id: number; name: string } | null;
-  /** `id` is the branch whose barbers "Change barber" lists. */
-  branch: { id: number; nameAr: string; nameEn: string };
-  /**
-   * Home bookings only. One line built from the customer's saved address — Home/Other
-   * "Area · Street · Bldg, Floor, Apt", Hotel "Hotel name · Room" — in the language the CUSTOMER
-   * used when booking (not the admin's). Older bookings keep their free-text address.
-   */
-  homeAddress: string | null;
-  /** The customer's notes for the barber ("Ring the bell twice"); null when not Home or no notes. */
-  homeAddressNotes: string | null;
-  /** The map pin of a Home booking; null when not Home or the customer sent no pin. */
-  homeLocation: BookingHomeLocation | null;
-  items: BookingDetailsItem[];
-  payment: BookingDetailsPayment;
-  customer: BookingDetailsCustomer;
-  refund: BookingRefund | null;
-  /** Cancelled bookings only. */
-  cancellation: BookingCancellation | null;
-  actions: BookingActions;
-}
+export type BookingDetails = z.infer<typeof BookingDetailsSchema>;

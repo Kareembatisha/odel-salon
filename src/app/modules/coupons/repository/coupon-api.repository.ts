@@ -1,9 +1,11 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import { Observable } from "rxjs";
+import * as z from "zod/mini";
 
 import { environment } from "@env/environment";
 import { ApiResponse } from "@shared/model/api_response.model";
+import { checkData } from "@shared/utils/check-data";
 import {
   CouponDetails,
   CouponListItem,
@@ -12,6 +14,7 @@ import {
   DeleteCouponsRequest,
   UpdateCouponPayload,
 } from "../model/coupon.model";
+import { CouponDetailsSchema, CouponListItemSchema } from "../model/coupon.schema";
 import { buildCouponsParams } from "../utils/coupon-query";
 import { ICouponRepository } from "./coupon.repository";
 
@@ -28,13 +31,15 @@ export class CouponApiRepository implements ICouponRepository {
   private readonly url = `${environment.apiUrl}/coupons`;
 
   getCoupons(query: CouponsQuery): Observable<ApiResponse<CouponListItem[]>> {
-    return this.http.get<ApiResponse<CouponListItem[]>>(this.url, {
-      params: buildCouponsParams(query),
-    });
+    return this.http
+      .get<ApiResponse<unknown>>(this.url, { params: buildCouponsParams(query) })
+      .pipe(checkData(z.array(CouponListItemSchema), "coupons"));
   }
 
   getCouponById(id: number): Observable<ApiResponse<CouponDetails>> {
-    return this.http.get<ApiResponse<CouponDetails>>(`${this.url}/${id}`);
+    return this.http
+      .get<ApiResponse<unknown>>(`${this.url}/${id}`)
+      .pipe(checkData(CouponDetailsSchema, "coupon details"));
   }
 
   createCoupon(payload: CreateCouponPayload): Observable<ApiResponse<number>> {

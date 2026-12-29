@@ -2,6 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { Observable, firstValueFrom } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as z from "zod/mini";
 
 import en from "../../../../assets/i18n/en.json";
 import { bookingTotal, isManualRefundOnly } from "@core/mock/mock-bookings";
@@ -18,6 +19,7 @@ import {
   PaymentMethod,
   RefundStatus,
 } from "../model/booking.model";
+import { BookingDetailsSchema, BookingListItemSchema } from "../model/booking.schema";
 import { SettingsMockRepository } from "../../settings/repository/settings-mock.repository";
 import { toDraft, toUpdatePayload } from "../../settings/utils/settings-payload.util";
 import { addMinutesToStartAt, cairoNow } from "@shared/utils/booking-dates.util";
@@ -986,5 +988,17 @@ describe("BookingMockRepository", () => {
       expect((await settle(repo.getBookingById(408))).data!.refund).toBeNull();
       expect(first((b) => b.id === 408).status).toBe(BookingStatus.Cancelled);
     });
+  });
+
+  // Catches a schema that is stricter than the data the app really handles (false warnings).
+  it("serves bookings that all match the runtime schemas", async () => {
+    const list = await settle(repo.getBookings({ pageNumber: 1, pageSize: 100 }));
+    expect(z.safeParse(z.array(BookingListItemSchema), list.data).error?.issues).toBeUndefined();
+    expect(list.data!.length).toBeGreaterThan(0);
+
+    for (const booking of db.bookings) {
+      const res = await settle(repo.getBookingById(booking.id));
+      expect(z.safeParse(BookingDetailsSchema, res.data).error?.issues).toBeUndefined();
+    }
   });
 });

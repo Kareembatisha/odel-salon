@@ -1,9 +1,11 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import { Observable } from "rxjs";
+import * as z from "zod/mini";
 
 import { environment } from "@env/environment";
 import { ApiResponse } from "@shared/model/api_response.model";
+import { checkData } from "@shared/utils/check-data";
 import {
   CreatePackagePayload,
   DeletePackagesRequest,
@@ -12,6 +14,7 @@ import {
   PackagesQuery,
   UpdatePackagePayload,
 } from "../model/package.model";
+import { PackageDetailsSchema, PackageListItemSchema } from "../model/package.schema";
 import { buildPackagesParams } from "../utils/package-query";
 import { IPackageRepository } from "./package.repository";
 
@@ -30,14 +33,16 @@ export class PackageApiRepository implements IPackageRepository {
 
   /** Packages of one branch; `meta.additionalData` holds the summary counts. */
   getPackages(query: PackagesQuery): Observable<ApiResponse<PackageListItem[]>> {
-    return this.http.get<ApiResponse<PackageListItem[]>>(this.url, {
-      params: buildPackagesParams(query),
-    });
+    return this.http
+      .get<ApiResponse<unknown>>(this.url, { params: buildPackagesParams(query) })
+      .pipe(checkData(z.array(PackageListItemSchema), "packages"));
   }
 
   /** Single package (adds the branch name and `createdAt` / `updatedAt`); a missing one answers `404`. */
   getPackageById(id: number): Observable<ApiResponse<PackageDetails>> {
-    return this.http.get<ApiResponse<PackageDetails>>(`${this.url}/${id}`);
+    return this.http
+      .get<ApiResponse<unknown>>(`${this.url}/${id}`)
+      .pipe(checkData(PackageDetailsSchema, "package details"));
   }
 
   /** Create a package (always active) and return its new id. */

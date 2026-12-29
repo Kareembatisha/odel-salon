@@ -6,6 +6,15 @@
  * 30 min and cost 120 EGP in one branch and cost 110 EGP in another. All prices are EGP.
  */
 
+import type * as z from "zod/mini";
+
+import type {
+  ServiceBranchPricingSchema,
+  ServiceDetailsSchema,
+  ServiceListItemSchema,
+  ServicePricingSchema,
+} from "./service.schema";
+
 // ============================================================
 // Read models
 // ============================================================
@@ -15,23 +24,10 @@
  * When `isPriced` is false the service has no prices in this branch yet (e.g. the
  * branch was added after the service) and every other value is null / false.
  */
-export interface ServicePricing {
-  isPriced: boolean;
-  durationMinutes: number | null;
-  regularPrice: number | null;
-  vipPrice: number | null;
-  isHomeAvailable: boolean;
-  homePrice: number | null;
-  isActive: boolean;
-}
+export type ServicePricing = z.infer<typeof ServicePricingSchema>;
 
 /** GET /services → data[] (the price table of ONE branch). */
-export interface ServiceListItem {
-  id: number;
-  nameAr: string;
-  nameEn: string;
-  pricing: ServicePricing;
-}
+export type ServiceListItem = z.infer<typeof ServiceListItemSchema>;
 
 /**
  * A service that can be bundled into a package or an offer: one ACTIVE service priced in the
@@ -77,32 +73,10 @@ export interface ServicesQuery {
 }
 
 /** One branch of GET /services/{id} → `branches`. Lists EVERY branch, priced or not. */
-export interface ServiceBranchPricing {
-  branchId: number;
-  branchNameAr: string;
-  branchNameEn: string;
-  /** Which booking types the branch currently offers (highlights the prices in use). */
-  branchAllowsRegular: boolean;
-  branchAllowsVip: boolean;
-  branchAllowsHome: boolean;
-  isPriced: boolean;
-  durationMinutes: number | null;
-  regularPrice: number | null;
-  vipPrice: number | null;
-  isHomeAvailable: boolean;
-  homePrice: number | null;
-  isActive: boolean;
-}
+export type ServiceBranchPricing = z.infer<typeof ServiceBranchPricingSchema>;
 
 /** GET /services/{id}. `createdAt` / `updatedAt` are UTC ISO strings. */
-export interface ServiceDetails {
-  id: number;
-  nameAr: string;
-  nameEn: string;
-  createdAt: string;
-  updatedAt: string | null;
-  branches: ServiceBranchPricing[];
-}
+export type ServiceDetails = z.infer<typeof ServiceDetailsSchema>;
 
 // ============================================================
 // Write models
