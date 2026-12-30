@@ -10,9 +10,10 @@ import {
   ViewChildren,
   inject,
 } from "@angular/core";
+import { Location } from "@angular/common";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
-import { ActivatedRoute, Router } from "@angular/router";
+import { Router } from "@angular/router";
 import { TranslateModule } from "@ngx-translate/core";
 
 import { AuthService } from "../../service/auth.service";
@@ -44,7 +45,7 @@ export const OTP_LENGTH = 6;
 export class EmailVerification implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
   protected readonly authService = inject(AuthService);
@@ -71,7 +72,8 @@ export class EmailVerification implements OnInit, OnDestroy {
   private timer?: ReturnType<typeof setInterval>;
 
   ngOnInit(): void {
-    const email = this.route.snapshot.queryParamMap.get("email");
+    // Passed in the navigation state, never in the URL (it would stay in the browser history).
+    const email = (this.location.getState() as { email?: string } | null)?.email;
 
     // This screen only makes sense as a continuation of Forgot Password —
     // it needs the email that requested the code. A fake placeholder like
@@ -254,7 +256,7 @@ export class EmailVerification implements OnInit, OnDestroy {
         return;
       }
       this.router.navigate(["/create-new-password"], {
-        queryParams: { email: this.email, token: resetToken },
+        state: { email: this.email, token: resetToken },
       });
     });
   }

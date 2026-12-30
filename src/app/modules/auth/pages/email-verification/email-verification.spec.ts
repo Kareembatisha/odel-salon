@@ -1,7 +1,8 @@
+import { Location } from "@angular/common";
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormGroup } from "@angular/forms";
-import { ActivatedRoute, Router } from "@angular/router";
+import { Router } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -32,10 +33,7 @@ describe("EmailVerification", () => {
       providers: [
         { provide: AuthService, useValue: { verifyPasswordCode, forgotPassword, loading } },
         { provide: Router, useValue: { navigate } },
-        {
-          provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: { get: () => email } } },
-        },
+        { provide: Location, useValue: { getState: () => (email ? { email } : null) } },
       ],
     });
     TestBed.inject(TranslateService).use("en");
@@ -81,7 +79,7 @@ describe("EmailVerification", () => {
 
     expect(verifyPasswordCode).toHaveBeenCalledWith({ email: "sara@example.com", code: "123456" });
     expect(navigate).toHaveBeenCalledWith(["/create-new-password"], {
-      queryParams: { email: "sara@example.com", token: "reset-token" },
+      state: { email: "sara@example.com", token: "reset-token" },
     });
   });
 

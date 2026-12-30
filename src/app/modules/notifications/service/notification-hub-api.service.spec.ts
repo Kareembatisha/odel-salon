@@ -55,6 +55,14 @@ describe("NotificationHubApiService", () => {
     vi.useRealTimers();
   });
 
+  it("keeps the access token out of the console (no info-level connection logs)", () => {
+    const logging = vi.spyOn(signalR.HubConnectionBuilder.prototype, "configureLogging");
+
+    hub.connect(1);
+
+    expect(logging).toHaveBeenCalledWith(signalR.LogLevel.Warning);
+  });
+
   it("never stops reconnecting a dropped connection", () => {
     hub.connect(1);
     const policy = reconnect.mock.calls[0][0] as signalR.IRetryPolicy;

@@ -1,7 +1,8 @@
+import { Location } from "@angular/common";
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormGroup } from "@angular/forms";
-import { ActivatedRoute, Router } from "@angular/router";
+import { Router } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,7 +25,7 @@ describe("CreateNewPassword", () => {
   let navigate: ReturnType<typeof vi.fn>;
 
   function create(params: { email?: string | null; token?: string | null } = {}) {
-    const query: Record<string, string | null> = {
+    const state = {
       email: params.email === undefined ? "sara@example.com" : params.email,
       token: params.token === undefined ? "reset-token" : params.token,
     };
@@ -33,10 +34,7 @@ describe("CreateNewPassword", () => {
       providers: [
         { provide: AuthService, useValue: { resetPassword, loading: signal(false) } },
         { provide: Router, useValue: { navigate } },
-        {
-          provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: { get: (k: string) => query[k] } } },
-        },
+        { provide: Location, useValue: { getState: () => state } },
       ],
     });
     TestBed.inject(TranslateService).use("en");
@@ -55,12 +53,12 @@ describe("CreateNewPassword", () => {
     ["a blank email", { email: "" }],
     ["no token", { token: null }],
     ["a blank token", { token: "" }],
-  ])("sends the user back to forgot-password when the link has %s", (_n, params) => {
+  ])("sends the user back to forgot-password when the previous step passed %s", (_n, params) => {
     create(params);
     expect(navigate).toHaveBeenCalledWith(["/forget-password"]);
   });
 
-  it("stays on the page with a valid reset link", () => {
+  it("stays on the page with a valid reset context", () => {
     create();
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -77,7 +75,7 @@ describe("CreateNewPassword", () => {
     expect(resetPassword).not.toHaveBeenCalled();
   });
 
-  it("resets the password with the email and token from the link, then shows success", () => {
+  it("resets the password with the email and token from the previous step, then shows success", () => {
     const page = create();
     page.form.setValue({ password: STRONG, confirmPassword: STRONG });
     page.onSubmit();
