@@ -37,7 +37,7 @@ export class ForgetPassword {
     const { email } = this.form.getRawValue();
 
     this.authService.forgotPassword({ email }).subscribe((success) => {
-      if (success) this.router.navigate(["/email-verification"], { queryParams: { email } });
+      if (success) this.router.navigate(["/email-verification"], { state: { email } });
     });
   }
 

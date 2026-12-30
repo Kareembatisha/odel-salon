@@ -50,7 +50,7 @@ describe("ForgetPassword", () => {
 
     expect(forgotPassword).toHaveBeenCalledWith({ email: "sara@example.com" });
     expect(navigate).toHaveBeenCalledWith(["/email-verification"], {
-      queryParams: { email: "sara@example.com" },
+      state: { email: "sara@example.com" },
     });
   });
 

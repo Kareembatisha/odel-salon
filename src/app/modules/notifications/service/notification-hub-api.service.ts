@@ -90,6 +90,8 @@ export class NotificationHubApiService implements INotificationHub, OnDestroy {
       .withAutomaticReconnect({
         nextRetryDelayInMilliseconds: (context) => retryDelay(context.previousRetryCount),
       })
+      // The default level prints "WebSocket connected to …?access_token=…" to the console.
+      .configureLogging(signalR.LogLevel.Warning)
       .build();
 
     connection.on("NotificationCreated", (event: NotificationCreatedEvent) => {

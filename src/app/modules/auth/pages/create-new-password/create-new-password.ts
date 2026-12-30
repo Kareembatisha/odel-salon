@@ -1,7 +1,8 @@
+import { Location } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
-import { ActivatedRoute, Router } from "@angular/router";
+import { Router } from "@angular/router";
 import { TranslateModule } from "@ngx-translate/core";
 
 import { FloatLabelInput } from "@shared/components/float-label-input/float-label-input";
@@ -25,14 +26,18 @@ import { passwordMatchValidator } from "../../utils/auth-password.validators";
 export class CreateNewPassword {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
   protected readonly authService = inject(AuthService);
 
   protected readonly loading = this.authService.loading;
 
-  /** Carried over from the email-verification step via query params. */
-  private readonly email = this.route.snapshot.queryParamMap.get("email") ?? "";
-  private readonly resetToken = this.route.snapshot.queryParamMap.get("token") ?? "";
+  /**
+   * Carried over from the email-verification step in the navigation state — the reset token must
+   * not be in the URL, where it would stay in the browser history. A reload keeps the state.
+   */
+  private readonly context = this.location.getState() as { email?: string; token?: string } | null;
+  private readonly email = this.context?.email ?? "";
+  private readonly resetToken = this.context?.token ?? "";
 
   constructor() {
     // This page must never present a working-looking reset form when it

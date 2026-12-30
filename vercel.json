@@ -1,7 +1,7 @@
 {
   "buildCommand": "npm run build && npm run check:prod-bundle",
   "outputDirectory": "dist/odel-salon-admin/browser",
-  "installCommand": "npm install",
+  "installCommand": "npm ci",
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
   "headers": [
     {

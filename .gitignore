@@ -8,3 +8,6 @@ dist/
 # local-only
 odel.zip
 .claude/
+
+# Local hand-over notes and exports: never publish them
+handover-docs/
