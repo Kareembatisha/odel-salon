@@ -4,8 +4,7 @@ import {
   HostListener,
   computed,
   inject,
-  signal,
-} from "@angular/core";
+  signal, ElementRef } from "@angular/core";
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { TranslateModule } from "@ngx-translate/core";
@@ -91,6 +90,7 @@ export class BranchesForm implements HasUnsavedChanges {
   private readonly branchesService = inject(BranchesService);
   private readonly breadcrumbs = inject(BreadcrumbService);
   private readonly language = inject(LanguageService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // Page State
   private branchId: number | null = null;
@@ -214,6 +214,7 @@ export class BranchesForm implements HasUnsavedChanges {
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.showFirstError();
       return;
     }
 
@@ -239,6 +240,17 @@ export class BranchesForm implements HasUnsavedChanges {
         this.form.markAsPristine();
         this.router.navigate([LIST_ROUTE, id]);
       }
+    });
+  }
+
+  /** The first wrong field may be off screen: bring it up, so pressing Save never looks dead. */
+  private showFirstError(): void {
+    setTimeout(() => {
+      const first = this.host.nativeElement.querySelector<HTMLElement>(
+        "app-float-label-input.ng-invalid, .booking-types.ng-invalid, .day.ng-invalid",
+      );
+      first?.scrollIntoView?.({ block: "center" });
+      first?.querySelector<HTMLElement>("input")?.focus({ preventScroll: true });
     });
   }
 

@@ -115,6 +115,16 @@ describe("AuthService", () => {
       expect(localStorage.getItem(ROLE)).toBeNull();
     });
 
+    it("only warns about a stored user of the wrong shape (stays signed in)", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      localStorage.setItem(ACCESS, "t");
+      localStorage.setItem(USER, JSON.stringify({ id: 7, fullName: "Sara" }));
+
+      const s = service();
+      expect(s.isAuthenticated()).toBe(true);
+      expect(warn).toHaveBeenCalledWith("[shape] stored user → email: expected string");
+    });
+
     it("tolerates corrupted permissions (keeps none)", () => {
       localStorage.setItem(ACCESS, "t");
       localStorage.setItem(USER, JSON.stringify(user));
@@ -214,6 +224,19 @@ describe("AuthService", () => {
   });
 
   describe("refreshToken", () => {
+    it("tells an unreachable server apart from a refused session", async () => {
+      localStorage.setItem(REFRESH, "ref-1");
+      const s = service();
+
+      repo.refreshToken.mockReturnValue(throwError(() => ({ status: 0 })));
+      await firstValueFrom(s.refreshToken());
+      expect(s.refreshUnreachable).toBe(true);
+
+      repo.refreshToken.mockReturnValue(throwError(() => ({ status: 401 })));
+      await firstValueFrom(s.refreshToken());
+      expect(s.refreshUnreachable).toBe(false);
+    });
+
     it("fails without a stored refresh token", async () => {
       const s = service();
       expect(await firstValueFrom(s.refreshToken())).toBe(false);

@@ -586,13 +586,6 @@
   .main {
     grid-template-columns: minmax(0, 1fr);
   }
-  // Below a wide screen the day's summary comes before the board.
-  .today {
-    order: 1;
-  }
-  .board {
-    order: 2;
-  }
 }
 
 @media (max-width: v.$bp-md) {

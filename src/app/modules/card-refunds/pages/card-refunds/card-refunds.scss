@@ -114,7 +114,7 @@ a.number:focus-visible {
   gap: v.$space-2;
 }
 
-// The amount plus a quiet flag for why it failed: a hover away, not a whole column.
+// The amount, flagged, with why it failed under it.
 .amount-cell {
   display: inline-flex;
   align-items: center;
@@ -122,7 +122,12 @@ a.number:focus-visible {
 }
 .failure-flag {
   color: v.$danger-text;
-  cursor: help;
+}
+.failure-text {
+  display: block;
+  color: v.$danger-text;
+  font-size: v.$text-xs;
+  white-space: normal;
 }
 
 // ── Card layout (narrow viewport) ─────────────────────

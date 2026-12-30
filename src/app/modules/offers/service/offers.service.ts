@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
+import { defaultBranch, readLastBranch, writeLastBranch } from "@shared/utils/branch-choice.util";
 import { Observable, Subscription, catchError, finalize, map, of, tap } from "rxjs";
 
 import { NotificationService } from "@core/services/notification.service";
@@ -176,6 +177,7 @@ export class OffersService {
     if (branchId === this._branchId()) return;
 
     this._branchId.set(branchId);
+    writeLastBranch(branchId);
     this._query.update((q) => ({ ...q, pageNumber: 1 }));
     this._offers.set([]);
     this._meta.set(null);
@@ -269,10 +271,13 @@ export class OffersService {
 
   private ensureBranchAndLoad(): void {
     const options = this._branches();
-    const stillThere = options.some((b) => b.id === this._branchId());
+    // The branch picked last on any one-branch page wins over the one this page remembers.
+    const stored = readLastBranch();
+    const wanted = options.some((b) => b.id === stored) ? stored : this._branchId();
+    const known = options.some((b) => b.id === wanted);
 
-    if (!stillThere) {
-      this._branchId.set(options[0]?.id ?? null);
+    if (!known || wanted !== this._branchId()) {
+      this._branchId.set(known ? wanted : (defaultBranch(options)?.id ?? null));
       this._query.update((q) => ({ ...q, pageNumber: 1 }));
       this._offers.set([]);
       this._meta.set(null);

@@ -5,7 +5,9 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from "@angular/core";
+import { formatCount } from "@shared/utils/price.util";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { forkJoin } from "rxjs";
@@ -174,6 +176,9 @@ export class PackagesList implements OnInit {
   /** Bumped on every open / close so a slow response for a drawer that was closed or replaced is dropped. */
   private drawerToken = 0;
 
+  private readonly drawerForm = viewChild(PackageForm);
+  protected readonly drawerDirty = (): boolean => this.drawerForm()?.isDirty() ?? false;
+
   // ── Delete ───────────────────────────────────────────
   protected readonly pendingDelete = signal<PackageListItem | null>(null);
   protected readonly deleteName = computed(() => {
@@ -286,7 +291,28 @@ export class PackagesList implements OnInit {
    */
   protected toggle(pkg: PackageListItem): void {
     if (!this.canEdit() || this.saving()) return;
+    if (pkg.isActive) {
+      this.pendingOff.set(pkg);
+      return;
+    }
     this.packagesService.toggleStatus(pkg.id).subscribe();
+  }
+
+  /** Turning a package off hides it from customers, so it asks first. */
+  protected readonly pendingOff = signal<PackageListItem | null>(null);
+  protected readonly offName = computed(() => {
+    const pkg = this.pendingOff();
+    return pkg ? pickName(pkg.nameAr, pkg.nameEn, this.language.currentLang()) : "";
+  });
+
+  protected confirmOff(): void {
+    const pkg = this.pendingOff();
+    if (!pkg || this.saving()) return;
+    this.packagesService.toggleStatus(pkg.id).subscribe((ok) => ok && this.pendingOff.set(null));
+  }
+
+  protected count(value: number): string {
+    return formatCount(value, this.language.currentLang());
   }
 
   // ── Delete ───────────────────────────────────────────

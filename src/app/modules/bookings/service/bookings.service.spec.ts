@@ -14,6 +14,7 @@ import {
   PaymentMethod,
 } from "../model/booking.model";
 import { BOOKING_REPOSITORY } from "../repository/booking.repository";
+import { OverviewCountersService } from "../../dashboard/service/overview-counters.service";
 import { BOOKINGS_PAGE_SIZE, BookingsService } from "./bookings.service";
 
 function item(id: number): BookingListItem {
@@ -88,6 +89,7 @@ describe("BookingsService", () => {
   const settle = () => Promise.resolve();
 
   beforeEach(() => {
+    localStorage.removeItem("odl.lastBranchId");
     bookings = new FakeBookingRepo();
     barbers = new FakeBarberRepo();
     // The Branches API lists newest first.
@@ -98,6 +100,7 @@ describe("BookingsService", () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: BOOKING_REPOSITORY, useValue: bookings },
+        { provide: OverviewCountersService, useValue: { setBranch: vi.fn() } },
         { provide: BARBER_REPOSITORY, useValue: barbers },
         { provide: BranchesService, useValue: { loadOptions: () => of(branchList) } },
       ],
@@ -106,6 +109,25 @@ describe("BookingsService", () => {
   });
 
   describe("initialize", () => {
+    it("opens on the branch shown before the reload", () => {
+      localStorage.setItem("odl.lastBranchId", "2");
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: OverviewCountersService, useValue: { setBranch: vi.fn() } },
+          { provide: BOOKING_REPOSITORY, useValue: bookings },
+          { provide: BARBER_REPOSITORY, useValue: barbers },
+          { provide: BranchesService, useValue: { loadOptions: () => of(branchList) } },
+        ],
+      });
+      const reloaded = TestBed.inject(BookingsService);
+
+      reloaded.initialize();
+
+      expect(reloaded.branchId()).toBe(2);
+      expect(TestBed.inject(OverviewCountersService).setBranch).toHaveBeenCalledWith(2);
+    });
+
     it("lists the branches oldest first and opens the first one", () => {
       service.initialize();
 

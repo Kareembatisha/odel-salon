@@ -1,3 +1,4 @@
+import { toWesternDigits } from "@shared/utils/digits.util";
 import { BARBER_PHONE_PATTERN } from "../model/barber.model";
 
 /**
@@ -9,7 +10,7 @@ import { BARBER_PHONE_PATTERN } from "../model/barber.model";
  * unchanged so the validator can reject it.
  */
 export function normalizeEgyptianPhone(input: string): string {
-  const raw = (input ?? "").trim();
+  const raw = toWesternDigits(input ?? "").trim();
   const digits = raw.replace(/\D/g, "");
 
   if (digits.startsWith("0020")) return `+${digits.slice(2)}`; // 00201… → +201…

@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  linkedSignal,
+  output,
+} from "@angular/core";
+
+import { toWesternDigits } from "@shared/utils/digits.util";
 
 /**
  * Compact search box for list toolbars. Emits `search` after the user stops
@@ -33,24 +41,36 @@ export class SearchInputComponent {
   clearLabel = input<string>("Clear");
   debounceMs = input<number>(350);
   search = output<string>();
+  /** The term the list is filtered by; the box follows it, so clearing filters empties it. */
+  term = input<string>("");
 
-  protected readonly value = signal("");
+  protected readonly value = linkedSignal<string, string>({
+    source: this.term,
+    // Keep what was typed (spaces, Arabic digits) while it still means the same search.
+    computation: (term, previous) =>
+      previous && toWesternDigits(previous.value.trim()) === term ? previous.value : term,
+  });
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   protected onInput(event: Event): void {
     const v = (event.target as HTMLInputElement).value;
     this.value.set(v);
     if (this.timer) clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.search.emit(v.trim()), this.debounceMs());
+    this.timer = setTimeout(() => this.emit(v), this.debounceMs());
   }
 
   protected flush(): void {
     if (this.timer) clearTimeout(this.timer);
-    this.search.emit(this.value().trim());
+    this.emit(this.value());
   }
 
   protected clear(): void {
     this.value.set("");
     this.flush();
+  }
+
+  /** Arabic digits are searched as Western ones; the box keeps what was typed. */
+  private emit(text: string): void {
+    this.search.emit(toWesternDigits(text.trim()));
   }
 }

@@ -4,8 +4,8 @@ import {
   OnInit,
   computed,
   inject,
-  signal,
-} from "@angular/core";
+  signal, viewChild } from "@angular/core";
+import { formatCount } from "@shared/utils/price.util";
 import { ActivatedRoute } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -174,6 +174,12 @@ export class ChairsList implements OnInit {
   private drawerToken = 0;
 
   // ── Confirmations ────────────────────────────────────
+  /** Turning a chair off takes it out of booking, so it asks first. */
+  protected readonly pendingOff = signal<ChairListItem | null>(null);
+
+  private readonly chairForm = viewChild(ChairForm);
+  protected readonly drawerDirty = (): boolean => this.chairForm()?.isDirty() ?? false;
+
   protected readonly pendingDelete = signal<ChairListItem | null>(null);
 
   protected readonly pendingTypeChange = signal<ChairListItem | null>(null);
@@ -294,7 +300,21 @@ export class ChairsList implements OnInit {
   /** The service toasts the result and reloads (the switch is controlled, so a refused 409 simply stays put). */
   protected toggle(chair: ChairListItem): void {
     if (!this.canToggle() || this.saving()) return;
+    if (chair.isActive) {
+      this.pendingOff.set(chair);
+      return;
+    }
     this.chairsService.toggleStatus(chair.id).subscribe();
+  }
+
+  protected confirmOff(): void {
+    const chair = this.pendingOff();
+    if (!chair || this.saving()) return;
+    this.chairsService.toggleStatus(chair.id).subscribe((ok) => ok && this.pendingOff.set(null));
+  }
+
+  protected count(value: number): string {
+    return formatCount(value, this.language.currentLang());
   }
 
   // ── Change type ──────────────────────────────────────

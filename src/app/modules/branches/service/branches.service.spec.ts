@@ -366,7 +366,7 @@ describe("BranchesService", () => {
     });
   });
   describe("loadOptions", () => {
-    it("returns id + names for every branch, requesting the max page size", () => {
+    it("returns id, names and visibility for every branch, requesting the max page size", () => {
       let options: unknown;
       service.loadOptions().subscribe((o) => (options = o));
       expect(repo.calls[repo.calls.length - 1]).toEqual({ pageNumber: 1, pageSize: 100 });
@@ -375,9 +375,22 @@ describe("BranchesService", () => {
       repo.last.complete();
 
       expect(options).toEqual([
-        { id: 2, nameAr: "فرع 2", nameEn: "Branch 2" },
-        { id: 1, nameAr: "فرع 1", nameEn: "Branch 1" },
+        { id: 1, nameAr: "فرع 1", nameEn: "Branch 1", isVisible: branch(1).isVisible },
+        { id: 2, nameAr: "فرع 2", nameEn: "Branch 2", isVisible: branch(2).isVisible },
       ]);
+    });
+
+    it("asks again after a branch is shown or hidden", () => {
+      service.loadOptions().subscribe();
+      repo.last.next(response([branch(1)]));
+      repo.last.complete();
+      const asked = repo.calls.length;
+
+      service.toggleStatus(1).subscribe();
+      service.loadOptions().subscribe();
+
+      // one for the list's reload, one for the options
+      expect(repo.calls.length).toBe(asked + 2);
     });
 
     it("does not touch the list screen state", () => {

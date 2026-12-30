@@ -1,7 +1,23 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
-import { NgTemplateOutlet } from "@angular/common";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { DOCUMENT, NgTemplateOutlet } from "@angular/common";
 import { ActivatedRoute, Params, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
+import { filter, fromEvent, map, merge } from "rxjs";
+
+import {
+  NotificationCreatedEvent,
+  NotificationType,
+} from "@modules/notifications/model/notification.model";
+import { NOTIFICATION_HUB } from "@modules/notifications/service/notification-hub";
+import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
 
 import { PERMISSIONS } from "@core/auth/permissions";
 import { LanguageService } from "@core/services/language.service";
@@ -23,6 +39,7 @@ import { AuthService } from "../../../auth/service/auth.service";
 import { BranchesService } from "../../../branches/service/branches.service";
 import { localizedName } from "@shared/utils/localized-name.util";
 import { formatSalonDate } from "@shared/utils/salon-date.util";
+import { defaultBranch, readLastBranch, writeLastBranch } from "@shared/utils/branch-choice.util";
 
 import { HoursChartComponent } from "../../components/hours-chart/hours-chart.component";
 import {
@@ -49,7 +66,23 @@ import { count, hourLabel, money, percent, rating, signedPercent } from "@shared
 /** Shown instead of a real amount while "hide money" is on. Not a number, so odlCountUp leaves it as-is. */
 const MONEY_MASK = "•••";
 const MONEY_HIDDEN_KEY = "odl.overview.hideMoney";
-const BRANCH_KEY = "odl.overview.branchId";
+/** "Start session" opens this long before the booked time. */
+const START_WINDOW_MS = 15 * 60_000;
+
+/** The alerts that change what this page shows. */
+const OVERVIEW_ALERTS: ReadonlySet<NotificationType> = new Set([
+  NotificationType.NewBooking,
+  NotificationType.BookingCancelledByCustomer,
+  NotificationType.CardRefundFailed,
+]);
+
+/** The Start / End the person pressed, waiting for them to confirm it. */
+interface PendingSession {
+  action: "start" | "end";
+  id: number;
+  number: string;
+  customer: string;
+}
 
 /**
  * Overview (`/main/overview`) — today's picture of ONE branch, read from `GET /overview`.
@@ -58,7 +91,8 @@ const BRANCH_KEY = "odl.overview.branchId";
  * now (a board with one row per barber: session in progress, next booking, Start / End), how today
  * is going (revenue, sessions bar, a few health figures, capacity) and the day's rhythm (bookings
  * by hour). Every figure is a field of the response; a missing one shows "—" rather than 0. Times
- * are salon-local and shown as sent. The person refreshes it themselves with the reload button.
+ * are salon-local and shown as sent. It reads again on a booking alert of the shown branch, after
+ * the live feed reconnects and when the tab comes back; the reload button does it on demand.
  */
 @Component({
   selector: "app-overview",
@@ -76,6 +110,7 @@ const BRANCH_KEY = "odl.overview.branchId";
     SkeletonComponent,
     HoursChartComponent,
     CountUpDirective,
+    ConfirmModalComponent,
   ],
   templateUrl: "./overview.html",
   styleUrl: "./overview.scss",
@@ -89,6 +124,9 @@ export class Overview {
   private readonly language = inject(LanguageService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly hub = inject(NOTIFICATION_HUB);
+  private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly overview = this.dashboard.overview;
   protected readonly loading = this.dashboard.loading;
@@ -96,7 +134,9 @@ export class Overview {
   protected readonly busyIds = this.dashboard.busyIds;
   protected readonly branchId = this.dashboard.branchId;
 
-  private readonly branches = signal<Array<{ id: number; nameAr: string; nameEn: string }>>([]);
+  private readonly branches = signal<
+    Array<{ id: number; nameAr: string; nameEn: string; isVisible?: boolean }>
+  >([]);
   protected readonly branchesLoading = signal(true);
   protected readonly skeletons = [1, 2, 3, 4];
 
@@ -147,27 +187,42 @@ export class Overview {
       this.branches.set(list);
       this.branchesLoading.set(false);
       // The first of these that still exists: the branch the address asks for, the one picked
-      // earlier in this session, the one picked last on this device; otherwise the first.
+      // last on this device (here or on another page), the one shown earlier; else the default.
       const wanted = [
         Number(this.route.snapshot.queryParamMap.get("branchId")),
+        readLastBranch(),
         this.dashboard.branchId(),
-        this.readBranch(),
       ];
       const found = wanted.map((id) => list.find((b) => b.id === id)).find((b) => !!b);
-      const branch = found ?? list[0];
+      const branch = found ?? defaultBranch(list);
       if (branch) this.dashboard.selectBranch(branch.id);
     });
+    this.stayCurrent();
   }
 
-  private readBranch(): number | null {
-    if (typeof localStorage === "undefined") return null;
-    return Number(localStorage.getItem(BRANCH_KEY)) || null;
+  /** Refresh when something happened that this page may not have seen. */
+  private stayCurrent(): void {
+    merge(
+      this.hub.notificationCreated$.pipe(filter((event) => this.concernsBranch(event))),
+      this.hub.reconnected$,
+      fromEvent(this.document, "visibilitychange").pipe(
+        filter(() => this.document.visibilityState === "visible"),
+        map(() => undefined),
+      ),
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.reload());
+  }
+
+  private concernsBranch(event: NotificationCreatedEvent): boolean {
+    if (!OVERVIEW_ALERTS.has(event.type)) return false;
+    return event.branchId === null || event.branchId === this.branchId();
   }
 
   protected onBranch(value: string): void {
     if (value === "") return;
     this.dashboard.selectBranch(Number(value));
-    if (typeof localStorage !== "undefined") localStorage.setItem(BRANCH_KEY, value);
+    writeLastBranch(Number(value));
     // A branch in the address would win over this choice on the next reload.
     if (this.route.snapshot.queryParamMap.has("branchId")) {
       void this.router.navigate([], {
@@ -335,8 +390,22 @@ export class Overview {
       address: b.homeAddress,
       isLate: b.isLate,
       canStart: b.canStart,
+      readiness: this.readiness(b),
       link: this.bookingLink(b.bookingId),
     };
+  }
+
+  /** Why Start is off, when it is only too early: the time it opens. */
+  private readiness(b: OverviewNext): string {
+    if (b.canStart) return this.t("OVERVIEW.LIVE.READY");
+    // Salon wall-clock strings: read both as UTC so the browser's zone stays out of it.
+    const at = (value: string): number => Date.parse(`${value.slice(0, 19)}Z`);
+    const opens = at(b.startAt) - START_WINDOW_MS;
+    const now = this.overview()?.generatedAt;
+    if (b.isLate || !now || !(at(now) < opens)) return this.t("OVERVIEW.LIVE.NOT_READY");
+    return this.t("OVERVIEW.LIVE.STARTS_FROM", {
+      time: salonTime(new Date(opens).toISOString(), this.language.currentLang()),
+    });
   }
 
   private statusOf(status: OverviewBarberStatus): { label: string; variant: StatusBadgeVariant } {
@@ -404,12 +473,28 @@ export class Overview {
     return this.busyIds().includes(id);
   }
 
-  protected start(id: number): void {
-    this.dashboard.startSession(id).subscribe();
+  protected readonly pending = signal<PendingSession | null>(null);
+
+  protected ask(
+    action: PendingSession["action"],
+    job: { id: number; number: string; customer: string },
+  ): void {
+    this.pending.set({ action, id: job.id, number: job.number, customer: job.customer });
   }
 
-  protected end(id: number): void {
-    this.dashboard.endSession(id).subscribe();
+  protected confirmSession(): void {
+    const p = this.pending();
+    if (!p) return;
+    const request =
+      p.action === "start" ? this.dashboard.startSession(p.id) : this.dashboard.endSession(p.id);
+    request.subscribe(() => this.pending.set(null));
+  }
+
+  protected sessionMessage(): string {
+    const p = this.pending();
+    if (!p) return "";
+    const key = p.action === "start" ? "START_MESSAGE" : "END_MESSAGE";
+    return this.t(`BOOKINGS.DETAILS.${key}`, { number: p.number, name: p.customer });
   }
 
   // ── 3 · Today ────────────────────────────────────────

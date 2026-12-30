@@ -408,6 +408,18 @@ describe("ReviewsList", () => {
     });
   });
 
+  describe("a failed reload", () => {
+    it("says so above the reviews that are still on screen", async () => {
+      await setupWithRows(VIEW);
+      tabs()[1].click();
+      repo.pending.at(-1)!.error(new Error("down"));
+      await settle();
+
+      expect(el().querySelector(".stale")).not.toBeNull();
+      expect(cards().length).toBeGreaterThan(0);
+    });
+  });
+
   describe("permissions", () => {
     it("gives a view-only user no checkbox and no Hide or Show", async () => {
       await setupWithRows(VIEW, [review(1), hidden(2)]);
@@ -475,6 +487,9 @@ describe("ReviewsList", () => {
       await setupWithRows(EDIT, [hidden(2)]);
 
       cardButton(cards()[0], "pi-eye")!.click();
+      await settle();
+      expect(repo.shown).toEqual([]); // asks first
+      dialogConfirm().click();
       await settle();
 
       expect(repo.shown).toEqual([{ ids: [2] }]);
@@ -593,6 +608,8 @@ describe("ReviewsList", () => {
       await settle();
       bulkButton("pi-eye")!.click();
       await settle();
+      dialogConfirm().click();
+      await settle();
 
       expect(repo.shown).toEqual([{ ids: [2] }]);
     });
@@ -603,6 +620,8 @@ describe("ReviewsList", () => {
       await settle();
 
       bulkButton("pi-eye")!.click();
+      await settle();
+      dialogConfirm().click();
       await settle();
 
       expect(repo.shown).toEqual([{ ids: [1, 2] }]);

@@ -123,6 +123,10 @@ export class CopyPricesForm implements OnInit {
     });
   }
 
+  isDirty(): boolean {
+    return this.form.dirty;
+  }
+
   protected submit(): void {
     if (this.saving()) return;
     if (this.form.invalid || !this.canSubmit()) {

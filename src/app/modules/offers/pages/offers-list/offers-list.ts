@@ -10,6 +10,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from "@angular/core";
 import { isOfferStopped } from "../../utils/offer-labels.util";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
@@ -205,6 +206,9 @@ export class OffersList implements OnInit {
 
   /** Bumped on every open / close so a slow response for a drawer that was closed or replaced is dropped. */
   private drawerToken = 0;
+
+  private readonly drawerForm = viewChild(OfferForm);
+  protected readonly drawerDirty = (): boolean => this.drawerForm()?.isDirty() ?? false;
 
   // ── Delete ───────────────────────────────────────────
   protected readonly pendingDelete = signal<OfferListItem | null>(null);

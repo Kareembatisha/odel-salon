@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
+import { ActivatedRoute, provideRouter } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 import { Observable, Subject, of, throwError } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +16,7 @@ import {
   FailedCardRefundsQuery,
 } from "../../model/card-refund.model";
 import { CARD_REFUND_REPOSITORY } from "../../repository/card-refund.repository";
+import { AuthService } from "../../../auth/service/auth.service";
 import { CardRefundsPage } from "./card-refunds";
 
 const plain = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
@@ -107,6 +108,7 @@ describe("CardRefundsPage", () => {
   let fixture: ComponentFixture<CardRefundsPage>;
   let branches: Array<{ id: number; nameAr: string; nameEn: string }>;
   let success: ReturnType<typeof vi.fn>;
+  let canManage: boolean;
 
   const el = () => fixture.nativeElement as HTMLElement;
   const text = () => plain(el().textContent);
@@ -150,11 +152,13 @@ describe("CardRefundsPage", () => {
       { id: 1, nameAr: "فرع أ", nameEn: "Branch A" },
     ];
     success = vi.fn();
+    canManage = true;
     TestBed.configureTestingModule({
       imports: [CardRefundsPage, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
         { provide: CARD_REFUND_REPOSITORY, useValue: repo },
+        { provide: AuthService, useValue: { hasPermission: () => canManage } },
         { provide: BranchesService, useValue: { loadOptions: () => of(branches) } },
         { provide: NotificationService, useValue: { success, warning: vi.fn() } },
       ],
@@ -213,9 +217,10 @@ describe("CardRefundsPage", () => {
       expect(plain(row0.textContent)).toContain("Omar Fawzy");
       expect(plain(row0.textContent)).toContain("Visa");
       expect(plain(row0.textContent)).toContain("4242");
-      // The failure reason is a hover flag beside the amount, not its own column.
-      const flag = row0.querySelector<HTMLElement>(".failure-flag")!;
-      expect(flag.title).toContain("Paymob refused the refund");
+      // The failure reason is written under the amount, not in its own column.
+      expect(plain(row0.querySelector(".failure-text")?.textContent)).toContain(
+        "Paymob refused the refund",
+      );
     });
 
     it("links to the booking only when canOpenBooking is true", async () => {
@@ -236,9 +241,27 @@ describe("CardRefundsPage", () => {
       await open(envelope([row(1, { amount: 144 }), row(2, { amount: 100 })]));
       expect(text()).toContain("Cases: 2");
     });
+
+    it("has no owed banner at zero, and a quiet branch doesn't claim every refund went through", async () => {
+      await open(envelope([]));
+      expect(text()).not.toContain("Cases:");
+
+      branchSelect().value = "2";
+      branchSelect().dispatchEvent(new Event("change"));
+      await settle();
+
+      expect(text()).toContain(en.CARD_REFUNDS.NO_RESULTS_TITLE);
+    });
   });
 
   describe("branch filter", () => {
+    it("opens on the branch a link asks for", async () => {
+      vi.spyOn(TestBed.inject(ActivatedRoute).snapshot.queryParamMap, "get").mockReturnValue("2");
+      await open(envelope([row(1)]));
+
+      expect(repo.last.branchId).toBe(2);
+    });
+
     it("narrows the list to the chosen branch", async () => {
       await open(envelope([row(1)]));
 
@@ -268,6 +291,15 @@ describe("CardRefundsPage", () => {
   });
 
   describe("retry", () => {
+    it("shows no refund buttons without Booking.Manage", async () => {
+      canManage = false;
+      await open(envelope([row(1)]));
+
+      expect(dataRows().length).toBeGreaterThan(0);
+      expect(retryButtons()).toEqual([]);
+      expect(markButtons()).toEqual([]);
+    });
+
     it("asks for confirmation, then retries via the repository", async () => {
       await open(envelope([row(42, { bookingNumber: "OD-000442" })]));
 

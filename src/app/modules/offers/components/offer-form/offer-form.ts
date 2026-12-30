@@ -203,6 +203,12 @@ export class OfferForm implements OnInit {
   protected readonly hasSelection = computed(() => this.selected().length > 0);
 
   /** Earliest pickable start date: today for a new offer; unrestricted when editing. */
+  /** Editing only: an end date before today ends the offer the moment it is saved. */
+  protected readonly endsNow = computed(() => {
+    const end = this.values().endDate ?? "";
+    return this.mode() === "edit" && isValidDate(end) && end < this.today;
+  });
+
   protected readonly startMin = computed(() => (this.mode() === "create" ? this.today : ""));
 
   /** Earliest pickable end date: the start date, once it is a real date. */
@@ -248,6 +254,11 @@ export class OfferForm implements OnInit {
   }
 
   ngOnInit(): void {
+    this.fillForm();
+    this.initialSelection = this.selectionKey();
+  }
+
+  private fillForm(): void {
     this.pickedBranchId.set(this.branchId());
 
     const dup = this.duplicateFrom();
@@ -286,6 +297,21 @@ export class OfferForm implements OnInit {
   }
 
   // ── Interaction ──────────────────────────────────────
+  private initialSelection = "";
+
+  private selectionKey(): string {
+    return [...this.selected()].sort((a, b) => a - b).join(",");
+  }
+
+  /** Something typed or picked that closing the drawer would throw away. */
+  isDirty(): boolean {
+    return (
+      this.form.dirty ||
+      this.selectionKey() !== this.initialSelection ||
+      this.bannerChanged()
+    );
+  }
+
   protected isSelected(id: number): boolean {
     return this.selected().includes(id);
   }

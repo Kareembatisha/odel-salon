@@ -8,25 +8,25 @@
  *   - service/auth.service.ts (business logic)
  *   - pages/*        (forms, view state)
  */
+import type * as z from "zod/mini";
+
+import type {
+  AuthTokensSchema,
+  AuthUserSchema,
+  LoginDataSchema,
+  RefreshDataSchema,
+} from "./auth.schema";
 
 // ── Shared ─────────────────────────────────────────────────────────────────
 
-export interface AuthUser {
-  id: number;
-  fullName: string;
-  email: string;
-  /**
-   * Returned by /login (null when the user has no photo). The Profile page
-   * keeps it — together with fullName/email — in sync with the header through
-   * AuthService.patchCurrentUser() after every successful profile update.
-   */
-  imageUrl?: string | null;
-}
+/**
+ * The signed-in user. `imageUrl` comes with /login (null when there is no photo).
+ * The Profile page keeps it — together with fullName/email — in sync with the
+ * header through AuthService.patchCurrentUser() after every profile update.
+ */
+export type AuthUser = z.infer<typeof AuthUserSchema>;
 
-export interface AuthTokens {
-  accessToken: string;
-  refreshToken: string;
-}
+export type AuthTokens = z.infer<typeof AuthTokensSchema>;
 
 // ── POST /login ─────────────────────────────────────────────────────
 
@@ -35,12 +35,7 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface LoginResponseData {
-  user: AuthUser;
-  tokens: AuthTokens;
-  role: string;
-  permissions: string[];
-}
+export type LoginResponseData = z.infer<typeof LoginDataSchema>;
 
 // ── POST /auth/logout ────────────────────────────────────────────────────
 
@@ -56,18 +51,12 @@ export interface RefreshTokenRequest {
   refreshToken: string;
 }
 
-export interface RefreshTokenResponseData {
-  accessToken: string;
-  // Backend may not rotate the refresh token on every call and returns
-  // null in that case -- the previously stored refresh token must be
-  // kept in that scenario, never overwritten with null.
-  refreshToken: string | null;
-  // Refresh now also returns the user's current role/permissions, so a
-  // permission change (e.g. a role edit) takes effect on the next silent
-  // refresh instead of requiring a full re-login.
-  role: string;
-  permissions: string[];
-}
+/**
+ * The backend may not rotate the refresh token on every call and returns null in
+ * that case — the stored one must then be kept, never overwritten with null.
+ * Role and permissions come back too, so a role edit applies on the next refresh.
+ */
+export type RefreshTokenResponseData = z.infer<typeof RefreshDataSchema>;
 
 // ── PATCH /auth/password/change ──────────────────────────────────────────
 

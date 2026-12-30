@@ -368,6 +368,9 @@ describe("BarbersList", () => {
 
       rowSwitch(rows()[0])!.click();
       await settle();
+      expect(repo.toggled).toEqual([]); // suspending asks first
+      el().querySelectorAll<HTMLButtonElement>("app-confirm-modal app-button button")[1].click();
+      await settle();
 
       expect(repo.toggled).toEqual([1]);
       expect(repo.calls.length).toBe(before + 1);
@@ -386,6 +389,8 @@ describe("BarbersList", () => {
 
       rowSwitch(rows()[0])!.click();
       await settle();
+      el().querySelectorAll<HTMLButtonElement>("app-confirm-modal app-button button")[1].click();
+      await settle();
 
       expect(repo.calls.length).toBe(before);
     });
@@ -395,6 +400,8 @@ describe("BarbersList", () => {
       repo.next = () => new Subject<ApiResponse<null>>();
 
       rowSwitch(rows()[0])!.click();
+      await settle();
+      el().querySelectorAll<HTMLButtonElement>("app-confirm-modal app-button button")[1].click();
       await settle();
 
       expect(rowSwitch(rows()[1])!.disabled).toBe(true);

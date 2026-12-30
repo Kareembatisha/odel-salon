@@ -71,13 +71,16 @@ export class CustomersService {
    * Called every time the page opens: resets the tab, search and paging (only the branch is kept),
    * loads the branch options once, drops a selected branch that is gone, and loads the customers.
    */
-  initialize(): void {
-    const q = this._query();
-    const wasFiltered =
-      q.pageNumber !== 1 || (q.tab ?? CustomerTab.All) !== CustomerTab.All || !!q.search;
-    this._query.set(this.freshQuery());
-    // Only then: an unfiltered list can stay on screen while it refreshes, instead of flashing empty.
-    if (wasFiltered) this._customers.set([]);
+  initialize(keep = false): void {
+    // `keep`: coming back from a profile, the list stays as it was left.
+    if (!keep) {
+      const q = this._query();
+      const wasFiltered =
+        q.pageNumber !== 1 || (q.tab ?? CustomerTab.All) !== CustomerTab.All || !!q.search;
+      this._query.set(this.freshQuery());
+      // Only then: an unfiltered list can stay on screen while it refreshes, instead of flashing empty.
+      if (wasFiltered) this._customers.set([]);
+    }
 
     // Asked on every visit: BranchesService caches the answer until a branch is added, edited or deleted.
     this._branchesLoading.set(true);

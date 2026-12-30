@@ -1,9 +1,11 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import { Observable } from "rxjs";
+import * as z from "zod/mini";
 
 import { environment } from "@env/environment";
 import { ApiResponse } from "@shared/model/api_response.model";
+import { checkData } from "@shared/utils/check-data";
 import {
   AdjustPricesRequest,
   CopyPricesRequest,
@@ -14,6 +16,7 @@ import {
   ServicesQuery,
   SetServiceStatusRequest,
 } from "../model/service.model";
+import { ServiceDetailsSchema, ServiceListItemSchema } from "../model/service.schema";
 import { buildServicesParams } from "../utils/service-query";
 import { IServiceRepository } from "./service.repository";
 
@@ -32,14 +35,16 @@ export class ServiceApiRepository implements IServiceRepository {
 
   /** Price table of one branch; `meta.additionalData` holds the summary counts. */
   getServices(query: ServicesQuery): Observable<ApiResponse<ServiceListItem[]>> {
-    return this.http.get<ApiResponse<ServiceListItem[]>>(this.url, {
-      params: buildServicesParams(query),
-    });
+    return this.http
+      .get<ApiResponse<unknown>>(this.url, { params: buildServicesParams(query) })
+      .pipe(checkData(z.array(ServiceListItemSchema), "services"));
   }
 
   /** Service + price in every branch; a missing service answers `404`. */
   getServiceById(id: number): Observable<ApiResponse<ServiceDetails>> {
-    return this.http.get<ApiResponse<ServiceDetails>>(`${this.url}/${id}`);
+    return this.http
+      .get<ApiResponse<unknown>>(`${this.url}/${id}`)
+      .pipe(checkData(ServiceDetailsSchema, "service details"));
   }
 
   /** Create a service with a price row for every branch → its new id. */

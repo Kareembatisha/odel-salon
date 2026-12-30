@@ -17,6 +17,7 @@
       #field
       class="fli__input"
       [type]="resolvedType()"
+      [attr.inputmode]="type() === 'number' ? 'decimal' : null"
       [value]="value()"
       [disabled]="isDisabled()"
       [autocomplete]="autocomplete()"

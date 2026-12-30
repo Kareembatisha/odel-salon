@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
-import { ActivatedRoute, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { PERMISSIONS } from "@core/auth/permissions";
@@ -42,6 +42,8 @@ import { ReviewsService } from "../../service/reviews.service";
 import { REVIEW_TABS, TAB_COUNT_KEY } from "../../utils/review-tabs.util";
 import { asUtcIso } from "@shared/utils/utc-iso.util";
 import { ReviewCard, ReviewReportView, ReviewTabKey } from "../../model/review-view.model";
+import { cameFrom } from "@shared/utils/came-from.util";
+import { formatCount } from "@shared/utils/price.util";
 
 const STARS_OPTIONS = [5, 4, 3, 2, 1];
 const TAB_PANEL = "reviews-panel";
@@ -94,6 +96,9 @@ const REASON_KEYS: Record<ReviewReportReason, string> = {
 })
 export class ReviewsList implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  /** Read while the page is being created: the navigation is over by the first render. */
+  private readonly fromDetails = cameFrom(this.router, /^\/main\/(bookings|customers)\/\d+(\?|$)/);
   private readonly reviews = inject(ReviewsService);
   private readonly branchesService = inject(BranchesService);
   private readonly auth = inject(AuthService);
@@ -213,15 +218,19 @@ export class ReviewsList implements OnInit {
   });
 
   ngOnInit(): void {
-    // Always start on "All" with no filters, even if the (root-provided) service remembers an earlier visit.
+    this.branchesService.loadOptions().subscribe((list) => this.branchList.set(list));
+    // Coming back from a booking or a customer, the list is as it was left; otherwise "All", unfiltered.
     this.selection.set([]);
+    if (this.fromDetails && this.meta() !== null) {
+      this.reviews.load();
+      return;
+    }
     const params = this.route.snapshot.queryParamMap;
     const branchId = Number(params.get("branchId"));
     this.reviews.initialize({
       branchId: Number.isInteger(branchId) && branchId > 0 ? branchId : undefined,
       lowRatingOnly: params.get("lowRatingOnly") === "true" ? true : undefined,
     });
-    this.branchesService.loadOptions().subscribe((list) => this.branchList.set(list));
   }
 
   // ── Tabs / filtering / paging ────────────────────────
@@ -300,10 +309,20 @@ export class ReviewsList implements OnInit {
     });
   }
 
-  protected show(ids: number[]): void {
-    if (!this.canEdit() || this.saving() || !ids.length) return;
+  /** The ids waiting for "show again" to be confirmed; empty = closed. */
+  protected readonly showTargets = signal<number[]>([]);
+
+  protected askShow(ids: number[]): void {
+    if (this.canEdit() && ids.length) this.showTargets.set(ids);
+  }
+
+  protected confirmShow(): void {
+    if (!this.canEdit() || this.saving()) return;
+    const ids = this.showTargets();
     this.reviews.show(ids).subscribe((ok) => {
-      if (ok) this.selection.update((sel) => sel.filter((id) => !ids.includes(id)));
+      if (!ok) return;
+      this.showTargets.set([]);
+      this.selection.update((sel) => sel.filter((id) => !ids.includes(id)));
     });
   }
 
@@ -351,6 +370,9 @@ export class ReviewsList implements OnInit {
       date: date(r.createdAt, true),
       barberName: r.barberName,
       barberRating: r.barberRating,
+      barberScore: formatCount(r.barberRating, lang),
+      branchScore: formatCount(r.branchRating, lang),
+      outOf: `/${formatCount(5, lang)}`,
       branchName: lang === "ar" ? r.branchNameAr : r.branchNameEn,
       branchRating: r.branchRating,
       barberStarsLabel: t("REVIEWS.STARS_LABEL", { rating: r.barberRating }),

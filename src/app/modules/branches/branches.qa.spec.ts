@@ -47,7 +47,8 @@ describe("Branches QA — field boundaries", () => {
     ["+201201102194", true],
     ["+201501102194", true],
     ["+201301102194", false], // 013 is not an Egyptian mobile prefix
-    ["01001102194", false], // local format, no +20
+    ["01001102194", true], // local format: sent as +20…
+    ["٠١٠٠١١٠٢١٩٤", true], // Arabic digits
     ["201001102194", false], // missing +
     ["+20100110219", false], // one digit short
     ["+2010011021945", false], // one digit long

@@ -70,7 +70,7 @@ export class BranchesService {
   private requestId = 0;
 
   /** Cached {@link loadOptions} result — cleared by any mutation that could change it. */
-  private optionsCache$: Observable<Array<Pick<BranchListItem, "id" | "nameAr" | "nameEn">>> | null =
+  private optionsCache$: Observable<Array<Pick<BranchListItem, "id" | "nameAr" | "nameEn" | "isVisible">>> | null =
     null;
 
   // ----------------------------------------------------------
@@ -160,12 +160,19 @@ export class BranchesService {
    * filter — before this cache, opening any of those pages re-fetched the full branches list
    * from scratch every time, even though it had just been read seconds earlier for another
    * page. `createBranch` / `updateBranch` / `remove` clear it since they can change what this
-   * returns; `toggleStatus` doesn't (it never changes a branch's id or name).
+   * returns; so does `toggleStatus`, as the options say which branches are visible.
    */
-  loadOptions(): Observable<Array<Pick<BranchListItem, "id" | "nameAr" | "nameEn">>> {
+  loadOptions(): Observable<
+    Array<Pick<BranchListItem, "id" | "nameAr" | "nameEn" | "isVisible">>
+  > {
     if (!this.optionsCache$) {
       this.optionsCache$ = this.repository.getBranches({ pageNumber: 1, pageSize: 100 }).pipe(
-        map((res) => (res.data ?? []).map((b) => ({ id: b.id, nameAr: b.nameAr, nameEn: b.nameEn }))),
+        map((res) =>
+          // Oldest first: every dropdown reads the same way (the list itself is newest first).
+          (res.data ?? [])
+            .map(({ id, nameAr, nameEn, isVisible }) => ({ id, nameAr, nameEn, isVisible }))
+            .sort((a, b) => a.id - b.id),
+        ),
         catchError(() => {
           // Don't cache a failure — an empty list would otherwise stick around (via
           // shareReplay) until a full page reload; the next caller gets a fresh try instead.
@@ -225,7 +232,11 @@ export class BranchesService {
   toggleStatus(id: number): Observable<boolean> {
     return this.mutate(this.repository.toggleBranchStatus(id), "BRANCHES.STATUS_UPDATED").pipe(
       map((res) => res !== null),
-      tap((ok) => ok && this.load()),
+      tap((ok) => {
+        if (!ok) return;
+        this.optionsCache$ = null; // the options carry `isVisible`
+        this.load();
+      }),
     );
   }
 

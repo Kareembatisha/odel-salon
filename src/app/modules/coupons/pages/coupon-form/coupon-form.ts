@@ -8,7 +8,10 @@ import {
   computed,
   inject,
   signal,
+  HostListener,
 } from "@angular/core";
+import { HasUnsavedChanges } from "@core/guards/unsaved-changes.guard";
+import { ConfirmModalComponent } from "@shared/components/confirm-modal/confirm-modal.component";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -98,6 +101,7 @@ const ERRORS: Record<string, Record<string, string>> = {
   selector: "app-coupon-form",
   standalone: true,
   imports: [
+    ConfirmModalComponent,
     ReactiveFormsModule,
     TranslateModule,
     PageHeaderComponent,
@@ -112,7 +116,27 @@ const ERRORS: Record<string, Record<string, string>> = {
   styleUrl: "./coupon-form.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CouponForm {
+export class CouponForm implements HasUnsavedChanges {
+  protected readonly leaveOpen = signal(false);
+  private leaveResolve: ((leave: boolean) => void) | null = null;
+
+  canLeave(): boolean | Promise<boolean> {
+    if (!this.form.dirty) return true;
+    this.leaveOpen.set(true);
+    return new Promise<boolean>((resolve) => (this.leaveResolve = resolve));
+  }
+
+  protected settleLeave(leave: boolean): void {
+    this.leaveOpen.set(false);
+    this.leaveResolve?.(leave);
+    this.leaveResolve = null;
+  }
+
+  @HostListener("window:beforeunload", ["$event"])
+  protected warnBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.form.dirty) event.preventDefault();
+  }
+
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -369,17 +393,22 @@ export class CouponForm {
 
     if (this.couponId !== null) {
       this.couponsService.updateCoupon(this.couponId, payload).subscribe((ok) => {
-        if (ok) void this.router.navigate([LIST_ROUTE]);
+        if (ok) this.leaveSaved();
       });
       return;
     }
 
     this.couponsService.createCoupon(payload).subscribe((id) => {
-      if (id !== null) void this.router.navigate([LIST_ROUTE]);
+      if (id !== null) this.leaveSaved();
     });
   }
 
   /** After the errors render, move focus to the first invalid field so keyboard / screen-reader users land on it. */
+  private leaveSaved(): void {
+    this.form.markAsPristine();
+    void this.router.navigate([LIST_ROUTE]);
+  }
+
   private focusFirstError(): void {
     afterNextRender(
       () =>

@@ -1,10 +1,13 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import { Observable } from "rxjs";
+import * as z from "zod/mini";
 
 import { environment } from "@env/environment";
 import { ApiResponse } from "@shared/model/api_response.model";
+import { checkData } from "@shared/utils/check-data";
 import { BookingDetails, BookingListItem, BookingsQuery } from "../model/booking.model";
+import { BookingDetailsSchema, BookingListItemSchema } from "../model/booking.schema";
 import { buildBookingsParams } from "../utils/booking-query";
 import { IBookingRepository } from "./booking.repository";
 
@@ -21,13 +24,15 @@ export class BookingApiRepository implements IBookingRepository {
   private readonly url = `${environment.apiUrl}/bookings`;
 
   getBookings(query: BookingsQuery): Observable<ApiResponse<BookingListItem[]>> {
-    return this.http.get<ApiResponse<BookingListItem[]>>(this.url, {
-      params: buildBookingsParams(query),
-    });
+    return this.http
+      .get<ApiResponse<unknown>>(this.url, { params: buildBookingsParams(query) })
+      .pipe(checkData(z.array(BookingListItemSchema), "bookings"));
   }
 
   getBookingById(id: number): Observable<ApiResponse<BookingDetails>> {
-    return this.http.get<ApiResponse<BookingDetails>>(`${this.url}/${id}`);
+    return this.http
+      .get<ApiResponse<unknown>>(`${this.url}/${id}`)
+      .pipe(checkData(BookingDetailsSchema, "booking details"));
   }
 
   startBooking(id: number): Observable<ApiResponse<null>> {

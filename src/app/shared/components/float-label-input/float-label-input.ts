@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
+import { toWesternDigits } from "../../utils/digits.util";
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
 import { TranslateModule } from "@ngx-translate/core";
 
@@ -65,9 +66,19 @@ export class FloatLabelInput implements ControlValueAccessor {
       this.type() === "time" ||
       this.type() === "date",
   );
-  protected resolvedType = computed<InputType>(() =>
-    this.type() === "password" && this.showPassword() ? "text" : this.type(),
-  );
+  /**
+   * A `number` field is drawn as text: the browser's own number box drops Arabic digits before
+   * anything can read them. The digits are converted on the way in instead.
+   */
+  protected resolvedType = computed<InputType>(() => {
+    if (this.type() === "number") return "text";
+    return this.type() === "password" && this.showPassword() ? "text" : this.type();
+  });
+
+  private western(raw: string): string {
+    if (this.type() === "number") return toWesternDigits(raw).replace("\u066b", ".");
+    return this.type() === "tel" ? toWesternDigits(raw) : raw;
+  }
 
   private _onChange: (v: string) => void = () => {};
   private _onTouched: () => void = () => {};
@@ -86,7 +97,9 @@ export class FloatLabelInput implements ControlValueAccessor {
   }
 
   protected onInput(e: Event): void {
-    const val = (e.target as HTMLInputElement).value;
+    const field = e.target as HTMLInputElement;
+    const val = this.western(field.value);
+    if (field.value !== val) field.value = val;
     this.value.set(val);
     this._onChange(val);
   }

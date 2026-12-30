@@ -1,7 +1,7 @@
 import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { environment } from "@env/environment";
 import { BookingStatus, BookingTab } from "../model/booking.model";
@@ -21,7 +21,36 @@ describe("BookingApiRepository", () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    vi.restoreAllMocks();
+  });
+
+  it("warns, naming the row and field, when a booking has the wrong shape", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const row = {
+      id: 1,
+      bookingNumber: "OD-000001",
+      startAt: "2026-11-13T12:00:00",
+      customer: { fullName: "Sara", phoneNumber: "+201000000000" },
+      items: [{ nameAr: "قص", nameEn: "Haircut" }],
+      barber: { fullName: "Omar" },
+      type: 0,
+      status: 1,
+      isInProgress: false,
+      payment: { method: 0, totalPrice: 100 },
+      refund: null,
+    };
+    let received: unknown;
+
+    repo.getBookings({ pageNumber: 1, pageSize: 20 }).subscribe((res) => (received = res.data));
+    http
+      .expectOne((r) => r.url === URL)
+      .flush({ status: true, data: [row, { ...row, status: 99 }] });
+
+    expect(received).toHaveLength(2);
+    expect(warn.mock.calls).toEqual([["[shape] bookings → 1.status: invalid_value"]]);
+  });
 
   it("GET /bookings with the query as params, statuses repeated", () => {
     repo

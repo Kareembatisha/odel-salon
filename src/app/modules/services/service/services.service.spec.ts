@@ -77,6 +77,7 @@ describe("ServicesService", () => {
   let service: ServicesService;
 
   beforeEach(() => {
+    localStorage.clear();
     repo = new FakeRepository();
     TestBed.configureTestingModule({
       providers: [
@@ -164,6 +165,26 @@ describe("ServicesService", () => {
     expect(repo.setStatus).toHaveBeenCalledWith(1, { branchIds: [3], isActive: false });
     expect(result).toBe(true);
     expect(repo.calls.length).toBe(before + 1);
+  });
+
+  describe("coming back and branch choice", () => {
+    it("keeps the search when coming back from a service's page", () => {
+      service.initialize();
+      service.setFilters({ search: "beard" });
+
+      service.initialize(true);
+
+      expect(service.query().search).toBe("beard");
+    });
+
+    it("opens on the branch picked last on another page", () => {
+      const last = BRANCHES[BRANCHES.length - 1].id;
+      localStorage.setItem("odl.lastBranchId", String(last));
+
+      service.initialize();
+
+      expect(service.branchId()).toBe(last);
+    });
   });
 
   describe("loadServiceOptions", () => {

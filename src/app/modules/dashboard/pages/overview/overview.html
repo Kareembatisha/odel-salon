@@ -69,7 +69,7 @@
     </ng-template>
 
     <div class="main odl-reveal">
-      <!-- 3 · Today (first on small screens) -->
+      <!-- 3 · Today (below the board on small screens) -->
       <aside class="today" [attr.aria-label]="'OVERVIEW.TODAY.TITLE' | translate">
         @if (revenue(); as r) {
           <article class="odl-card panel hero">
@@ -214,7 +214,7 @@
                         </span>
                       </div>
                       @if (canManage()) {
-                        <app-button variant="secondary" size="sm" [loading]="isBusy(s.id)" [disabled]="isBusy(s.id)" (clicked)="end(s.id)">{{ 'OVERVIEW.LIVE.END_SESSION' | translate }}</app-button>
+                        <app-button variant="secondary" size="sm" [loading]="isBusy(s.id)" [disabled]="isBusy(s.id)" (clicked)="ask('end', s)">{{ 'OVERVIEW.LIVE.END_SESSION' | translate }}</app-button>
                       }
                     </div>
                   }
@@ -231,11 +231,11 @@
                         <span class="job__sub">{{ n.items }} · {{ n.price }}@if (n.address) { · {{ n.address }} }</span>
                         <span class="job__sub">
                           @if (n.link; as l) { <a class="job__link u-num" dir="ltr" [routerLink]="l.path">{{ n.number }}</a> } @else { <span class="u-num" dir="ltr">{{ n.number }}</span> }
-                          · <span [class.ready]="n.canStart">{{ (n.canStart ? 'OVERVIEW.LIVE.READY' : 'OVERVIEW.LIVE.NOT_READY') | translate }}</span>
+                          · <span [class.ready]="n.canStart">{{ n.readiness }}</span>
                         </span>
                       </div>
                       @if (canManage()) {
-                        <app-button variant="secondary" size="sm" [loading]="isBusy(n.id)" [disabled]="!n.canStart || isBusy(n.id)" (clicked)="start(n.id)">{{ 'OVERVIEW.LIVE.START_SESSION' | translate }}</app-button>
+                        <app-button variant="secondary" size="sm" [loading]="isBusy(n.id)" [disabled]="!n.canStart || isBusy(n.id)" (clicked)="ask('start', n)">{{ 'OVERVIEW.LIVE.START_SESSION' | translate }}</app-button>
                       }
                     </div>
                   }
@@ -270,4 +270,16 @@
       }
     </section>
   }
+
+  <app-confirm-modal
+    [isOpen]="pending() !== null"
+    variant="primary"
+    [title]="(pending()?.action === 'start' ? 'BOOKINGS.DETAILS.START_TITLE' : 'BOOKINGS.DETAILS.END_TITLE') | translate"
+    [message]="sessionMessage()"
+    [confirmLabel]="(pending()?.action === 'start' ? 'BOOKINGS.DETAILS.START_SESSION' : 'BOOKINGS.DETAILS.END_SESSION') | translate"
+    [cancelLabel]="'COMMON.CANCEL' | translate"
+    [busy]="pending() !== null && isBusy(pending()!.id)"
+    (confirm)="confirmSession()"
+    (cancel)="pending.set(null)"
+  />
 </div>

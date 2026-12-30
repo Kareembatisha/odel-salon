@@ -5,6 +5,7 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from "@angular/core";
 import { ActivatedRoute } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
@@ -151,6 +152,16 @@ export class BarbersList implements OnInit {
   protected readonly formBranchHours = signal<BranchWorkingHour[] | null>(null);
   private formBranchId: number | null = null;
 
+  /** Suspending takes the barber out of booking, so it asks first. */
+  protected readonly pendingOff = signal<BarberListItem | null>(null);
+  /** Once opened, the schedule pane stays: an unsaved week survives a tab switch. */
+  protected readonly scheduleOpened = signal(false);
+
+  private readonly barberForm = viewChild(BarberForm);
+  private readonly schedulePanel = viewChild(BarberSchedulePanel);
+  protected readonly drawerDirty = (): boolean =>
+    (this.barberForm()?.isDirty() ?? false) || (this.schedulePanel()?.isDirty() ?? false);
+
   // ── Delete confirmation ──────────────────────────────
   protected readonly pendingDelete = signal<BarberListItem[]>([]);
   protected readonly deleteMessage = computed(() => {
@@ -212,6 +223,7 @@ export class BarbersList implements OnInit {
     this.drawerMode.set("create");
     this.drawerBarber.set(null);
     this.drawerTab.set("data");
+    this.scheduleOpened.set(false);
     this.formBranchHours.set(null);
     this.formBranchId = null;
     this.editDetails.set(null);
@@ -224,6 +236,7 @@ export class BarbersList implements OnInit {
     const token = ++this.drawerToken;
     this.drawerBarber.set(barber);
     this.drawerTab.set(this.canEdit() ? "data" : "schedule");
+    this.scheduleOpened.set(!this.canEdit());
     this.drawerMode.set("edit");
     this.editDetails.set(null);
     this.drawerLoading.set(true);
@@ -277,12 +290,23 @@ export class BarbersList implements OnInit {
 
   protected onDrawerTab(tab: string): void {
     this.drawerTab.set(tab === "schedule" ? "schedule" : "data");
+    if (tab === "schedule") this.scheduleOpened.set(true);
   }
 
   // ── Status ───────────────────────────────────────────
   protected toggle(barber: BarberListItem): void {
     if (!this.canEdit() || this.saving()) return;
+    if (barber.isActive) {
+      this.pendingOff.set(barber);
+      return;
+    }
     this.barbers.toggleStatus(barber.id).subscribe();
+  }
+
+  protected confirmOff(): void {
+    const barber = this.pendingOff();
+    if (!barber || this.saving()) return;
+    this.barbers.toggleStatus(barber.id).subscribe((ok) => ok && this.pendingOff.set(null));
   }
 
   // ── Delete ───────────────────────────────────────────

@@ -92,18 +92,19 @@ export class BookingDetailsService {
   /**
    * The barbers the booking can move to: the ACTIVE barbers of its branch, without its current one.
    * Whether a barber is free at that time is only known to the server (409), which is why every one
-   * of them is offered. A failure gives an empty list.
+   * of them is offered. A failure gives `null`: an empty list would claim there is nobody else.
    */
-  loadReassignOptions(booking: BookingDetails): Observable<BookingBarberOption[]> {
+  loadReassignOptions(booking: BookingDetails): Observable<BookingBarberOption[] | null> {
     return this.barberRepository
       .getBarbers({ branchId: booking.branch.id, isActive: true, pageNumber: 1, pageSize: 100 })
       .pipe(
-        map((res) =>
-          (res.data ?? [])
+        map((res) => {
+          if (!res.status) return null;
+          return (res.data ?? [])
             .filter((b) => b.id !== booking.barber.id)
-            .map((b) => ({ id: b.id, fullName: b.fullName })),
-        ),
-        catchError(() => of<BookingBarberOption[]>([])),
+            .map((b) => ({ id: b.id, fullName: b.fullName }));
+        }),
+        catchError(() => of(null)),
       );
   }
 

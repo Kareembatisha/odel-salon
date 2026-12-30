@@ -8,6 +8,7 @@ import {
   input,
   output,
   signal,
+  ElementRef,
 } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
@@ -75,6 +76,7 @@ export class BarberForm implements OnInit {
   private readonly language = inject(LanguageService);
   private readonly translate = inject(TranslateService);
   private readonly notify = inject(NotificationService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   mode = input.required<"create" | "edit">();
   /** Loaded barber (edit mode). */
@@ -207,6 +209,24 @@ export class BarberForm implements OnInit {
     this.removeImage.set(!!this.details()?.imageUrl);
   }
 
+  /** Something typed, picked or changed that closing the drawer would throw away. */
+  isDirty(): boolean {
+    return (
+      this.form.dirty ||
+      this.photoChanged() ||
+      JSON.stringify(this.days()) !== JSON.stringify(defaultWeek())
+    );
+  }
+
+  /** The error can be scrolled out of sight inside the drawer: go to the first one. */
+  private showFirstError(): void {
+    const field = this.host.nativeElement.querySelector<HTMLElement>(
+      "app-float-label-select.ng-invalid, app-float-label-input.ng-invalid",
+    );
+    field?.scrollIntoView?.({ block: "center" });
+    field?.querySelector<HTMLElement>("input, select")?.focus({ preventScroll: true });
+  }
+
   // ── Validation ───────────────────────────────────────
   protected error(name: "branchId" | "fullName" | "phone"): string {
     const c = this.form.controls[name];
@@ -228,6 +248,7 @@ export class BarberForm implements OnInit {
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.showFirstError();
       return;
     }
 

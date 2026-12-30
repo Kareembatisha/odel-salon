@@ -4,6 +4,7 @@ import { Observable, catchError, finalize, map, of, shareReplay, tap } from "rxj
 
 import { ApiResponse } from "@shared/model/api_response.model";
 import { NotificationService } from "@core/services/notification.service";
+import { checkShape } from "@shared/utils/check-data";
 
 import {
   AuthUser,
@@ -13,6 +14,7 @@ import {
   ResetPasswordRequest,
   VerifyPasswordCodeRequest,
 } from "../model/auth.model";
+import { AuthUserSchema, PermissionsSchema } from "../model/auth.schema";
 import { AUTH_REPOSITORY } from "../repository/auth.repository";
 
 const ACCESS_TOKEN_KEY = "odl_access_token";
@@ -51,6 +53,12 @@ export class AuthService {
   private readonly _permissions = signal<string[]>([]);
   /** The in-flight shared refresh call, while one is running — see refreshToken(). */
   private _refreshInFlight: Observable<boolean> | null = null;
+  private _refreshUnreachable = false;
+
+  /** The last refresh failed because the server could not be reached — not because it said no. */
+  get refreshUnreachable(): boolean {
+    return this._refreshUnreachable;
+  }
 
   // UI state signals - exposed as readonly for components
   readonly loading = this._loading.asReadonly();
@@ -155,6 +163,7 @@ export class AuthService {
     }
 
     this.beginRequest();
+    this._refreshUnreachable = false;
     const shared = this.repository.refreshToken({ refreshToken }).pipe(
       map((res) => {
         // Same class of bug as login(): mapToSuccessFlag() would report
@@ -177,7 +186,9 @@ export class AuthService {
         this._hasError.set(false);
         return true;
       }),
-      catchError(() => {
+      catchError((err: { status?: number }) => {
+        // No network, a timeout or a server fault says nothing about the session itself.
+        this._refreshUnreachable = err?.status === 0 || (err?.status ?? 0) >= 500;
         this._hasError.set(true);
         return of(false);
       }),
@@ -422,7 +433,9 @@ export class AuthService {
 
     if (rawUser) {
       try {
-        this._currentUser.set(JSON.parse(rawUser) as AuthUser);
+        const user: unknown = JSON.parse(rawUser);
+        checkShape(AuthUserSchema, user, "stored user");
+        this._currentUser.set(user as AuthUser);
       } catch {
         // Corrupted value — don't leave a half-restored session (token +
         // role/permissions persisted, but no user) sitting around forever.
@@ -438,7 +451,9 @@ export class AuthService {
 
     if (rawPermissions) {
       try {
-        this._permissions.set(JSON.parse(rawPermissions) as string[]);
+        const permissions: unknown = JSON.parse(rawPermissions);
+        checkShape(PermissionsSchema, permissions, "stored permissions");
+        this._permissions.set(permissions as string[]);
       } catch {
         // Corrupted value — ignore, permissions stay empty.
       }

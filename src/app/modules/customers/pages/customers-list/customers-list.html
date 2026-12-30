@@ -21,6 +21,7 @@
     <app-search-input
       [placeholder]="'CUSTOMERS.SEARCH' | translate"
       [clearLabel]="'COMMON.CLEAR' | translate"
+      [term]="query().search ?? ''"
       (search)="onSearch($event)"
     />
 

@@ -57,9 +57,9 @@ export class CardRefundsService {
     return data ? { count: data.count ?? 0, amount: data.amount ?? 0 } : null;
   });
 
-  /** Called every time the page opens: filters reset to page 1, every branch. */
-  initialize(): void {
-    this._query.set(this.freshQuery());
+  /** Called every time the page opens: page 1, every branch unless a link names one. */
+  initialize(branchId?: number): void {
+    this._query.set({ ...this.freshQuery(), branchId });
     this._rows.set([]);
     this._meta.set(null);
 

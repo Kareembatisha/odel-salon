@@ -12,7 +12,7 @@
   />
 
   <div class="toolbar">
-    <app-search-input [placeholder]="'REVIEWS.SEARCH' | translate" [clearLabel]="'COMMON.CLEAR' | translate" (search)="onSearch($event)" />
+    <app-search-input [placeholder]="'REVIEWS.SEARCH' | translate" [clearLabel]="'COMMON.CLEAR' | translate" [term]="filters().search ?? ''" (search)="onSearch($event)" />
     <app-filter-select [label]="'REVIEWS.FILTER.BRANCH' | translate" [options]="branchOptions()"
       [value]="filters().branchId !== undefined ? '' + filters().branchId : ''" (changed)="onBranch($event)" />
     @if (filters().branchId !== undefined) {
@@ -50,7 +50,7 @@
             <app-button variant="secondary" size="sm" iconClass="pi pi-eye-slash" (clicked)="askHide(selection())">{{ 'REVIEWS.HIDE.ACTION' | translate }}</app-button>
           }
           @if (tab() === 'all' || tab() === 'hidden') {
-            <app-button variant="secondary" size="sm" iconClass="pi pi-eye" [disabled]="saving()" (clicked)="show(selection())">{{ 'REVIEWS.SHOW' | translate }}</app-button>
+            <app-button variant="secondary" size="sm" iconClass="pi pi-eye" [disabled]="saving()" (clicked)="askShow(selection())">{{ 'REVIEWS.SHOW' | translate }}</app-button>
           }
           <app-button variant="ghost" size="sm" (clicked)="selection.set([])">{{ 'COMMON.CLEAR_SELECTION' | translate }}</app-button>
         </span>
@@ -100,6 +100,10 @@
         />
       </div>
     } @else {
+      <!-- A reload failed but the last reviews are still on screen: say so, keep them. -->
+      @if (hasError()) {
+        <div class="odl-card stale"><app-failed-state [compact]="true" (retry)="reload()" /></div>
+      }
       <ul class="list" [class.list--busy]="loading()" [attr.aria-busy]="loading()">
         @for (card of cards(); track card.id) {
           <li class="odl-card review" [class.review--hidden]="card.isHidden" [class.review--low]="card.isLowRating && !card.isHidden">
@@ -125,14 +129,14 @@
                 <div class="score" [class.score--low]="card.barberRating <= 2">
                   <dt>{{ 'REVIEWS.BARBER' | translate }}<span class="score__who">{{ card.barberName }}</span></dt>
                   <dd>
-                    <span class="score__num u-num">{{ card.barberRating }}<small>/5</small></span>
+                    <span class="score__num u-num">{{ card.barberScore }}<small>{{ card.outOf }}</small></span>
                     <app-rating-stars [value]="card.barberRating" [label]="card.barberStarsLabel" />
                   </dd>
                 </div>
                 <div class="score" [class.score--low]="card.branchRating <= 2">
                   <dt>{{ 'REVIEWS.BRANCH' | translate }}<span class="score__who">{{ card.branchName }}</span></dt>
                   <dd>
-                    <span class="score__num u-num">{{ card.branchRating }}<small>/5</small></span>
+                    <span class="score__num u-num">{{ card.branchScore }}<small>{{ card.outOf }}</small></span>
                     <app-rating-stars [value]="card.branchRating" [label]="card.branchStarsLabel" />
                   </dd>
                 </div>
@@ -222,7 +226,7 @@
               @if (canEdit()) {
                 <footer class="review__actions">
                   @if (card.isHidden) {
-                    <app-button variant="secondary" size="sm" iconClass="pi pi-eye" [disabled]="saving()" (clicked)="show([card.id])">{{ 'REVIEWS.SHOW' | translate }}</app-button>
+                    <app-button variant="secondary" size="sm" iconClass="pi pi-eye" [disabled]="saving()" (clicked)="askShow([card.id])">{{ 'REVIEWS.SHOW' | translate }}</app-button>
                   } @else {
                     @if (card.openReportsCount > 0) {
                       <app-button variant="secondary" size="sm" iconClass="pi pi-check" (clicked)="askKeep([card.id])">{{ 'REVIEWS.REPORTS.KEEP' | translate }}</app-button>
@@ -265,4 +269,17 @@
   [busy]="saving()"
   (confirm)="confirmKeep()"
   (cancel)="keepTargets.set([])"
+/>
+
+<app-confirm-modal
+  [isOpen]="showTargets().length > 0"
+  variant="primary"
+  icon="pi pi-eye"
+  [title]="'REVIEWS.SHOW_CONFIRM.TITLE' | translate"
+  [message]="'REVIEWS.SHOW_CONFIRM.MESSAGE' | translate"
+  [confirmLabel]="'REVIEWS.SHOW' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [busy]="saving()"
+  (confirm)="confirmShow()"
+  (cancel)="showTargets.set([])"
 />

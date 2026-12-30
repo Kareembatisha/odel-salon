@@ -512,6 +512,9 @@ describe("BranchesList", () => {
 
       const switches = el().querySelectorAll("app-branch-card app-switch button");
       (switches[0] as HTMLButtonElement).click();
+      await settle();
+      expect(repo.toggled).toEqual([]); // hiding asks first
+      el().querySelectorAll<HTMLButtonElement>("app-confirm-modal app-button button")[1].click();
       (switches[1] as HTMLButtonElement).click();
 
       expect(repo.toggled).toEqual([2]);

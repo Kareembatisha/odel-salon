@@ -73,3 +73,21 @@
   gap: v.$space-4;
   padding: v.$space-6;
 }
+
+// Phones: the three figures share one row, so the chairs start on the first screen.
+@media (max-width: v.$bp-md) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: v.$space-2;
+
+    ::ng-deep {
+      .stat {
+        padding: v.$space-3;
+      }
+      .stat__icon,
+      .stat__hint {
+        display: none;
+      }
+    }
+  }
+}

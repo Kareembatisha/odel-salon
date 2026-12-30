@@ -286,6 +286,7 @@ export const MAIN_ROUTES: Routes = [
   },
   {
     path: "coupons/new",
+    canDeactivate: [unsavedChangesGuard],
     canActivate: [permissionGuard],
     data: {
       permission: PERMISSIONS.Coupon.Create,
@@ -296,6 +297,7 @@ export const MAIN_ROUTES: Routes = [
   },
   {
     path: "coupons/:id/edit",
+    canDeactivate: [unsavedChangesGuard],
     canActivate: [permissionGuard],
     data: {
       permission: PERMISSIONS.Coupon.Edit,

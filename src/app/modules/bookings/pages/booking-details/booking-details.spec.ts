@@ -287,6 +287,7 @@ describe("BookingDetailsPage", () => {
     });
 
     it("reads the booking from the route and shows its number, status, type and date", async () => {
+      read({ startedAt: "2026-11-13T19:02:00" });
       await open();
 
       expect(repo.reads).toEqual([482]);
@@ -344,8 +345,13 @@ describe("BookingDetailsPage", () => {
   });
 
   describe("progress", () => {
-    const at = (status: BookingStatus, inProgress = false) =>
-      read({ status, isInProgress: inProgress, actions: noActions });
+    const at = (status: BookingStatus, started = false) =>
+      read({
+        status,
+        isInProgress: started,
+        startedAt: started ? "2026-11-13T19:02:00" : null,
+        actions: noActions,
+      });
 
     it("marks the step the booking is at, and the ones before it", async () => {
       at(BookingStatus.Confirmed, true); // Started
@@ -362,6 +368,13 @@ describe("BookingDetailsPage", () => {
       await open();
 
       expect(steps()).toEqual(["Confirmed: current", "In progress: todo", "Completed: todo"]);
+    });
+
+    it("does not say Started just because the booked time arrived", async () => {
+      read({ isInProgress: true, startedAt: null, actions: noActions });
+      await open();
+
+      expect(plain(stage().querySelector(".stage__status")?.textContent)).toBe("Confirmed");
     });
 
     it("finishes at Completed", async () => {
@@ -456,6 +469,21 @@ describe("BookingDetailsPage", () => {
       byCustomer(null);
       await open();
       expect(rows()).toHaveLength(1);
+    });
+
+    it("says the refund failed, not that it is waiting, when the card refund failed", async () => {
+      cancelled({
+        payment: {
+          ...details().payment,
+          method: PaymentMethod.Card,
+          card: { ...card, status: CardPaymentStatus.RefundFailed },
+        },
+      });
+      await open();
+
+      const banner = plain(alert()!.textContent);
+      expect(banner).toContain("Refund failed");
+      expect(banner).not.toContain("Refund waiting");
     });
 
     it("a missed booking shows the refund with the fee that was taken off", async () => {
@@ -1065,6 +1093,19 @@ describe("BookingDetailsPage", () => {
       expect(dialogOf()).toBeNull();
     });
 
+    it("keeps the dialog and the typed reason when cancelling fails", async () => {
+      repo.cancel = () => throwError(() => ({ status: 500 }));
+      await open();
+      menuItem("Cancel booking")!.click();
+      fixture.detectChanges();
+      typeReason("The barber is sick");
+      dialogActions()[1].click();
+      await settle();
+
+      expect(dialogOf()).not.toBeNull();
+      expect(el().querySelector<HTMLTextAreaElement>("textarea")!.value).toBe("The barber is sick");
+    });
+
     it("keeps the booking when the dialog is dismissed", async () => {
       await open();
       menuItem("Cancel booking")!.click();
@@ -1108,6 +1149,22 @@ describe("BookingDetailsPage", () => {
       expect(repo.reassigns).toEqual([{ id: 482, barberId: 8 }]);
       expect(repo.reads).toEqual([482, 482]);
       expect(success).toHaveBeenCalledWith("BOOKINGS.BARBER_CHANGED");
+    });
+
+    it("says loading the barbers failed, and tries again on request", async () => {
+      const barbers = TestBed.inject(BARBER_REPOSITORY);
+      const working = barbers.getBarbers.bind(barbers);
+      barbers.getBarbers = () => throwError(() => ({ status: 500 }));
+      await open();
+      button("Change barber")!.click();
+      await settle();
+      expect(plain(dialogOf()!.textContent)).toContain("The barbers couldn’t be loaded.");
+
+      barbers.getBarbers = working;
+      el().querySelector<HTMLButtonElement>(".dialog__retry button")!.click();
+      await settle();
+
+      expect(el().querySelectorAll(".option__label")).toHaveLength(1);
     });
 
     it("isn't offered when the server doesn't allow it", async () => {

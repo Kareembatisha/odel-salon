@@ -89,6 +89,7 @@ export class BranchDetails implements OnInit {
   protected readonly failed = signal(false);
   protected readonly saving = this.branches.saving;
   protected readonly confirmDeleteOpen = signal(false);
+  protected readonly confirmHideOpen = signal(false);
 
   protected readonly canEdit = computed(() => this.auth.hasPermission(PERMISSIONS.Branch.Edit));
   protected readonly canDelete = computed(() => this.auth.hasPermission(PERMISSIONS.Branch.Delete));
@@ -267,6 +268,7 @@ export class BranchDetails implements OnInit {
     return new Intl.DateTimeFormat(this.isArabic() ? "ar-EG" : "en-GB", {
       dateStyle: "medium",
       timeStyle: "short",
+      timeZone: "Africa/Cairo",
     }).format(new Date(asUtcIso(iso)));
   }
 
@@ -279,8 +281,17 @@ export class BranchDetails implements OnInit {
   protected toggleStatus(): void {
     if (this.saving()) return;
 
+    if (this.branch()?.isVisible) this.confirmHideOpen.set(true);
+    else this.confirmHide();
+  }
+
+  /** Also the direct path for showing: only hiding asks first. */
+  protected confirmHide(): void {
+    if (this.saving()) return;
+
     this.branches.toggleStatus(this.id).subscribe((ok) => {
       if (!ok) return;
+      this.confirmHideOpen.set(false);
 
       this.branches.getBranch(this.id).subscribe((branch) => {
         if (branch) this.applyBranch(branch);

@@ -1,4 +1,5 @@
 import { Injectable, Injector, computed, inject, signal } from "@angular/core";
+import { defaultBranch, readLastBranch, writeLastBranch } from "@shared/utils/branch-choice.util";
 import {
   Observable,
   Subscription,
@@ -154,7 +155,7 @@ export class ServicesService {
    * The previously selected branch is kept between visits. Safe to call every time the page
    * opens — options are not re-requested.
    */
-  initialize(): void {
+  initialize(keep = false): void {
     const q = this._query();
     const wasElsewhere =
       q.pageNumber !== 1 ||
@@ -162,9 +163,11 @@ export class ServicesService {
       q.isActive !== undefined ||
       q.isHomeAvailable !== undefined;
 
-    this._query.set({ pageNumber: 1, pageSize: PAGE_SIZE });
-    // Rows of another filter / search must not show under the reset widgets: the skeleton does.
-    if (wasElsewhere) this._services.set([]);
+    if (!keep) {
+      this._query.set({ pageNumber: 1, pageSize: PAGE_SIZE });
+      // Rows of another filter / search must not show under the reset widgets: the skeleton does.
+      if (wasElsewhere) this._services.set([]);
+    }
 
     // Asked on every visit: BranchesService caches the answer until a branch is added, edited or deleted.
     this._branchesLoading.set(true);
@@ -223,6 +226,7 @@ export class ServicesService {
     if (branchId === this._branchId()) return;
 
     this._branchId.set(branchId);
+    writeLastBranch(branchId);
     this._query.update((q) => ({ ...q, pageNumber: 1 }));
     this._services.set([]);
     this._meta.set(null);
@@ -424,10 +428,13 @@ export class ServicesService {
   /** Keep a valid selection (first branch by default) and load its table. */
   private ensureBranchAndLoad(): void {
     const options = this._branches();
-    const stillThere = options.some((b) => b.id === this._branchId());
+    // The branch picked last on any one-branch page wins over the one this page remembers.
+    const stored = readLastBranch();
+    const wanted = options.some((b) => b.id === stored) ? stored : this._branchId();
 
-    if (!stillThere) {
-      this._branchId.set(options[0]?.id ?? null);
+    if (wanted !== this._branchId() || !options.some((b) => b.id === wanted)) {
+      const known = options.some((b) => b.id === wanted);
+      this._branchId.set(known ? wanted : (defaultBranch(options)?.id ?? null));
       this._query.update((q) => ({ ...q, pageNumber: 1 }));
       this._services.set([]);
       this._meta.set(null);

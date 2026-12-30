@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
+import { LanguageService } from "@core/services/language.service";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
 import { PERMISSIONS } from "@core/auth/permissions";
@@ -93,15 +94,23 @@ export class UsersList implements OnInit {
 
   // ── Filters ──────────────────────────────────────────
   protected readonly roleList = signal<Array<{ id: number; name: string }>>([]);
-  protected readonly roleFilterOptions = computed<FilterOption[]>(() => [
+  private readonly language = inject(LanguageService);
+
+  protected readonly roleFilterOptions = computed<FilterOption[]>(() => {
+    this.language.currentLang(); // re-translate when the language changes
+    return [
     { value: "", label: this.translate.instant("USERS.FILTER.ALL_ROLES") },
     ...this.roleList().map((r) => ({ value: String(r.id), label: r.name })),
-  ]);
-  protected readonly statusFilterOptions = computed<FilterOption[]>(() => [
+    ];
+  });
+  protected readonly statusFilterOptions = computed<FilterOption[]>(() => {
+    this.language.currentLang(); // re-translate when the language changes
+    return [
     { value: "", label: this.translate.instant("USERS.FILTER.ALL_STATUSES") },
     { value: "true", label: this.translate.instant("USERS.STATUS.ACTIVE") },
     { value: "false", label: this.translate.instant("USERS.STATUS.INACTIVE") },
-  ]);
+    ];
+  });
 
   protected readonly selection = signal<Array<string | number>>([]);
 

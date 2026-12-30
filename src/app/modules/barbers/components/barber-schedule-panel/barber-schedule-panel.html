@@ -83,10 +83,17 @@
               @if (leave.reason) { <span class="sp__reason">{{ leave.reason }}</span> }
             </span>
             <app-button variant="ghost" size="sm" iconClass="pi pi-trash" [disabled]="saving()"
-              [ariaLabel]="('COMMON.DELETE' | translate) + ' ' + leave.when" (clicked)="removeLeave(leave.id)" />
+              [ariaLabel]="('COMMON.DELETE' | translate) + ' ' + leave.when" (clicked)="pendingLeave.set(leave)" />
           </li>
         } @empty {
-          <li class="sp__hint">{{ 'BARBERS.SCHEDULE.NO_LEAVE' | translate }}</li>
+          @if (leavesFailed()) {
+            <li class="sp__refusal" role="alert">
+              <span>{{ 'BARBERS.SCHEDULE.LEAVE_FAILED' | translate }}</span>
+              <app-button variant="secondary" size="sm" (clicked)="loadLeaves()">{{ 'COMMON.RETRY' | translate }}</app-button>
+            </li>
+          } @else {
+            <li class="sp__hint">{{ 'BARBERS.SCHEDULE.NO_LEAVE' | translate }}</li>
+          }
         }
       </ul>
     </section>
@@ -112,3 +119,14 @@
     </section>
   </div>
 }
+
+<app-confirm-modal
+  [isOpen]="pendingLeave() !== null"
+  [title]="'BARBERS.SCHEDULE.LEAVE_DELETE.TITLE' | translate"
+  [message]="'BARBERS.SCHEDULE.LEAVE_DELETE.MESSAGE' | translate: { when: pendingLeave()?.when }"
+  [confirmLabel]="'COMMON.DELETE' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [busy]="saving()"
+  (confirm)="removeLeave(pendingLeave()!.id)"
+  (cancel)="pendingLeave.set(null)"
+/>

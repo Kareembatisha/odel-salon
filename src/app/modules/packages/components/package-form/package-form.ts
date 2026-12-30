@@ -180,6 +180,11 @@ export class PackageForm implements OnInit {
   });
 
   ngOnInit(): void {
+    this.fillForm();
+    this.initialSelection = this.selectionKey();
+  }
+
+  private fillForm(): void {
     const d = this.details();
     if (this.mode() !== "edit" || !d) return;
 
@@ -195,6 +200,20 @@ export class PackageForm implements OnInit {
   }
 
   // ── Interaction ──────────────────────────────────────
+  private initialSelection = "";
+
+  private selectionKey(): string {
+    return [...this.selected()].sort((a, b) => a - b).join(",");
+  }
+
+  /** Something typed or picked that closing the drawer would throw away. */
+  isDirty(): boolean {
+    return (
+      this.form.dirty ||
+      this.selectionKey() !== this.initialSelection
+    );
+  }
+
   protected isSelected(id: number): boolean {
     return this.selected().includes(id);
   }

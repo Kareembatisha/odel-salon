@@ -9,6 +9,14 @@
 
 import { BookingType } from "@modules/bookings/model/booking.model";
 
+import type * as z from "zod/mini";
+
+import type {
+  CouponBranchRefSchema,
+  CouponDetailsSchema,
+  CouponListItemSchema,
+} from "./coupon.schema";
+
 // ============================================================
 // Limits (API contract)
 // ============================================================
@@ -46,11 +54,7 @@ export enum DiscountType {
 // ============================================================
 
 /** A branch a coupon is limited to (details only — the list only knows `allBranches`). */
-export interface CouponBranchRef {
-  id: number;
-  nameAr: string;
-  nameEn: string;
-}
+export type CouponBranchRef = z.infer<typeof CouponBranchRefSchema>;
 
 /**
  * GET /coupons → data[] (newest start date first).
@@ -58,42 +62,10 @@ export interface CouponBranchRef {
  * Every optional rule is `null` when it isn't set: no cap, no minimum order, no end date, no
  * usage limit (`perCustomerLimit` null = no limit too).
  */
-export interface CouponListItem {
-  id: number;
-  code: string;
-  nameAr: string;
-  nameEn: string;
-  discountType: DiscountType;
-  discountValue: number;
-  /** Percent only: the most EGP the coupon takes off. */
-  maxDiscountAmount: number | null;
-  minOrderAmount: number | null;
-  startDate: string;
-  endDate: string | null;
-  usageLimit: number | null;
-  perCustomerLimit: number | null;
-  firstBookingOnly: boolean;
-  /** Bookings that used it, except rejected / cancelled / expired ones (a no-show still counts). */
-  usedCount: number;
-  allBranches: boolean;
-  bookingTypes: BookingType[];
-  status: CouponStatus;
-  /** UTC ISO string, set while the coupon is stopped. */
-  stoppedAt: string | null;
-}
+export type CouponListItem = z.infer<typeof CouponListItemSchema>;
 
 /** GET /coupons/{id}. `branches` is empty when `allBranches`. */
-export interface CouponDetails extends CouponListItem {
-  branches: CouponBranchRef[];
-  /** `usageLimit - usedCount`; null = no limit. */
-  remainingCount: number | null;
-  /** EGP the counted bookings got off. */
-  totalDiscount: number;
-  /** UTC. */
-  createdAt: string;
-  /** UTC; null = never edited. */
-  updatedAt: string | null;
-}
+export type CouponDetails = z.infer<typeof CouponDetailsSchema>;
 
 /** GET /coupons query (page size defaults to 20, max 100). */
 export interface CouponsQuery {

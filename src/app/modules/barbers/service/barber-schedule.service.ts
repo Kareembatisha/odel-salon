@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from "@angular/core";
+import { defaultBranch, readLastBranch, writeLastBranch } from "@shared/utils/branch-choice.util";
 import { Observable, Subscription, catchError, finalize, map, of, tap } from "rxjs";
 
 import { NotificationService } from "@core/services/notification.service";
@@ -91,6 +92,7 @@ export class BarberScheduleService {
   selectBranch(branchId: number): void {
     if (branchId === this._branchId()) return;
     this._branchId.set(branchId);
+    writeLastBranch(branchId);
     this._rows.set([]);
     this.load();
   }
@@ -158,10 +160,17 @@ export class BarberScheduleService {
       this._rows.set([]);
     }
 
+    // Without a link, the branch picked last on any one-branch page wins.
+    const stored = wanted === undefined ? readLastBranch() : null;
+    if (stored !== null && stored !== this._branchId() && options.some((b) => b.id === stored)) {
+      this._branchId.set(stored);
+      this._rows.set([]);
+    }
+
     const current = this._branchId();
 
     if (current === null || !options.some((b) => b.id === current)) {
-      this._branchId.set(options[0]?.id ?? null);
+      this._branchId.set(defaultBranch(options)?.id ?? null);
       this._rows.set([]);
     }
 

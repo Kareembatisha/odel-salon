@@ -27,6 +27,7 @@ import {
   RefundStatus,
 } from "../../model/booking.model";
 import { BOOKING_REPOSITORY } from "../../repository/booking.repository";
+import { OverviewCountersService } from "../../../dashboard/service/overview-counters.service";
 import { BookingsList } from "./bookings-list";
 
 /** Stands in for the details page, so following a booking link has somewhere to go. */
@@ -148,6 +149,7 @@ describe("BookingsList", () => {
     alerts = new Subject();
     reconnected = new Subject();
     query = {};
+    localStorage.removeItem("odl.lastBranchId");
     branches = [
       { id: 2, nameAr: "فرع ب", nameEn: "Branch B" },
       { id: 1, nameAr: "فرع أ", nameEn: "Branch A" },
@@ -156,6 +158,7 @@ describe("BookingsList", () => {
       imports: [BookingsList, TranslateModule.forRoot()],
       providers: [
         provideRouter([{ path: "main/bookings/:id", component: DetailsStub }]),
+        { provide: OverviewCountersService, useValue: { setBranch: vi.fn() } },
         { provide: BOOKING_REPOSITORY, useValue: repo },
         {
           provide: NOTIFICATION_HUB,
@@ -664,6 +667,16 @@ describe("BookingsList", () => {
       expect(repo.queries).toHaveLength(before);
     });
 
+    it("searches with Western digits for a number typed in Arabic", async () => {
+      await open();
+      searchInput().value = "٠١٠٠١";
+      searchInput().dispatchEvent(new Event("input"));
+      searchInput().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+      await settle();
+
+      expect(repo.last.search).toBe("01001");
+    });
+
     it("offers the branch's barbers (and 'All barbers') and filters by one", async () => {
       await open(envelope([booking(1)]));
       await openMoreFilters();
@@ -823,6 +836,39 @@ describe("BookingsList", () => {
       expect(clear()).toBeUndefined();
     });
 
+    it("'Clear filters' empties the search box too", async () => {
+      await open(envelope([booking(1)]));
+      searchInput().value = "Nader";
+      searchInput().dispatchEvent(new Event("input"));
+      searchInput().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+      await settle();
+
+      Array.from(el().querySelectorAll<HTMLButtonElement>("app-button button"))
+        .find((b) => plain(b.textContent).includes("Clear filters"))!
+        .click();
+      await settle();
+
+      expect(searchInput().value).toBe("");
+    });
+
+    it("keeps the list as it was when coming back from a booking", async () => {
+      await open();
+      searchInput().value = "Customer";
+      searchInput().dispatchEvent(new Event("input"));
+      searchInput().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+      await settle();
+      fixture.destroy();
+
+      const router = TestBed.inject(Router);
+      vi.spyOn(router, "currentNavigation").mockReturnValue({
+        previousNavigation: { finalUrl: router.parseUrl("/main/bookings/3") },
+      } as never);
+      await open();
+
+      expect(repo.last.search).toBe("Customer");
+      expect(searchInput().value).toBe("Customer");
+    });
+
     it("switching branch shows its barbers and drops the barber filter, keeping the others", async () => {
       await open(envelope([booking(1)]));
       await openMoreFilters();
@@ -870,6 +916,15 @@ describe("BookingsList", () => {
       expect(text()).toContain("No branches yet");
       expect(el().querySelector("app-tabs")).toBeNull();
       expect(repo.queries).toEqual([]);
+    });
+
+    it("says which tab is empty, not that nothing matches", async () => {
+      await open();
+      tabs()[1].click();
+      await settle();
+
+      expect(text()).toContain("No bookings today");
+      expect(text()).not.toContain("No bookings match");
     });
 
     it("says there are no bookings yet when nothing is filtered", async () => {

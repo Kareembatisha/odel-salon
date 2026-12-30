@@ -144,3 +144,16 @@
   (confirm)="confirmDelete()"
   (cancel)="confirmDeleteOpen.set(false)"
 />
+
+<app-confirm-modal
+  [isOpen]="confirmHideOpen()"
+  variant="danger"
+  icon="pi pi-eye-slash"
+  [title]="'BRANCHES.HIDE.TITLE' | translate"
+  [message]="'BRANCHES.HIDE.MESSAGE' | translate: { name: primaryName() }"
+  [confirmLabel]="'BRANCHES.HIDE.CONFIRM' | translate"
+  [cancelLabel]="'COMMON.CANCEL' | translate"
+  [busy]="saving()"
+  (confirm)="confirmHide()"
+  (cancel)="confirmHideOpen.set(false)"
+/>

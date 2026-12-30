@@ -6,7 +6,13 @@ import {
   computed,
   inject,
   signal,
+  effect,
+  untracked,
+  viewChild,
 } from "@angular/core";
+import { BranchesService } from "../../../branches/service/branches.service";
+import { BranchWorkingHour } from "../../../branches/model/branch.model";
+import { salonWorkingDay } from "../../utils/barber-schedule.util";
 import { ActivatedRoute } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -26,7 +32,7 @@ import {
   StatusBadgeVariant,
 } from "@shared/components/status-badge/status-badge.component";
 import { localizedName } from "@shared/utils/localized-name.util";
-import { cairoToday, formatSalonDate } from "@shared/utils/salon-date.util";
+import { formatSalonDate } from "@shared/utils/salon-date.util";
 import { BarberSchedulePanel } from "../../components/barber-schedule-panel/barber-schedule-panel";
 import { BarberDayStatus, BarberScheduleRow } from "../../model/barber.model";
 import { BarberScheduleService } from "../../service/barber-schedule.service";
@@ -70,6 +76,12 @@ export class BarbersSchedule implements OnInit {
   protected readonly hasError = this.schedule.hasError;
   protected readonly skeletons = [1, 2, 3, 4, 5, 6];
 
+  private readonly branchesService = inject(BranchesService);
+  /** The branch's hours: after midnight it is still yesterday's working day. */
+  private readonly hours = signal<BranchWorkingHour[]>([]);
+  private readonly panel = viewChild(BarberSchedulePanel);
+  protected readonly drawerDirty = (): boolean => this.panel()?.isDirty() ?? false;
+
   /** The barber whose panel is open. */
   protected readonly selected = signal<BarberScheduleRow | null>(null);
 
@@ -94,8 +106,20 @@ export class BarbersSchedule implements OnInit {
   );
 
   protected readonly dateLabel = computed(() =>
-    formatSalonDate(cairoToday(), this.language.currentLang()),
+    formatSalonDate(salonWorkingDay(this.hours()), this.language.currentLang()),
   );
+
+  constructor() {
+    effect((onCleanup) => {
+      const id = this.branchId();
+      this.hours.set([]);
+      if (id === null) return;
+      const sub = untracked(() => this.branchesService.getBranch(id)).subscribe((branch) =>
+        this.hours.set(branch?.workingHours ?? []),
+      );
+      onCleanup(() => sub.unsubscribe());
+    });
+  }
 
   protected readonly cards = computed(() => {
     const lang = this.language.currentLang();

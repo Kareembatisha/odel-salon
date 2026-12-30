@@ -62,6 +62,11 @@ describe("Services bulk tools (rendered against the mock backend)", () => {
     fixture.componentInstance.done.subscribe(() => (done = true));
     submit().click();
     await settle(fixture);
+    expect(haircut.regularPrice).toBe(before); // asks first
+    (fixture.nativeElement as HTMLElement)
+      .querySelectorAll<HTMLButtonElement>("app-confirm-modal app-button button")[1]
+      .click();
+    await settle(fixture);
     expect(haircut.regularPrice).toBe(Math.round(before * 1.1));
     expect(done).toBe(true);
   });

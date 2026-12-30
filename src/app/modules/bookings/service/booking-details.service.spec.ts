@@ -317,10 +317,10 @@ describe("BookingDetailsService", () => {
       expect(await load()).toEqual([{ id: 12, fullName: "Karim Adel" }]);
     });
 
-    it("gives an empty list when reading the barbers fails", async () => {
+    it("gives null, not an empty list, when reading the barbers fails", async () => {
       barbers.getBarbers = vi.fn(() => throwError(() => ({ status: 500 })));
 
-      expect(await load()).toEqual([]);
+      expect(await load()).toBeNull();
     });
   });
 });

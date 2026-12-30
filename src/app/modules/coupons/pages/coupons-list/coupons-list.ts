@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { cameFrom } from "@shared/utils/came-from.util";
 import { Router } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
 
@@ -152,10 +153,13 @@ export class CouponsList implements OnInit {
       : this.translate.instant("COUPONS.DELETE.MESSAGE_MANY", { count: items.length });
   });
 
+  /** Back from a coupon's own page: tab, search, branch and page stay. */
+  private readonly returning = cameFrom(this.router, /\/main\/coupons\/(new|\d+(\/edit)?)/);
+
   ngOnInit(): void {
     // Always start on "All", page 1, with no filters, even if the (root-provided) service remembers an earlier visit.
     this.selection.set([]);
-    this.coupons.initialize();
+    this.coupons.initialize(this.returning);
     this.branchesService.loadOptions().subscribe((list) => this.branchList.set(list));
   }
 

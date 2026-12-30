@@ -37,6 +37,7 @@ import {
   BookingStatus,
   CardPaymentStatus,
   PaymentMethod,
+  RefundStatus,
 } from "../../model/booking.model";
 import { BookingDetailsService } from "../../service/booking-details.service";
 import {
@@ -56,6 +57,7 @@ import {
   cancelReasonKey,
   cardPaymentStatusKey,
   cardPaymentStatusVariant,
+  isPointsPayment,
   localizedItemName,
   paymentMethodKey,
   refundStatusKey,
@@ -150,6 +152,7 @@ export class BookingDetailsPage implements OnInit {
   protected readonly reassignOpen = signal(false);
   protected readonly reassignLoading = signal(false);
   protected readonly reassignOptions = signal<ReassignOption[]>([]);
+  protected readonly reassignFailed = signal(false);
   protected readonly saving = this.details.saving;
   protected readonly cancelReasonMax = CANCEL_REASON_MAX;
 
@@ -227,6 +230,7 @@ export class BookingDetailsPage implements OnInit {
     }
     this.reassignLoading.set(false);
     this.reassignOptions.set([]);
+    this.reassignFailed.set(false);
   }
 
   /** First read (or a retry): shows the skeleton. */
@@ -325,12 +329,33 @@ export class BookingDetailsPage implements OnInit {
     this.cancelOpen.set(true);
   }
 
+  /** "Booking OD-1 — Name — paid EGP 90." and then what cancelling does. */
+  protected cancelHint(): string {
+    const view = this.view();
+    const summary = this.translate.instant("BOOKINGS.DETAILS.CANCEL_SUMMARY", {
+      number: view?.number ?? "",
+      name: view?.customerName ?? "",
+      paid: view?.paid ?? "",
+    });
+    return `${summary} ${this.translate.instant("BOOKINGS.DETAILS.CANCEL_HINT")}`;
+  }
+
+  protected retryRefundMessage(): string {
+    const view = this.view();
+    return this.translate.instant("CARD_REFUNDS.RETRY_MESSAGE", {
+      amount: view?.card?.refundAmount ?? view?.total ?? "",
+      name: view?.customerName ?? "",
+      number: view?.number ?? "",
+    });
+  }
+
   /** `reason` is already trimmed and non-empty (the dialog guarantees it). */
   protected confirmCancel(reason: string): void {
     if (this.saving()) return;
 
-    this.details.cancel(this.id, reason).subscribe(() => {
-      this.cancelOpen.set(false);
+    this.details.cancel(this.id, reason).subscribe((done) => {
+      // A failure keeps the dialog, and the reason typed in it, for another try.
+      if (done) this.cancelOpen.set(false);
       this.refresh();
     });
   }
@@ -340,12 +365,21 @@ export class BookingDetailsPage implements OnInit {
     const booking = this.booking();
     if (!this.canManage() || !this.view()?.canReassign || !booking) return;
 
-    this.reassignOptions.set([]);
-    this.reassignLoading.set(true);
     this.reassignOpen.set(true);
+    this.loadReassignOptions();
+  }
+
+  protected loadReassignOptions(): void {
+    const booking = this.booking();
+    if (!booking) return;
+
+    this.reassignOptions.set([]);
+    this.reassignFailed.set(false);
+    this.reassignLoading.set(true);
     this.details.loadReassignOptions(booking).subscribe((barbers) => {
       if (booking.id !== this.id) return;
-      this.reassignOptions.set(barbers.map((b) => ({ id: b.id, label: b.fullName })));
+      this.reassignFailed.set(barbers === null);
+      this.reassignOptions.set((barbers ?? []).map((b) => ({ id: b.id, label: b.fullName })));
       this.reassignLoading.set(false);
     });
   }
@@ -373,6 +407,7 @@ export class BookingDetailsPage implements OnInit {
       number: view?.number ?? "",
       name: view?.customerName ?? "",
       amount: view?.refundAmount ?? "",
+      paid: view?.paid ?? "",
     });
   }
 
@@ -399,6 +434,8 @@ export class BookingDetailsPage implements OnInit {
       case "ok":
         this.booking.set(result.booking);
         this.state.set("ready");
+        // A dialog kept open after a refusal closes once the server no longer allows it.
+        if (!result.booking.actions.canCancel) this.cancelOpen.set(false);
         // The route's static breadcrumb says "Booking details"; swap in the booking number.
         this.breadcrumbs.setBreadcrumbs([
           { label: "LAYOUT.NAV.BOOKINGS", route: LIST_ROUTE },
@@ -420,6 +457,8 @@ export class BookingDetailsPage implements OnInit {
     const currency = t("SERVICES.CURRENCY");
     const locale = lang === "ar" ? "ar-EG" : "en-US";
     const number = (value: number): string => new Intl.NumberFormat(locale).format(value);
+    // "Started" is what someone pressed, not the clock reaching the booked time.
+    const started = b.status === BookingStatus.Confirmed && b.startedAt !== null;
     const price = (value: number): string => formatPrice(value, lang, currency);
     const units = { h: t("SERVICES.UNITS.H"), min: t("SERVICES.UNITS.MIN") };
     const otherLang = lang === "ar" ? "en" : "ar";
@@ -450,8 +489,8 @@ export class BookingDetailsPage implements OnInit {
       date: formatBookingDate(b.startAt, lang),
       schedule: `${day} · ${timeRange}`,
       duration: formatDuration(b.durationMinutes, units, lang),
-      statusLabel: t(bookingStatusKey(b.status, b.isInProgress)),
-      statusVariant: bookingStatusVariant(b.status, b.isInProgress),
+      statusLabel: t(bookingStatusKey(b.status, started)),
+      statusVariant: bookingStatusVariant(b.status, started),
       typeLabel: t(bookingTypeKey(b.type)),
       typeVariant: bookingTypeVariant(b.type),
       steps: this.stepsOf(b),
@@ -498,6 +537,9 @@ export class BookingDetailsPage implements OnInit {
       totalLabel: d("TOTAL_PAID"),
       total: price(payment.totalPrice),
       methodLabel: t(paymentMethodKey(payment.method)),
+      paid: isPointsPayment(payment.method)
+        ? t("BOOKINGS.PAID_WITH_POINTS")
+        : d("PAID_AMOUNT", { amount: price(payment.totalPrice) }),
 
       customerId: b.customer.id,
       customerName: b.customer.fullName,
@@ -534,6 +576,12 @@ export class BookingDetailsPage implements OnInit {
       canNoShow: b.actions.canNoShow,
       canCancel: b.actions.canCancel,
       canReassign: b.actions.canReassign,
+      // Upcoming and not startable yet: say when the button comes.
+      showStartHint:
+        b.status === BookingStatus.Confirmed &&
+        !started &&
+        !b.actions.canStart &&
+        !b.actions.canComplete,
       canRetryCardRefund: b.actions.canRetryCardRefund,
       canMarkCardRefunded: b.actions.canMarkCardRefunded,
     };
@@ -542,7 +590,7 @@ export class BookingDetailsPage implements OnInit {
   /** Where the booking is in its life; none when it ended another way (the alert says how). */
   private stepsOf(b: BookingDetails): BookingStep[] {
     const at: Partial<Record<BookingStatus, (typeof STEPS)[number]>> = {
-      [BookingStatus.Confirmed]: b.isInProgress ? "IN_PROGRESS" : "CONFIRMED",
+      [BookingStatus.Confirmed]: b.startedAt !== null ? "IN_PROGRESS" : "CONFIRMED",
       [BookingStatus.Completed]: "COMPLETED",
     };
     const current = at[b.status];
@@ -611,8 +659,16 @@ export class BookingDetailsPage implements OnInit {
     if (refund) {
       const fee =
         refund.feeAmount === null ? "" : ` (${d("REFUND_FEE")}: ${price(refund.feeAmount)})`;
+      // The card already says it failed: "waiting" beside it would contradict it.
+      const failed =
+        refund.status === RefundStatus.Waiting &&
+        b.payment.card?.status === CardPaymentStatus.RefundFailed;
       rows.push({
-        label: this.translate.instant(refundStatusKey(refund.status)),
+        label: this.translate.instant(
+          failed
+            ? cardPaymentStatusKey(CardPaymentStatus.RefundFailed)
+            : refundStatusKey(refund.status),
+        ),
         value: `${price(refund.amount)}${fee}`,
       });
     }

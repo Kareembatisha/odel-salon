@@ -54,7 +54,7 @@
 </div>
 
 <app-drawer [open]="!!selected()" [title]="selected()?.fullName ?? ''" [closeLabel]="'COMMON.CLOSE' | translate"
-  (closed)="selected.set(null)">
+  [isDirty]="drawerDirty" (closed)="selected.set(null)">
   @if (selected(); as barber) {
     <app-barber-schedule-panel [barberId]="barber.barberId" (changed)="reload()" />
   }
