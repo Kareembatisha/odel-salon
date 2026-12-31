@@ -423,6 +423,20 @@ describe("AuthService", () => {
       expect(s.role()).toBe("Admin");
     });
 
+    // Other tabs restore the session the moment they hear about the token, so everything they
+    // read has to be stored before it.
+    it("stores the access token after the user, role and permissions on login", async () => {
+      const s = service();
+      const setItem = vi.spyOn(Storage.prototype, "setItem");
+
+      await firstValueFrom(s.login({ email: "sara@example.com", password: "x" }));
+
+      const written = setItem.mock.calls.map(([key]) => key);
+      for (const key of [USER, ROLE, PERMS]) {
+        expect(written.indexOf(key)).toBeLessThan(written.indexOf(ACCESS));
+      }
+    });
+
     it("ignores changes to other keys", () => {
       localStorage.setItem(ACCESS, "t");
       localStorage.setItem(USER, JSON.stringify(user));

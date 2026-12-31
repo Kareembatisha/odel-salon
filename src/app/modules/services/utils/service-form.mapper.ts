@@ -1,7 +1,6 @@
 import { FormBuilder, FormGroup } from "@angular/forms";
 
 import {
-  SERVICE_DURATION_MIN,
   ServiceBranchPayload,
   ServiceBranchPricing,
   ServiceDetails,
@@ -13,18 +12,11 @@ import { westernNumber } from "./service-number.util";
 
 const text = (value: number | null): string => (value === null ? "" : String(value));
 
-/** Smallest technically-valid price — only ever used as the placeholder below. */
-const PLACEHOLDER_PRICE = 1;
-
-/**
- * A branch you left Inactive and never priced has no real number to send — but the API always
- * wants one (see `ServiceBranchPayload`). `value` is a disabled control's raw value, so it can be
- * `""`. This never shows in the form: it is a number invented only for the outgoing request.
- */
-function numberOrPlaceholder(value: string, placeholder: number): number {
+/** The typed number, or `null` when the field is empty (a disabled control may be `""`). */
+function numberOrNull(value: string): number | null {
   const typed = westernNumber(value);
   const n = Number(typed);
-  return Number.isFinite(n) && typed !== "" ? n : placeholder;
+  return Number.isFinite(n) && typed !== "" ? n : null;
 }
 
 /**
@@ -64,6 +56,11 @@ export function applyServiceToForm(
 ): void {
   form.patchValue({ nameAr: service.nameAr, nameEn: service.nameEn });
   applyBranchesToForm(fb, form, service.branches);
+  // A saved service: a branch without prices is one it isn't offered in, so it starts Inactive
+  // and doesn't ask for numbers on every edit.
+  service.branches.forEach((branch, i) => {
+    if (!branch.isPriced) branchesArray(form).at(i).patchValue({ isActive: false });
+  });
 }
 
 /**
@@ -74,14 +71,39 @@ export function buildServicePayload(value: ServiceFormValue): ServicePayload {
   return {
     nameAr: value.nameAr.trim(),
     nameEn: value.nameEn.trim(),
-    branches: value.branches.map((b): ServiceBranchPayload => ({
+    branches: value.branches.map(toBranchPayload),
+  };
+}
+
+/**
+ * A branch left Inactive without a full price is sent as "not priced": every number `null`.
+ * It stays in the list because the API wants every branch exactly once.
+ */
+function toBranchPayload(b: ServiceFormValue["branches"][number]): ServiceBranchPayload {
+  const durationMinutes = numberOrNull(b.durationMinutes);
+  const regularPrice = numberOrNull(b.regularPrice);
+  const vipPrice = numberOrNull(b.vipPrice);
+  const priced = durationMinutes !== null && regularPrice !== null && vipPrice !== null;
+  const homePrice = priced && b.isHomeAvailable ? numberOrNull(b.homePrice) : null;
+
+  if (!b.isActive && !priced) {
+    return {
       branchId: b.branchId,
-      durationMinutes: numberOrPlaceholder(b.durationMinutes, SERVICE_DURATION_MIN),
-      regularPrice: numberOrPlaceholder(b.regularPrice, PLACEHOLDER_PRICE),
-      vipPrice: numberOrPlaceholder(b.vipPrice, PLACEHOLDER_PRICE),
-      isHomeAvailable: b.isHomeAvailable,
-      homePrice: b.isHomeAvailable ? numberOrPlaceholder(b.homePrice, PLACEHOLDER_PRICE) : null,
-      isActive: b.isActive,
-    })),
+      durationMinutes: null,
+      regularPrice: null,
+      vipPrice: null,
+      isHomeAvailable: false,
+      homePrice: null,
+      isActive: false,
+    };
+  }
+  return {
+    branchId: b.branchId,
+    durationMinutes,
+    regularPrice,
+    vipPrice,
+    isHomeAvailable: b.isActive ? b.isHomeAvailable : homePrice !== null,
+    homePrice,
+    isActive: b.isActive,
   };
 }

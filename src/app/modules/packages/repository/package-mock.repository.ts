@@ -5,7 +5,7 @@ import { Observable, delay, of, throwError } from "rxjs";
 import { MockDb, MockPackage } from "@core/mock/mock-db";
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
-import { ServiceBranchPayload } from "@modules/services/model/service.model";
+import { PricedServiceBranch } from "@modules/services/model/service.model";
 import {
   CreatePackagePayload,
   DeletePackagesRequest,
@@ -262,7 +262,7 @@ export class PackageMockRepository implements IPackageRepository {
     if (rows.some((row) => !row?.isActive)) {
       return { field: "ServiceIds", key: "PACKAGES.ERRORS.SERVICE_INACTIVE" };
     }
-    const priced = rows as ServiceBranchPayload[];
+    const priced = rows as PricedServiceBranch[];
 
     const regular = this.priceProblem(
       payload.regularPrice,
@@ -325,17 +325,17 @@ export class PackageMockRepository implements IPackageRepository {
   }
 
   /** The services' price rows in `branchId` (`undefined` = not priced there). */
-  private rowsOf(serviceIds: number[], branchId: number): Array<ServiceBranchPayload | undefined> {
+  private rowsOf(serviceIds: number[], branchId: number): Array<PricedServiceBranch | undefined> {
     return serviceIds.map((serviceId) =>
       this.db.services.find((s) => s.id === serviceId)?.prices.find((p) => p.branchId === branchId),
     );
   }
 
-  private allHome(rows: Array<ServiceBranchPayload | undefined>): boolean {
+  private allHome(rows: Array<PricedServiceBranch | undefined>): boolean {
     return rows.every((row) => row?.isHomeAvailable);
   }
 
-  private sum(rows: ServiceBranchPayload[], pick: (row: ServiceBranchPayload) => number): number {
+  private sum(rows: PricedServiceBranch[], pick: (row: PricedServiceBranch) => number): number {
     return rows.reduce((total, row) => total + pick(row), 0);
   }
 
@@ -346,7 +346,7 @@ export class PackageMockRepository implements IPackageRepository {
   /** Derives names, "before discount" totals and duration from the services' current prices. */
   private toListItem(p: MockPackage): PackageListItem {
     const rows = this.rowsOf(p.serviceIds, p.branchId);
-    const priced = rows.filter((row): row is ServiceBranchPayload => row !== undefined);
+    const priced = rows.filter((row): row is PricedServiceBranch => row !== undefined);
 
     return {
       id: p.id,

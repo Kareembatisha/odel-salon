@@ -55,7 +55,7 @@ describe("service form", () => {
     return form;
   }
 
-  it("loads a priced branch as text and leaves an unpriced branch blank but active", () => {
+  it("loads a priced branch as text and loads an unpriced branch blank and Inactive", () => {
     const rows = branchesArray(filled()).getRawValue();
     expect(rows[0]).toMatchObject({
       durationMinutes: "30",
@@ -67,7 +67,7 @@ describe("service form", () => {
       durationMinutes: "",
       regularPrice: "",
       vipPrice: "",
-      isActive: true,
+      isActive: false,
     });
   });
 
@@ -151,6 +151,32 @@ describe("service form", () => {
           isActive: false,
         },
       ],
+    });
+  });
+
+  it("sends null numbers for an Inactive branch that was never priced", () => {
+    const [, maadi] = buildServicePayload({
+      nameAr: "قص",
+      nameEn: "Cut",
+      branches: [1, 2].map((branchId) => ({
+        branchId,
+        durationMinutes: branchId === 1 ? "30" : "",
+        regularPrice: branchId === 1 ? "120" : "",
+        vipPrice: branchId === 1 ? "150" : "",
+        isHomeAvailable: branchId === 2,
+        homePrice: "",
+        isActive: branchId === 1,
+      })),
+    }).branches;
+
+    expect(maadi).toEqual({
+      branchId: 2,
+      durationMinutes: null,
+      regularPrice: null,
+      vipPrice: null,
+      isHomeAvailable: false,
+      homePrice: null,
+      isActive: false,
     });
   });
 });

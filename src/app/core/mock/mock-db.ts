@@ -29,7 +29,7 @@ import { buildReviewSeed } from "./mock-reviews";
 import { buildNotificationSeed } from "./mock-notifications";
 import { buildPoliciesSeed, buildSettingsSeed } from "./mock-settings";
 import { buildMockBookingSeed, settleBookings, upcomingBookingsCount } from "./mock-bookings";
-import { ServiceBranchPayload } from "@modules/services/model/service.model";
+import { PricedServiceBranch } from "@modules/services/model/service.model";
 import { addDays, cairoToday } from "@shared/utils/salon-date.util";
 import type { ReviewReportReason } from "@modules/reviews/model/review.model";
 import type { BarberTimeOff, BarberWorkingDay } from "@modules/barbers/model/barber.model";
@@ -80,7 +80,7 @@ export interface MockService {
   nameEn: string;
   createdAt: string;
   updatedAt: string | null;
-  prices: ServiceBranchPayload[];
+  prices: PricedServiceBranch[];
 }
 
 /**
@@ -820,7 +820,7 @@ export class MockDb {
     const services = MockDb.SERVICE_SEED.map(
       ([nameAr, nameEn, minutes, regular, vip, home], index): MockService => {
         const id = index + 1;
-        const prices: ServiceBranchPayload[] = [];
+        const prices: PricedServiceBranch[] = [];
 
         for (const branch of this.branches) {
           const key = `${id}:${branch.id}`;
@@ -875,8 +875,8 @@ export class MockDb {
         );
         if (rows.some((row) => !row || !row.isActive)) return;
 
-        const priced = rows as ServiceBranchPayload[];
-        const total = (pick: (p: ServiceBranchPayload) => number) =>
+        const priced = rows as PricedServiceBranch[];
+        const total = (pick: (p: PricedServiceBranch) => number) =>
           priced.reduce((sum, p) => sum + pick(p), 0);
         const price = (value: number, discount: number) => Math.round((value * discount) / 5) * 5;
         const allHome = priced.every((p) => p.isHomeAvailable);
@@ -976,8 +976,8 @@ export class MockDb {
         );
         if (rows.some((row) => !row || !row.isActive)) continue;
 
-        const priced = rows as ServiceBranchPayload[];
-        const total = (pick: (p: ServiceBranchPayload) => number) =>
+        const priced = rows as PricedServiceBranch[];
+        const total = (pick: (p: PricedServiceBranch) => number) =>
           priced.reduce((sum, p) => sum + pick(p), 0);
         const price = (value: number, discount: number) => Math.round((value * discount) / 5) * 5;
         const allHome = priced.every((p) => p.isHomeAvailable);

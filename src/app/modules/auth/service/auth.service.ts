@@ -93,8 +93,9 @@ export class AuthService {
           this._hasError.set(true);
           return false;
         }
-        this.persistTokens(data.tokens.accessToken, data.tokens.refreshToken);
+        // Token last: other tabs restore the session as soon as they hear about it.
         this.persistSession(data.user, data.role, data.permissions);
+        this.persistTokens(data.tokens.accessToken, data.tokens.refreshToken);
         this._currentUser.set(data.user);
         this._role.set(data.role);
         this._permissions.set(data.permissions);
