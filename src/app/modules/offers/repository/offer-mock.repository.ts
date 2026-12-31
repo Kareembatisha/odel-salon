@@ -6,7 +6,7 @@ import { MockDb, MockOffer } from "@core/mock/mock-db";
 import { NotificationService } from "@core/services/notification.service";
 import { ApiResponse } from "@shared/model/api_response.model";
 import { createPreviewUrl } from "@shared/utils/image-preview.util";
-import { ServiceBranchPayload } from "@modules/services/model/service.model";
+import { PricedServiceBranch } from "@modules/services/model/service.model";
 import { savingPercent } from "@modules/services/utils/service-option.util";
 import {
   CreateOfferPayload,
@@ -364,15 +364,15 @@ export class OfferMockRepository implements IOfferRepository {
     );
   }
 
-  private priced(rows: PriceRow[]): ServiceBranchPayload[] {
-    return rows.filter((row): row is ServiceBranchPayload => row !== undefined);
+  private priced(rows: PriceRow[]): PricedServiceBranch[] {
+    return rows.filter((row): row is PricedServiceBranch => row !== undefined);
   }
 
   private allHome(rows: PriceRow[]): boolean {
     return rows.every((row) => row?.isHomeAvailable);
   }
 
-  private sum(rows: ServiceBranchPayload[], pick: (row: ServiceBranchPayload) => number): number {
+  private sum(rows: PricedServiceBranch[], pick: (row: PricedServiceBranch) => number): number {
     return rows.reduce((total, row) => total + pick(row), 0);
   }
 

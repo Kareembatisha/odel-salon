@@ -193,7 +193,7 @@ export class ServicesForm implements HasUnsavedChanges {
    * An Inactive branch's duration/price fields are locked — not just visually, but disabled
    * controls, so they carry no validator and never block Save. Whatever is in them at that point
    * (often nothing) only gets a real value the moment you reactivate the branch and type one in;
-   * `buildServicePayload` fills a technical placeholder behind the scenes if it's still empty.
+   * `buildServicePayload` sends a never-priced Inactive branch with `null` numbers.
    */
   private syncBranchDisabled(index: number): void {
     const group = this.branchGroups.at(index);

@@ -835,7 +835,7 @@
       "NAME_AR": "Service name (Arabic)",
       "NAME_EN": "Service name (English)",
       "PRICES": "Prices by branch",
-      "PRICES_HINT": "Every branch needs a duration and Regular and VIP prices. Prices a branch doesn’t offer yet are still required, so they’re ready when it does.",
+      "PRICES_HINT": "Each active branch needs a duration, a Regular price and a VIP price. Switch off any branch that does not offer the service.",
       "DURATION": "Duration (minutes)",
       "DURATION_HINT": "5 to 480, in steps of 5",
       "REGULAR_PRICE": "Regular price (EGP)",

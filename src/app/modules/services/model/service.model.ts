@@ -83,19 +83,26 @@ export type ServiceDetails = z.infer<typeof ServiceDetailsSchema>;
 // ============================================================
 
 /**
- * One branch of the POST / PUT body. `regularPrice` and `vipPrice` are ALWAYS required
- * (even if the branch doesn't offer VIP yet); `homePrice` is required when
+ * One branch of the POST / PUT body. An Active branch needs a duration and both prices; an
+ * Inactive branch that was never priced sends all three as `null`. `homePrice` is required when
  * `isHomeAvailable` is true and must be `null` for "in branch only".
  */
 export interface ServiceBranchPayload {
   branchId: number;
-  durationMinutes: number;
-  regularPrice: number;
-  vipPrice: number;
+  durationMinutes: number | null;
+  regularPrice: number | null;
+  vipPrice: number | null;
   isHomeAvailable: boolean;
   homePrice: number | null;
   isActive: boolean;
 }
+
+/** A branch row that carries real numbers (what "priced" means). */
+export type PricedServiceBranch = ServiceBranchPayload & {
+  durationMinutes: number;
+  regularPrice: number;
+  vipPrice: number;
+};
 
 /**
  * Shared body of POST /services and PUT /services/{id}.

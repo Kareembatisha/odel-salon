@@ -11,6 +11,7 @@ import {
   CopyPricesRequest,
   DeleteServicesRequest,
   SERVICE_NAME_MAX_LENGTH,
+  PricedServiceBranch,
   ServiceBranchPayload,
   ServiceBranchPricing,
   ServiceDetails,
@@ -42,6 +43,13 @@ const MOCK_DELAY_MS = 450;
 // ============================================================
 // Mock Repository
 // ============================================================
+
+/** Inactive and left without numbers: the branch doesn't offer the service. */
+const isUnpricedRow = (row: ServiceBranchPayload): boolean =>
+  !row.isActive &&
+  row.durationMinutes === null &&
+  row.regularPrice === null &&
+  row.vipPrice === null;
 
 /**
  * In-memory implementation of {@link IServiceRepository}.
@@ -171,7 +179,7 @@ export class ServiceMockRepository implements IServiceRepository {
       nameEn: payload.nameEn.trim(),
       createdAt: new Date().toISOString(),
       updatedAt: null,
-      prices: payload.branches.map((b) => this.normalize(b)),
+      prices: this.pricedRows(payload),
     });
 
     return this.reply(id, "Service Created Successfully", 201);
@@ -196,7 +204,7 @@ export class ServiceMockRepository implements IServiceRepository {
     Object.assign(service, {
       nameAr: payload.nameAr.trim(),
       nameEn: payload.nameEn.trim(),
-      prices: payload.branches.map((b) => this.normalize(b)),
+      prices: this.pricedRows(payload),
       updatedAt: new Date().toISOString(),
     });
 
@@ -312,7 +320,7 @@ export class ServiceMockRepository implements IServiceRepository {
     for (const service of copied) {
       const from = service.prices.find((p) => p.branchId === source);
       if (!from) continue; // `copied` only holds services priced in the source branch
-      const copy: ServiceBranchPayload = { ...from, branchId: target };
+      const copy: PricedServiceBranch = { ...from, branchId: target };
       const index = service.prices.findIndex((p) => p.branchId === target);
       if (index >= 0) service.prices[index] = copy;
       else service.prices.push(copy);
@@ -421,11 +429,12 @@ export class ServiceMockRepository implements IServiceRepository {
     if (!everyBranchOnce) return { field: "Branches", key: "SERVICES.ERRORS.BRANCHES_INVALID" };
 
     for (const row of payload.branches) {
-      if (!isValidDuration(row.durationMinutes))
+      if (isUnpricedRow(row)) continue;
+      if (row.durationMinutes === null || !isValidDuration(row.durationMinutes))
         return { field: "DurationMinutes", key: "SERVICES.ERRORS.DURATION_INVALID" };
-      if (!isValidPrice(row.regularPrice))
+      if (row.regularPrice === null || !isValidPrice(row.regularPrice))
         return { field: "RegularPrice", key: "SERVICES.ERRORS.PRICE_INVALID" };
-      if (!isValidPrice(row.vipPrice))
+      if (row.vipPrice === null || !isValidPrice(row.vipPrice))
         return { field: "VipPrice", key: "SERVICES.ERRORS.PRICE_INVALID" };
       if (row.isHomeAvailable && !isValidPrice(row.homePrice)) {
         return { field: "HomePrice", key: "SERVICES.ERRORS.HOME_PRICE_REQUIRED" };
@@ -434,8 +443,15 @@ export class ServiceMockRepository implements IServiceRepository {
     return null;
   }
 
+  /** Stored rows: a never-priced branch has no row at all. */
+  private pricedRows(payload: ServicePayload): PricedServiceBranch[] {
+    return payload.branches
+      .filter((row) => !isUnpricedRow(row))
+      .map((row) => this.normalize(row as PricedServiceBranch));
+  }
+
   /** Stored row: no home price when the service isn't available at home. */
-  private normalize(row: ServiceBranchPayload): ServiceBranchPayload {
+  private normalize(row: PricedServiceBranch): PricedServiceBranch {
     return {
       branchId: row.branchId,
       durationMinutes: row.durationMinutes,
